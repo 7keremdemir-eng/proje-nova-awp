@@ -1,9 +1,9 @@
 // Saha: çizim. Çatışma alanı sahne.js'te; silahlar silah.bin ve incesi silah2.bin (Quaternius, CC0; yapim/silah.py), askerler kisi.bin (MakeHuman bedeninden, CC0; yapim/kisi.py). Oyun kuralı bilmez.
 import * as T from './three.module.min.js';
-import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=23';
+import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=24';
 import { elYukle, eldiven, El, elAgi, DURUS } from './el.js?v=1';
 import { bombalar } from './bomba.js?v=1';
-import { level, sky as dome, load as world, lights, LIGHT, hava } from './sahne.js?v=21';
+import { level, sky as dome, load as world, lights, LIGHT, hava } from './sahne.js?v=22';
 vec.lerp = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); const V = a => new T.Vector3(a[0], a[1], a[2]), UP = new T.Vector3(0, 1, 0);
 // yeşil yok: yaprakta ve fabrika duvarında kaybolur
 export const TEAM = [0xff6a14, 0x3f9bf0, 0xff5fae, 0xb06cf5, 0xf2d13c, 0x25d0c0];
@@ -128,6 +128,14 @@ this.sirt.position.copy(hip); this.sirt.quaternion.copy(Q); this.sirt.scale.set(
   muzzle(w) { return this.guns[w].localToWorld(V(GUN[w].muzzle)).toArray(); }
   glow(k) { if (k === this.lit) return; this.lit = k; for (const m of this.own) { m.emissive.setHex(0xffffff); m.emissiveIntensity = k; const x = flats.get(m); if (x) x.emissiveIntensity = k; } }
   drop(scene) { scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== body.geo && o.geometry !== body.geo2 && !o.geometry.ortak && o.geometry !== opticGeo && !gunGeo.some(l => l.includes(o.geometry))) o.geometry.dispose(); }); this.mesh.skeleton.dispose(); for (const m of this.own) m.dispose(); }
+}
+// Duruş birden değişince (zıplama, iniş, kayma, şarjör, silah) kol ve bacak bir karede yer değiştirmez: aradaki fark kısa sürede söner.
+// Yalnız görüntüdedir ve onda bir saniyede biter; isabet bölgesi her an kuralların dediği yerdedir.
+function gecis(m, b, s, w, dt) {
+  const tip = `${s.ground ? 1 : 0}${s.slide > 0 ? 1 : 0}${s.dol ? 1 : 0}${w}`, uc = [...b.legs.flatMap(l => [l[1], l[2]]), ...b.arms.flatMap(l => [l[1], l[2]])], yer = uc.map(p => vec.sub(p, s.p)), g = m.gec ||= { tip, once: yer, fark: null, y: s.yaw };
+  if (g.tip !== tip) { g.tip = tip; if (Math.abs(s.yaw - g.y) < .5) g.fark = yer.map((p, i) => vec.sub(g.once[i], p)); }
+  if (g.fark) { const k = Math.exp(-dt / .045); let en = 0; g.fark = g.fark.map(f => { const q = [f[0] * k, f[1] * k, f[2] * k]; en = max(en, vec.len(q)); return q; }); uc.forEach((p, i) => { for (let j = 0; j < 3; j++) p[j] += g.fark[i][j]; }); if (en < .004 || en > 1.2) g.fark = null; }
+  g.once = uc.map(p => vec.sub(p, s.p)); g.y = s.yaw; return b;
 }
 // Ölünce eklemler serbest kalır: verlet noktaları, sabit uzunluklar, kutularla çarpışma
 class Fall {
@@ -272,7 +280,7 @@ export class View {
   /** Silahı inceleme hareketi */
   inspect(on = true) { if (on ? !this.insp : this.insp) this.insp = on ? .001 : 0; }
   render(me, men, dt, t) {
-    const seen = new Set(); for (const x of men) { seen.add(x.id); const m = this.man(x.id, x.team, x.look); if (x.alive) { m.fall = null; m.w = x.w; m.body.g.visible = !x.hide; if (!x.hide) { m.body.sik(this.cam.position.distanceTo(V(x.s.p)) * this.cam.fov / 60); m.body.draw(bones(x.s), x.w); } } else if (m.fall) { m.fall.due = min(.1, (m.fall.due || 0) + dt); while (m.fall.due > 1 / 120) { m.fall.due -= 1 / 60; m.fall.step(1 / 60); } m.body.g.visible = true; m.body.draw(m.fall.b, -1, true); m.body.lay(m.fall.gun); } else m.body.g.visible = false; m.body.glow(x.safe && x.alive ? .16 + .1 * sin(t * 14) : 0); } for (const id of [...this.men.keys()]) if (!seen.has(id)) this.forget(id);
+    const seen = new Set(); for (const x of men) { seen.add(x.id); const m = this.man(x.id, x.team, x.look); if (x.alive) { m.fall = null; m.w = x.w; m.body.g.visible = !x.hide; if (!x.hide) { m.body.sik(this.cam.position.distanceTo(V(x.s.p)) * this.cam.fov / 60); m.body.draw(gecis(m, bones(x.s), x.s, x.w, dt), x.w); } } else if (m.fall) { m.fall.due = min(.1, (m.fall.due || 0) + dt); while (m.fall.due > 1 / 120) { m.fall.due -= 1 / 60; m.fall.step(1 / 60); } m.body.g.visible = true; m.body.draw(m.fall.b, -1, true); m.body.lay(m.fall.gun); } else m.body.g.visible = false; m.body.glow(x.safe && x.alive ? .16 + .1 * sin(t * 14) : 0); } for (const id of [...this.men.keys()]) if (!seen.has(id)) this.forget(id);
     const c = this.cam, s = me.s; this.shake *= Math.exp(-9 * dt); if (me.alive) { c.position.set(...(me.at || eye(s))); const n = this.shake * this.calm; this.lean = lerp(this.lean || 0, s.slide ? .05 * this.calm : 0, 1 - Math.exp(-12 * dt)); c.rotation.set(s.pitch, s.yaw, this.lean + this.roll * this.calm + (random() - .5) * n * 1.4); } else if (me.body && me.toward) { const p = me.body, d = V(me.toward).sub(V(p)).setY(0).normalize(), to = V(p).addScaledVector(d, -2.7).add(V([0, 1.7, 0])), v = to.clone().sub(V([p[0], p[1] + .6, p[2]])), l = v.length(), h = ray([p[0], p[1] + .6, p[2]], v.normalize().toArray(), l); if (h) to.set(p[0], p[1] + .6, p[2]).addScaledVector(v, max(.4, h.t - .25)); c.position.lerp(to, 1 - Math.exp(-7 * dt)); c.lookAt(...me.toward); } else if (me.body) { const p = me.body, a = t * .25, to = V([p[0] + sin(a) * 3, p[1] + 2.3, p[2] + cos(a) * 3]), d = to.clone().sub(V([p[0], p[1] + .5, p[2]])), l = d.length(), h = ray([p[0], p[1] + .5, p[2]], d.normalize().toArray(), l); if (h) to.set(p[0], p[1] + .5, p[2]).addScaledVector(d, max(.4, h.t - .25)); c.position.lerp(to, 1 - Math.exp(-6 * dt)); c.lookAt(p[0], p[1] + .4, p[2]); }
     // Yay ve sönüm: saniyede 8,4 radyanlık salınım, 0,56 sönüm oranı; tepme yaklaşık yarım saniyede durulur
     for (let left = min(dt, .05); left > 0; left -= .008) { const h = min(left, .008); this.roll += this.rollV * h; this.rollV = this.rollV * (1 - 9.4 * h) - this.roll * 70 * h; this.zoom += this.zoomV * h; this.zoomV = this.zoomV * (1 - 14 * h) - this.zoom * 160 * h; for (const i in this.k) { this.k[i] += this.kv[i] * h; this.kv[i] = this.kv[i] * (1 - 27 * h) - this.k[i] * 260 * h; } }

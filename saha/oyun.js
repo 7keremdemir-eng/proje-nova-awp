@@ -153,6 +153,9 @@ function hits(x, y, z, h) { let k = null; for (const q of SOLID) if (x + BODY.r 
 export const fresh = (x, z, yaw) => ({ p: [x, 0, z], v: [0, 0, 0], yaw, pitch: 0, low: 0, ground: true, air: 0, want: 0, slide: 0, rest: 0, step: 0, ads: 0, dip: 0, tag: 0, vur: null });
 /** Vurulan yavaşlar: ani fren ve kısa süren ağırlık */
 export function stagger(s, k = 1) { s.tag = max(s.tag, k); s.v[0] *= 1 - .45 * k; s.v[2] *= 1 - .45 * k; }
+/** Metre başına adım evresi (rad): yavaşken adım kısalır ve sıklaşır, koşuda uzar */
+export const adimHizi = v => 2.1 + clamp(5 - v, 0, 2.5) * .7;
+const BASIS = .42;   // yere basan ayağın gövdeye göre öne ve arkaya uzandığı yol (m)
 /** Bir oyuncuyu dt kadar ilerletir. q: { x, z (−1..1, yerel), sprint, jump, low, ads, hiz (silahın ağırlığı) } */
 export function move(s, q, dt) {
   const f = [-sin(s.yaw), -cos(s.yaw)], r = [cos(s.yaw), -sin(s.yaw)], m = min(1, hypot(q.x, q.z)), n = hypot(q.x, q.z) || 1, wx = (r[0] * q.x + f[0] * q.z) / n, wz = (r[1] * q.x + f[1] * q.z) / n, sp = hypot(s.v[0], s.v[2]);
@@ -177,7 +180,7 @@ export function move(s, q, dt) {
   const y = s.p[1] + s.v[1] * dt; q1 = hits(s.p[0], y, s.p[2], h); s.ground = false; s.land = 0;
   if (q1) { if (s.v[1] <= 0) { if (!was) { s.land = -s.v[1]; if (s.land > 5) { const k = clamp(1.25 - s.land * .06, .45, 1); s.v[0] *= k; s.v[2] *= k; } } s.p[1] = q1.b[1]; s.ground = true; s.leapt = false; } else s.p[1] = q1.a[1] - h - 1e-4; s.v[1] = 0; }
   else { s.p[1] = y; if (was && s.v[1] <= 0) { const d = hits(s.p[0], y - BODY.step, s.p[2], h); if (d) { s.dip -= max(0, s.p[1] - d.b[1]); s.p[1] = d.b[1]; s.v[1] = 0; s.ground = true; } } }
-  s.dip = s.dip * Math.exp(-14 * dt); if (s.ground && !s.slide) s.step += hypot(s.v[0], s.v[2]) * dt * 2.1;
+  s.dip = s.dip * Math.exp(-14 * dt); if (s.ground && !s.slide) { const hz = hypot(s.v[0], s.v[2]); s.step += hz * dt * adimHizi(hz); }
   return s;
 }
 export const eye = s => [s.p[0], s.p[1] + lerp(1.63, 1.1, s.low), s.p[2]];
@@ -191,15 +194,18 @@ const KAB = [.095, .15, .135, .07, .13, .08, .1, .12, .095, .155];
 export const KOL = [.262, .27], yum = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function bones(s) {
   const f = [-sin(s.yaw), 0, -cos(s.yaw)], r = [cos(s.yaw), 0, -sin(s.yaw)], U = [0, 1, 0], c = s.low, J = s.vur && s.vur.k > .02 ? s.vur : null, at = (x, y, z) => [s.p[0] + r[0] * x + f[0] * z, s.p[1] + y, s.p[2] + r[2] * x + f[2] * z];
-  const sp = s.ground ? min(1, hypot(s.v[0], s.v[2]) / 6) : 0, fw = (s.v[0] * f[0] + s.v[2] * f[2]) / (hypot(s.v[0], s.v[2]) || 1), sd = (s.v[0] * r[0] + s.v[2] * r[2]) / (hypot(s.v[0], s.v[2]) || 1), slide = s.slide > 0 ? 1 : 0, kisa = kisaMi(s.w), bicak = s.w === 5;
+  const sp = s.ground ? min(1, hypot(s.v[0], s.v[2]) / 6) : 0, fw = (s.v[0] * f[0] + s.v[2] * f[2]) / (hypot(s.v[0], s.v[2]) || 1), sd = (s.v[0] * r[0] + s.v[2] * r[2]) / (hypot(s.v[0], s.v[2]) || 1), hiz = hypot(s.v[0], s.v[2]), slide = s.slide > 0 ? 1 : 0, kisa = kisaMi(s.w), bicak = s.w === 5;
   // gövde atışa yarım dönük: sol omuz önde, dipçik sağ omuzda; kalça bunun yarısı kadar döner
   const don = (kisa ? .16 : bicak ? .3 : .5) * (1 - .25 * sp), tr = unit(add(r, f, -Math.tan(don))), kr = unit(add(r, f, -Math.tan(don * .5 * (1 - sp))));
   const bob = abs(sin(s.step)) * .035 * sp, hy = lerp(.905, .38, c) - bob, lean = .06 + .1 * c + .07 * sp - .25 * slide, hip = at(0, hy, -.05 - .02 * c), jolt = (p, k) => J ? add(p, J.d, J.k * k) : p, cy = lerp(.465, .44, c), chest = jolt(at(0, hy + cy, lean), .08), neck = jolt(at(.004, hy + cy + .13, lean + .025), .09), head = jolt(add(at(kisa || bicak ? .006 : .026, hy + cy + .275, lean + .06), look(s.yaw, s.pitch), .02), J && J.kafa ? .19 : .07);
   // ayaklar: dururken sol ayak önde ve ayak uçları hafif dışa; yürürken topuk basar, burun iter
   const ayak = [], leg = k => {
-    const ph = s.step + (k > 0 ? PI : 0), w = sin(ph), up = max(0, cos(ph)), air = s.ground ? 0 : 1, a = add(add(hip, kr, k * .105), U, -.015), dur = (1 - sp) * (1 - c), ite = yum(-.35, -1, w) * sp * (1 - c), top = yum(.55, 1, w) * sp * up;
-    const foot = slide ? at(k * .11, .12, k > 0 ? .85 : .5) : at(k * (.105 + .035 * dur) + sd * w * .32 * sp + k * .025, .075 + up * .17 * sp + ite * .075 + air * (k > 0 ? .22 : .1) + (k > 0 ? .05 * c * (1 - sp) : 0), fw * w * .4 * sp + (k > 0 ? -.15 : .13) * dur + c * (k > 0 ? -.3 : .22) + air * (k > 0 ? -.15 : .1));
-    ayak.push([slide ? .5 : (fw < -.3 ? 0 : -ite * .75 + top * .35) - air * .4 - (k > 0 ? .75 * c * (1 - sp) : 0), -k * (.16 + .16 * dur * (k > 0 ? 1 : .3))]); return [a, two(a, foot, .443, .452, add(f, r, k * .3)), foot];
+    // Basış: ayak yere değdiği yerde kalır, gövde üstünden geçer (geriye hızı gövdenin hızına eşittir). Savruluş: ayak havadan öne gelir. Adım sesi değdiği andadır
+    const ph = s.step + (k > 0 ? PI : 0), u = ph - 2 * PI * floor(ph / (2 * PI)), yol = s.ground ? BASIS * (1 - .3 * c) * min(1, hiz / 2) : 0, bas = clamp(2 * yol * adimHizi(hiz), .3, 5), yerde = u < bas, z = yerde ? u / bas : (u - bas) / (2 * PI - bas);
+    const w = yol * (yerde ? 1 - 2 * z : -cos(PI * z)), up = yerde ? 0 : sin(PI * z), air = s.ground ? 0 : 1, a = add(add(hip, kr, k * .105), U, -.015), dur = (1 - sp) * (1 - c), git = min(1, hiz / 2), ite = git * (1 - .6 * c) * (yerde ? yum(.55, 1, z) : 1 - yum(0, .3, z)), top = git * (1 - c) * (yerde ? 1 - yum(0, .18, z) : yum(.55, 1, z)) * .8;
+    const foot = slide ? at(k * .11, .12, k > 0 ? .85 : .5) : at(k * (.105 + .035 * dur) + sd * w + k * .025, .075 + up * (.05 + .16 * sp) + ite * .075 + air * (k > 0 ? .22 : .1) + (k > 0 ? .05 * c * (1 - git) : 0), fw * w + (k > 0 ? -.15 : .13) * dur + c * (k > 0 ? -.3 : .22) * (1 - .85 * git) + air * (k > 0 ? -.15 : .1));
+    if (!slide) { const dx = foot[0] - a[0], dz = foot[2] - a[2], h = sqrt(max(.04, .796 - dx * dx - dz * dz)); if (a[1] - foot[1] > h) foot[1] = a[1] - h; }   // bacak uzayamaz: yetişmeyen ayağın topuğu kalkar
+    ayak.push([slide ? .5 : (fw < -.3 ? 0 : -ite * .75 + top * .35) - air * .4 - (k > 0 ? .75 * c * (1 - min(1, hiz / 2)) : 0), -k * (.16 + .16 * dur * (k > 0 ? 1 : .3))]); return [a, two(a, foot, .443, .452, add(f, r, k * .3)), foot];
   };
   const aim = look(s.yaw, s.pitch), up = cross(r, aim), gun = q => add(add(add(grip, r, q[0]), up, q[1]), aim, q[2]), grip = add(add(add(chest, aim, kisa ? .4 : bicak ? .3 : .25), r, bicak ? .2 : kisa ? .03 : .085), up, (KAB[s.w] ?? .1) - .03 * (1 - (s.ads || 0)));
   const sag = gun(SAG[s.w] || SAG[0]), sol = bicak ? add(add(add(chest, aim, .27), r, -.15), up, .03) : s.dol ? gun([-.09, -.13, .03]) : gun(SOL[s.w] || SOL[0]);
