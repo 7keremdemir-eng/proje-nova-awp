@@ -2,7 +2,7 @@
 // Her işin iki yeri vardır; fare düğmeleri Mouse0..4, tekerlek WheelUp/WheelDown adıyla tutulur.
 export const ACTS = [
   ['Hareket', [['ileri', 'İleri', 'KeyW', 'ArrowUp'], ['geri', 'Geri', 'KeyS', 'ArrowDown'], ['sol', 'Sola', 'KeyA', 'ArrowLeft'], ['sag', 'Sağa', 'KeyD', 'ArrowRight'], ['kos', 'Koş', 'ShiftLeft'], ['zipla', 'Zıpla', 'Space'], ['cok', 'Çömel (aç/kapat), koşarken kay', 'KeyC'], ['cokTut', 'Çömel (basılı tut)', 'KeyX']]],
-  ['Çatışma', [['ates', 'Ateş', 'Mouse0'], ['nisan', 'Nişan al (bıçakta sapla)', 'Mouse2'], ['doldur', 'Doldur', 'KeyR'], ['bomba', 'Bombayı eline al (sol tık atar, sağ tık yakına bırakır)', 'KeyG', 'Digit4'], ['isaret', 'Takıma yer işaretle', 'Mouse1', 'KeyZ']]],
+  ['Çatışma', [['ates', 'Ateş', 'Mouse0'], ['nisan', 'Nişan al (bıçakta sapla)', 'Mouse2'], ['doldur', 'Doldur', 'KeyR'], ['bomba', 'Bombayı eline al (sol tık atar, sağ tık yakına bırakır)', 'KeyG', 'Digit4'], ['kullan', 'Bomba kur ya da imha et (basılı tut)', 'KeyE'], ['isaret', 'Takıma yer işaretle', 'Mouse1', 'KeyZ']]],
   ['Silahlar', [['s0', 'Birinci silah', 'Digit1'], ['s1', 'İkinci silah', 'Digit2'], ['s2', 'Bıçak', 'Digit3', 'KeyV'], ['son', 'Son silaha dön', 'KeyQ'], ['sonraki', 'Sonraki silah', 'WheelDown'], ['onceki', 'Önceki silah', 'WheelUp'], ['incele', 'Silahı incele', 'KeyF']]],
   ['Diğer', [['tablo', 'Skor tablosu (basılı tut)', 'Tab'], ['menu', 'Duraklat', 'KeyM']]]
 ];

@@ -109,13 +109,17 @@ const ring = (v, len) => { const { g, t } = place(); tone(g, t + .04, len, 'sine
 export function flash(p, wall, k) { if (!ok()) return; const { g, t } = place(p, 26, wall); g.connect(room); play('flas', g, t, .95); hiss(g, t, .12, 'highpass', 3000, 1500, .5); if (k > .15) ring(.07 * k, 1 + 1.4 * k); }
 export function smoke(p, wall) { if (!ok()) return; const { g, t } = place(p, 9, wall); play('ayar', g, t, .6, .8); play('sis', g, t, .9); hiss(g, t + .1, 5, 'bandpass', 4200, 2100, .16, .6); }
 export function bounce(p, m) { if (!ok()) return; const { g, d, t } = place(p, 5); if (d < 22) { if (/sac|metal|varil/.test(m)) play('metal', g, t, .35, .7 + rand() * .15); if (/sandik|palet|tahta/.test(m)) play('tahta', g, t, .35, .7); const kar = harita === 3 && m === 'zemin'; play('sekme', g, t, kar ? .25 : .75, (kar ? .7 : .95) + rand() * .12); } }
+/** Kurulan bombanın bipi; sıklığını çağıran belirler */
+export function bip(p, wall) { if (!ok()) return; const { g, d, t } = place(p, 16, wall); if (d < 60) { tone(g, t, .07, 'square', 1960, 1960, .1); tone(g, t, .09, 'sine', 980, 980, .16); } }
+/** Kurma ve imha: tuşa basış ve küçük bip */
+export function tik(p) { if (!ok()) return; const { g, d, t } = place(p, 8, !!p); if (d < 26) { play('tetikBos', g, t, .5, 1.25 + rand() * .2); tone(g, t + .02, .05, 'square', 1500 + rand() * 500, 1500, .05); } }
 export function pin() { if (ok()) { const { g, t } = place(); play('masa', g, t, .55); play('savur', g, t + .02, .2, .8); play('kumas', g, t, .8); } }
 /** Bomba eline alınınca pim çekilir */
 export function pull() { if (ok()) { const { g, t } = place(); play('kaldir', g, t, .5); play('pim', g, t + .09, .6, .97 + rand() * .06); } }
 /** Öldürme serisi: her basamakta bir perde yükselir, beşten sonra sabit kalır */
 export function medal(n) { if (!ok()) return; const { g, t } = place(), f = 440 * Math.pow(2, [0, 3, 5, 7, 10][Math.min(4, n - 1)] / 12); tone(g, t + .09, .22, 'sine', f, f, .13); tone(g, t + .16, .3, 'sine', f * 1.5, f * 1.5, .1); }
 /** Öne geçme, geriye düşme, son saniyeler */
-export function cue(k) { if (!ok()) return; const { g, t } = place(); ({ on: [523, 698], geri: [440, 349], son: [587, 587, 880], alan: [494, 659], bas: [392, 587] }[k] || []).forEach((f, i) => tone(g, t + i * .13, .26, 'triangle', f, f, .13)); }
+export function cue(k) { if (!ok()) return; const { g, t } = place(); ({ on: [523, 698], geri: [440, 349], son: [587, 587, 880], alan: [494, 659], bas: [392, 587], kuruldu: [784, 784, 1047], tur: [523, 659, 784] }[k] || []).forEach((f, i) => tone(g, t + i * .13, .26, 'triangle', f, f, .13)); }
 // ---- Ortam ---- her haritanın gerçek kayıtlardan döngüsü vardır; yalnız o harita açılınca iner, ayak sesini örtmeyecek kadar kısıktır
 let air = null, gull = 0; const HAVA = {};
 const hava = no => { HAVA[no] ||= load(`saha/ortam${no}.bin?v=1`, 'o' + no).then(() => { HAVA[no].var = true; }, () => { setTimeout(() => { delete HAVA[no]; }, 15e3); }); return HAVA[no].var; };

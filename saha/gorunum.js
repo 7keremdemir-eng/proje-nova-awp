@@ -1,13 +1,13 @@
 // Saha: çizim. Çatışma alanı sahne.js'te; silahlar silah.bin ve incesi silah2.bin (Quaternius, CC0; yapim/silah.py), askerler kisi.bin (MakeHuman bedeninden, CC0; yapim/kisi.py). Oyun kuralı bilmez.
 import * as T from './three.module.min.js';
-import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=24';
+import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=25';
 import { elYukle, eldiven, El, elAgi, DURUS } from './el.js?v=1';
 import { bombalar } from './bomba.js?v=1';
 import { Isleme } from './isleme.js?v=1';
 import { level, sky as dome, load as world, lights, LIGHT, hava } from './sahne.js?v=22';
 vec.lerp = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); const V = a => new T.Vector3(a[0], a[1], a[2]), UP = new T.Vector3(0, 1, 0);
 // yeşil yok: yaprakta ve fabrika duvarında kaybolur
-export const TEAM = [0xff6a14, 0x3f9bf0, 0xff5fae, 0xb06cf5, 0xf2d13c, 0x25d0c0];
+export const TEAM = [0xff6a14, 0x3f9bf0, 0xff5fae, 0xb06cf5, 0xf2d13c, 0x25d0c0, 0x74b83a, 0x9fb0bd, 0xb8713a, 0x6d74f0];
 
 // ---- Dokular ----
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -251,6 +251,19 @@ export class View {
   clearSmoke() { for (const c of this.clouds) for (const m of c.l) { this.scene.remove(m); m.material.dispose(); } this.clouds = []; }
   /** Bölge halkası */
   zone(i, own) { const w = this.wall; w.visible = i >= 0; if (i < 0) return; w.position.x = ZONES[i][0]; w.position.z = ZONES[i][1]; const up = ZONES[i][2] > 0; w.position.y = up ? 1.7 : .86; w.scale.y = up ? 2 : 1; w.material.color.setHex(own === 0 || own === 1 ? TEAM[own] : own === 2 ? 0xff5a45 : 0xf5efe2); }
+  /** Bomba alanları: yerde harfli halka. l: [[x, z, y]] ya da null; harita değişince yeri yenilenir */
+  site(l, harita) {
+    const k = l ? harita + 1 : 0; if (k === this.siteK) return; this.siteK = k; for (const m of this.siteL || []) { this.scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); } this.siteL = []; if (!l) return;
+    l.forEach(([x, z, y = 0], i) => { const c = tex(canvas(256, 256, g => { g.strokeStyle = g.fillStyle = '#f6c65b'; g.lineWidth = 9; g.setLineDash([34, 17.3]); g.beginPath(); g.arc(128, 128, 120, 0, 7); g.stroke(); g.setLineDash([]); g.font = '800 104px Nova,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AB'[i], 128, 134); })), m = new T.Mesh(new T.PlaneGeometry(6, 6), new T.MeshBasicMaterial({ map: c, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.rotation.x = -PI / 2; m.position.set(x, y + .03, z); m.renderOrder = 1; this.scene.add(m); this.siteL.push(m); });
+  }
+  /** Yerdeki ya da kurulmuş bomba. kalan: patlamaya kalan süre, 0 ise kurulu değil; ışığı gittikçe sık yanar */
+  c4(p, kalan, t) {
+    let g = this.c4g; if (!p) { if (g) g.visible = false; return; }
+    if (!g) { g = this.c4g = new T.Group(); const m = (c, r) => new T.MeshStandardMaterial({ color: c, roughness: r }), ko = (w, h, d, c, x, y, z, r = .7) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m(c, r)); b.position.set(x, y, z); b.castShadow = true; g.add(b); return b; }; for (const x of [-.13, 0, .13]) ko(.12, .1, .3, 0xb9a06a, x, .06, 0); for (const z of [-.09, .09]) ko(.41, .108, .035, 0x2a2622, 0, .06, z, .9); ko(.2, .05, .16, 0x23272a, 0, .135, 0, .5); this.c4e = new T.Mesh(new T.BoxGeometry(.12, .006, .05), new T.MeshBasicMaterial({ color: 0x3a1210 })); this.c4e.position.set(0, .163, -.03); g.add(this.c4e); this.c4i = new T.Sprite(new T.SpriteMaterial({ map: this.flash0(), color: 0xff3a28, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); this.c4i.position.set(0, .2, 0); g.add(this.c4i); this.scene.add(g); }
+    g.visible = true; g.position.set(p[0], p[1] + .005, p[2]); g.rotation.y = p[0] * 7 % 6; const sik = kalan > 0 ? clamp(kalan / 35, .12, 1) : 1.6, on = (t % sik) < sik * .3; this.c4e.material.color.setHex(on ? 0xff4a38 : 0x3a1210); this.c4i.visible = on; this.c4i.scale.setScalar(kalan > 0 ? .7 : .3);
+  }
+  /** Yumuşak, yuvarlak ışık lekesi */
+  flash0() { return this.isikT ||= tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,255,255,.5)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); })); }
   /** Yere sert inişte silah aşağı esner */
   thud(v) { this.kv.d -= min(1.6, v * .16); }
   /** Bana mermi gelince görüş yana yatar ve silah sarsılır. Kamera yukarı aşağı oynamaz: nişangâh hep merminin gideceği yeri gösterir */
@@ -287,8 +300,10 @@ export class View {
   /** men: [{ id, team, s, w, alive, safe }], me: { s, a, alive, team }, dead: ölünce bakılan beden */
   /** Silahı inceleme hareketi */
   inspect(on = true) { if (on ? !this.insp : this.insp) this.insp = on ? .001 : 0; }
+  /** Asker ekranda ya da gölgesi ekrana düşecek kadar yakın mı. Kalabalık maçta arkada kalanların çizim yükü olmaz */
+  gorunur(p) { const c = this.cam, x = p[0] - c.position.x, z = p[2] - c.position.z, d = Math.hypot(x, z); if (d < 5 || Math.abs(c.rotation.x) > .9) return true; const a = Math.atan2(-x, -z) - c.rotation.y, u = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(u) < Math.atan(Math.tan(c.fov * PI / 360) * c.aspect) + Math.atan(2.4 / d) + .12; }
   render(me, men, dt, t) {
-    const seen = new Set(); for (const x of men) { seen.add(x.id); const m = this.man(x.id, x.team, x.look); if (x.alive) { m.fall = null; m.w = x.w; m.body.g.visible = !x.hide; if (!x.hide) { m.body.sik(this.cam.position.distanceTo(V(x.s.p)) * this.cam.fov / 60); m.body.draw(gecis(m, bones(x.s), x.s, x.w, dt), x.w); } } else if (m.fall) { m.fall.due = min(.1, (m.fall.due || 0) + dt); while (m.fall.due > 1 / 120) { m.fall.due -= 1 / 60; m.fall.step(1 / 60); } m.body.g.visible = true; m.body.draw(m.fall.b, -1, true); m.body.lay(m.fall.gun); } else m.body.g.visible = false; m.body.glow(x.safe && x.alive ? .16 + .1 * sin(t * 14) : 0); } for (const id of [...this.men.keys()]) if (!seen.has(id)) this.forget(id);
+    const seen = new Set(); for (const x of men) { seen.add(x.id); const m = this.man(x.id, x.team, x.look); if (x.alive) { m.fall = null; m.w = x.w; const gor = !x.hide && this.gorunur(x.s.p); m.body.g.visible = gor; if (gor) { m.body.sik(this.cam.position.distanceTo(V(x.s.p)) * this.cam.fov / 60); m.body.draw(gecis(m, bones(x.s), x.s, x.w, dt), x.w); } } else if (m.fall) { m.fall.due = min(.1, (m.fall.due || 0) + dt); while (m.fall.due > 1 / 120) { m.fall.due -= 1 / 60; m.fall.step(1 / 60); } m.body.g.visible = true; m.body.draw(m.fall.b, -1, true); m.body.lay(m.fall.gun); } else m.body.g.visible = false; m.body.glow(x.safe && x.alive ? .16 + .1 * sin(t * 14) : 0); } for (const id of [...this.men.keys()]) if (!seen.has(id)) this.forget(id);
     const c = this.cam, s = me.s; this.shake *= Math.exp(-9 * dt); if (me.alive) { c.position.set(...(me.at || eye(s))); const n = this.shake * this.calm; this.lean = lerp(this.lean || 0, s.slide ? .05 * this.calm : 0, 1 - Math.exp(-12 * dt)); c.rotation.set(s.pitch, s.yaw, this.lean + this.roll * this.calm + (random() - .5) * n * 1.4); } else if (me.body && me.toward) { const p = me.body, d = V(me.toward).sub(V(p)).setY(0).normalize(), to = V(p).addScaledVector(d, -2.7).add(V([0, 1.7, 0])), v = to.clone().sub(V([p[0], p[1] + .6, p[2]])), l = v.length(), h = ray([p[0], p[1] + .6, p[2]], v.normalize().toArray(), l); if (h) to.set(p[0], p[1] + .6, p[2]).addScaledVector(v, max(.4, h.t - .25)); c.position.lerp(to, 1 - Math.exp(-7 * dt)); c.lookAt(...me.toward); } else if (me.body) { const p = me.body, a = t * .25, to = V([p[0] + sin(a) * 3, p[1] + 2.3, p[2] + cos(a) * 3]), d = to.clone().sub(V([p[0], p[1] + .5, p[2]])), l = d.length(), h = ray([p[0], p[1] + .5, p[2]], d.normalize().toArray(), l); if (h) to.set(p[0], p[1] + .5, p[2]).addScaledVector(d, max(.4, h.t - .25)); c.position.lerp(to, 1 - Math.exp(-6 * dt)); c.lookAt(p[0], p[1] + .4, p[2]); }
     // Yay ve sönüm: saniyede 8,4 radyanlık salınım, 0,56 sönüm oranı; tepme yaklaşık yarım saniyede durulur
     for (let left = min(dt, .05); left > 0; left -= .008) { const h = min(left, .008); this.roll += this.rollV * h; this.rollV = this.rollV * (1 - 9.4 * h) - this.roll * 70 * h; this.zoom += this.zoomV * h; this.zoomV = this.zoomV * (1 - 14 * h) - this.zoom * 160 * h; for (const i in this.k) { this.k[i] += this.kv[i] * h; this.kv[i] = this.kv[i] * (1 - 27 * h) - this.k[i] * 260 * h; } }

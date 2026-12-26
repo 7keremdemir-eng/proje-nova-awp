@@ -11,7 +11,7 @@ let drift = 0; const clock = fetch('surum.json?' + newId(), { cache: 'no-store' 
 export class Net {
   /** on: { open(id, kind), close(id), msg(id, m), state(text), way(t), kind(id, k): yol değişti, old(): karşı taraf eski sürümde,
       hal(id, u): konum paketi (ikili), host(giden): kuran gitti, oda sana geçti, guest(): başka bir kuran var, misafir oldun } */
-  constructor(code, id, host, on) { Object.assign(this, { code, id, host, on, peers: new Map(), dead: false, key: N.generateSecretKey(), seen: new Set(), hostId: null, tries: 0, others: new Map(), lone: 0, ever: false, busy: false, hurry: false, q: [], fast: new Map(), told: 0 }); this.start(); }
+  constructor(code, id, host, on) { Object.assign(this, { code, id, host, on, peers: new Map(), dead: false, key: N.generateSecretKey(), seen: new Set(), hostId: null, tries: 0, others: new Map(), lone: 0, ever: false, busy: false, hurry: false, q: [], fast: new Map(), told: 0, ara: 0, surum: on.surum || SURUM }); this.start(); }
   async start() {
     // Kanal adı ve şifre koddan türetilir; tanışma mesajları (içinde ağ adresleri var) aktarıcılarda okunamaz
     const base = await crypto.subtle.importKey('raw', enc.encode(this.code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('nova-saha'), iterations: 120000 }, base, 384)); await Promise.race([clock, new Promise(r => setTimeout(r, 3000))]); if (this.dead) return;
@@ -25,14 +25,14 @@ export class Net {
   /** Tanışma yolu açık mı: 'var', 'bekle' ya da uzun süredir kurulamadıysa 'yok' */
   watch() { const t = performance.now(), on = [...this.pool.listConnectionStatus().values()].some(Boolean); if (on) this.up = t; else if (t - this.asked > 6000) this.listen(); const w = on ? 'var' : t - (this.up || this.born) > 7000 ? 'yok' : 'bekle'; if (w !== this.way) { this.way = w; this.on.way && this.on.way(w); } }
   async call(m, to = '*') {
-    if (!this.aes || this.dead) return; const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.aes, enc.encode(JSON.stringify({ ...m, f: this.id, to, v: SURUM })))); if (this.dead) return;
+    if (!this.aes || this.dead) return; const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.aes, enc.encode(JSON.stringify({ ...m, f: this.id, to, v: this.surum })))); if (this.dead) return;
     const ev = N.finalizeEvent({ kind: KIND, created_at: stamp(), tags: [['t', this.tag]], content: b64(iv) + '.' + b64(c) }, this.key); this.pool.publish(m.k === 'veri' ? RELAYS.slice(0, 2) : RELAYS, ev).forEach(p => p.catch(() => {}));
   }
   /** Sayfa kapanırken şifrelemeye vakit kalmaz: veda mesajı önceden hazır durur */
-  async veda() { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.aes, enc.encode(JSON.stringify({ k: 'git', f: this.id, to: '*', v: SURUM })))); this.son = N.finalizeEvent({ kind: KIND, created_at: stamp(), tags: [['t', this.tag]], content: b64(iv) + '.' + b64(c) }, this.key); }
+  async veda() { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.aes, enc.encode(JSON.stringify({ k: 'git', f: this.id, to: '*', v: this.surum })))); this.son = N.finalizeEvent({ kind: KIND, created_at: stamp(), tags: [['t', this.tag]], content: b64(iv) + '.' + b64(c) }, this.key); }
   async heard(ev) {
     if (this.seen.has(ev.id)) return; this.seen.add(ev.id); if (this.seen.size > 4000) this.seen.clear(); let m; try { const [a, b] = ev.content.split('.'); m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(a) }, this.aes, un64(b)))); } catch { return; }
-    if (this.dead || m.f === this.id || (m.to !== '*' && m.to !== this.id)) return; if (m.v !== SURUM) { if (!this.stale) { this.stale = true; this.on.old && this.on.old(); } return; } const p = this.peers.get(m.f);
+    if (this.dead || m.f === this.id || (m.to !== '*' && m.to !== this.id)) return; if (m.v !== this.surum) { if (!this.stale) { this.stale = true; this.on.old && this.on.old(); } return; } const p = this.peers.get(m.f);
     if (m.k === 'ev') { if (this.host) this.rival(m); else if (!this.hostId) { this.hostId = m.f; this.offer(); } return; } if (m.k === 'gel') this.others.set(m.f, performance.now()); if (m.k === 'git') { if (p && p.open) this.got(p, m); return; }
     if (this.host) {
       if (m.k === 'gel') this.call({ k: 'burda' }, m.f);
@@ -80,7 +80,7 @@ export class Net {
   lost(p) { this.shut(p); if (!this.host && !this.dead) { this.gone = p.id; this.hostId = null; this.on.state('araniyor'); } }
   pulse() {
     this.tik = !this.tik; this.watch(); const t = performance.now(); for (const p of [...this.peers.values()]) { if (p.open) { if (t - p.last > (p.kind === 'yedek' ? 15000 : this.busy ? 4200 : 9000)) this.lost(p); else { if (this.tik || p.kind !== 'yedek') this.send(p.id, { k: 'ping', t, al: p.al }, true); if (!this.host && p.kind === 'dogrudan') { const sus = t - p.last > (this.busy ? 1200 : 3500) || p.pc.connectionState === 'disconnected'; if (sus && (!p.alt || t - p.alt.t > 3000)) { if (p.alt) this.drop(p.alt); this.climb(p); } else if (!sus && p.alt && t - p.alt.t > 1500) { this.drop(p.alt); p.alt = null; } } } if (p.alt && t - p.alt.t > 12000) { this.drop(p.alt); p.alt = null; } if (!this.host && p.kind === 'yedek' && !p.alt && t - p.up > 1500) { p.up = t + 18500; this.climb(p); } } else if (!this.host && t - p.born > 3500) { if (++this.tries >= 1) { this.on.state('yedek'); this.call({ k: 'yedek' }, p.id); p.born = t - 500; if (this.tries > 6) { this.tries = 0; this.lost(p); } } else this.offer(); } else if (this.host && t - p.born > 20000) this.shut(p); }
-    if (this.host) { if (t - this.told > 4000) { this.told = t; this.call({ k: 'ev', n: [...this.peers.values()].filter(p => p.open).length, m: this.busy ? 1 : 0 }); this.veda(); } } else if (!this.hostId) { if (this.tik) this.call({ k: 'gel' }); this.inherit(t); } else this.lone = 0;
+    if (this.host) { if (t - this.told > (this.busy ? 12000 : 4000)) { this.told = t; this.call({ k: 'ev', n: [...this.peers.values()].filter(p => p.open).length, m: this.busy ? 1 : 0 }); this.veda(); } } else if (!this.hostId) { if (this.tik && (t - this.born < 20000 || !(++this.ara % 3))) this.call({ k: 'gel' }); this.inherit(t); } else this.lone = 0;
   }
   got(p, m) { if (m.k === 'git') { if (!p.open) return; this.bye = performance.now(); this.lost(p); if (!this.host) this.call({ k: 'gel' }); } else if (m.k === 'ping') { if (m.al) p.ek = p.ek.filter(x => x[0] > m.al); this.send(p.id, { k: 'pong', t: m.t }, true); } else if (m.k === 'ikili') { if (p.open) this.on.hal(p.id, un64(m.d)); } else if (m.k === 'pong') { const r = performance.now() - m.t; p.rtt = p.rtt ? p.rtt * .7 + r * .3 : r; } else if (p.open) this.on.msg(p.id, m); }
   /** fast: kaybolabilir (konum); değilse sıralı ve kesin */
@@ -90,6 +90,8 @@ export class Net {
     const ham = m instanceof Uint8Array; try { if (fast) { if (p.b.readyState === 'open' && p.b.bufferedAmount < 3000) p.b.send(ham ? m : JSON.stringify(m)); return; } const x = [++p.no, m], s = JSON.stringify(x); p.ek.push(x); if (p.ek.length > 200) p.ek.shift(); if (p.a.readyState === 'open') p.a.send(s); this.cift(p, s); } catch {}
   }
   all(m, fast, but) { let y = false; for (const p of this.peers.values()) if (p.open) p.kind === 'yedek' ? y = true : p.id !== but && this.send(p.id, m, fast); if (y) this.post(m, fast, but || 0, 0); }
+  /** Konum: her misafire kendi paketi (f(kimlik)), yedek yoldakilere ortak paket (f()) */
+  her(f) { let y = false; for (const p of this.peers.values()) if (p.open) p.kind === 'yedek' ? y = true : this.send(p.id, f(p.id), true); if (y) this.post(f(), true, 0, 0); }
   /** Yedek yol: herkese giden tek paket, sırası bozulmadan; konumun yalnız en yenisi gider */
   post(m, fast, but, only) { if (m instanceof Uint8Array) m = { k: 'ikili', d: b64(m) }; fast ? this.fast.set(only, [m, but, only]) : this.q.push([m, but, only]); if (!this.timer) this.timer = setTimeout(() => this.flush(), 100); }
   flush() { clearTimeout(this.timer); this.timer = 0; const l = [...this.q.splice(0), ...this.fast.values()]; this.fast.clear(); if (l.length && !this.dead) this.call({ k: 'veri', l }, this.host ? '*' : this.hostId || '*'); }
