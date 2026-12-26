@@ -333,46 +333,79 @@ export function nav() {
   const ok = new Set([cell(0, 21.5)]), q = [...ok]; while (q.length) for (const [j] of link[q.pop()]) if (!ok.has(j)) { ok.add(j); q.push(j); } return grid = { y, link, ok: [...ok] };
 }
 function walkable(x, z, y, x2, z2, y2) { const s = fresh(x, z, atan2(-(x2 - x), -(z2 - z))); s.p[1] = y; if (hits(x, y, z, BODY.h)) return false; for (let i = 0; i < 26; i++) { move(s, { x: 0, z: 1 }, 1 / 60); if (hypot(s.p[0] - x2, s.p[2] - z2) < .3 && s.p[1] > y2 - .3) return true; } return false; }
-export function route(from, to) {
-  const g = nav(), near = p => { let b = 0, d = 1e9; for (const i of g.ok) { const [x, z] = spot(i), e = hypot(x - p[0], z - p[2]) + 2 * abs(g.y[i] - p[1]); if (e < d && (e > 3 || sees([p[0], p[1] + .5, p[2]], [x, g.y[i] + .5, z]))) { d = e; b = i; } } return b; }, a = near(from), b = near(to), [bx, bz] = spot(b), cost = new Map([[a, 0]]), prev = new Map(), open = [[0, a]];
-  while (open.length) { let k = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[k][0]) k = i; const [, i] = open.splice(k, 1)[0]; if (i === b) break; for (const [j, c] of g.link[i]) { const e = cost.get(i) + c; if (e < (cost.get(j) ?? 1e9)) { cost.set(j, e); prev.set(j, i); const [x, z] = spot(j); open.push([e + hypot(x - bx, z - bz), j]); } } }
+/** kac: bu gözün gördüğü kareler pahalıdır, yol siper arkasından dolanır */
+export function route(from, to, kac) {
+  const acik = new Map(), bedel = i => { if (!kac) return 0; let v = acik.get(i); if (v === undefined) { const [x, z] = spot(i); acik.set(i, v = sees(kac, [x, nav().y[i] + 1.5, z]) ? 9 : 0); } return v; };
+  const g = nav(), near = p => { let b = 0, d = 1e9; for (const i of g.ok) { const [x, z] = spot(i), e = hypot(x - p[0], z - p[2]) + 2 * abs(g.y[i] - p[1]); if (e < d && (e > 3 || sees([p[0], p[1] + .5, p[2]], [x, g.y[i] + .5, z]))) { d = e; b = i; } } return b; }, a = near(from), b = near(to), [bx, bz] = spot(b), cost = new Map([[a, 0]]), prev = new Map(), open = [[0, a]], bitti = new Set();
+  // ikili yığın: açık liste sıralı tutulmaz, en ucuz kare hep başta durur
+  const koy = v => { let i = open.push(v) - 1; while (i) { const u = i - 1 >> 1; if (open[u][0] <= v[0]) break; open[i] = open[u]; i = u; } open[i] = v; }, al = () => { const o = open[0], v = open.pop(), n = open.length; if (n) { let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && open[c + 1][0] < open[c][0]) c++; if (open[c][0] >= v[0]) break; open[i] = open[c]; i = c; } open[i] = v; } return o; };
+  while (open.length) { const [, i] = al(); if (i === b) break; if (bitti.has(i)) continue; bitti.add(i); for (const [j, c] of g.link[i]) { const e = cost.get(i) + c + bedel(j); if (e < (cost.get(j) ?? 1e9)) { cost.set(j, e); prev.set(j, i); const [x, z] = spot(j); koy([e + hypot(x - bx, z - bz), j]); } } }
   if (a !== b && !prev.has(b)) return []; const l = []; for (let i = b; i !== a; i = prev.get(i)) l.push(spot(i)); return l.reverse();
 }
 // ic: gezinirken binanın içini seçme payı; açık yol daha geniş diye botlar hep oraya yığılmaz
 export const roam = () => { const g = nav(), k = MAPS[MAP].ic, ev = random() < k; let i, x, z, n = 0; do { i = g.ok[floor(random() * g.ok.length)]; [x, z] = spot(i); } while (k && x > 4 !== ev && n++ < 40); return [x, g.y[i], z]; };
 
 // ---- Botlar ----
-export const SKILL = [{ ad: 'Kolay', see: .75, turn: 3.2, err: 5.5, calm: .9, burst: 4, move: .55 }, { ad: 'Orta', see: .42, turn: 5.5, err: 3, calm: .6, burst: 6, move: .85 }, { ad: 'Zor', see: .22, turn: 9, err: 1.5, calm: .35, burst: 9, move: 1 }, { ad: 'Dengeli' }];
-const mix = v => { v = clamp(v, 0, 2); const i = min(1, floor(v)), a = SKILL[i], b = SKILL[i + 1]; return Object.fromEntries(['see', 'turn', 'err', 'calm', 'burst', 'move'].map(k => [k, lerp(a[k], b[k], v - i)])); };
+export const SKILL = [{ ad: 'Kolay', see: .75, turn: 3.2, err: 5.5, calm: .9, burst: 4, move: .55, duy: .95, taktik: 0 }, { ad: 'Orta', see: .42, turn: 5.5, err: 3, calm: .6, burst: 6, move: .85, duy: .5, taktik: .75 }, { ad: 'Zor', see: .22, turn: 9, err: 1.5, calm: .35, burst: 9, move: 1, duy: .28, taktik: 1 }, { ad: 'Dengeli' }];
+const mix = v => { v = clamp(v, 0, 2); const i = min(1, floor(v)), a = SKILL[i], b = SKILL[i + 1]; return Object.fromEntries(['see', 'turn', 'err', 'calm', 'burst', 'move', 'duy', 'taktik'].map(k => [k, lerp(a[k], b[k], v - i)])); };
+/** Çatışma yeri seçimi: hedefi gören, arkadaşların açısından uzak, siperi yakın ve yolu kısa olan kare kazanır */
+function mevki(s, h, pals) {
+  const g = nav(), o = [h[0], h[1] + 1.4, h[2]], yakin = pals.map(m => m.s.p).filter(p => hypot(p[0] - h[0], p[2] - h[2]) < 20).map(p => atan2(p[0] - h[0], p[2] - h[2])); let best = null, en = -1e9;
+  for (let i = 0, n = 0; i < 90 && n < 14; i++) { const c = g.ok[floor(random() * g.ok.length)], [x, z] = spot(c), d = hypot(x - h[0], z - h[2]); if (d < 5 || d > 15) continue; n++; let v = -.09 * hypot(x - s.p[0], z - s.p[2]) + (g.link[c].length < 8 ? .7 : 0) + .4 * g.y[c]; if (sees(o, [x, g.y[c] + 1.5, z])) v += 3; const a = atan2(x - h[0], z - h[2]); for (const b of yakin) v += 2.4 * min(1, abs(wrap(a - b)) / 1.6) / yakin.length; if (v > en) { en = v; best = [x, g.y[c], z]; } }
+  return best || h;
+}
+/** Kuşatma: çatışan arkadaşın açısından en az 60 derece uzakta, rakibi gören bir yer ve oraya rakibin göremediği yoldan gidiş; yoksa null */
+function dolan(s, h, dost) {
+  const g = nav(), o = [h[0], h[1] + 1.5, h[2]], ana = atan2(dost[0] - h[0], dost[2] - h[2]), l = []; for (let i = 0; i < 160 && l.length < 12; i++) { const c = g.ok[floor(random() * g.ok.length)], [x, z] = spot(c), d = hypot(x - h[0], z - h[2]), a = abs(wrap(atan2(x - h[0], z - h[2]) - ana)); if (d < 4 || d > 14 || a < 1.05 || !sees(o, [x, g.y[c] + 1.5, z])) continue; l.push([hypot(x - s.p[0], z - s.p[2]) - 3 * min(a, 2), [x, g.y[c], z]]); }
+  l.sort((a, b) => a[0] - b[0]); for (const [, p] of l.slice(0, 2)) { const y = route(s.p, p, o); if (y.length && y.length < 32) return y; } return null;
+}
+/** Birkaç adımda varılan, hedefin göremediği en yakın yer; yoksa null */
+function siper(s, foe) {
+  const g = nav(), o = eye(foe); let best = null, en = 99; for (let i = 0; i < 40; i++) { const x = s.p[0] + (random() - .5) * 13, z = s.p[2] + (random() - .5) * 13, c = cell(x, z), y = g.y[c]; if (!g.link[c].length || y > 2.3) continue; const [a, b] = spot(c), d = hypot(a - s.p[0], b - s.p[2]); if (d < 1 || d >= en || d > 7 || sees(o, [a, y + 1.5, b]) || sees(o, [a, y + .8, b])) continue; en = d; best = [a, y, b]; }
+  if (!best) return null; const l = route(s.p, best); return l.length && l.length < 9 ? l : null;
+}
 export class Bot {
   constructor(level = 1, base = 1) { this.tune(level === 3 ? base : level); this.kit = [0, 1]; this.reset(); }
   /** Ustalık 0 (kolay) ile 2 (zor) arasında sürekli ayarlanır */
   tune(v) { this.k = mix(v); }
-  reset() { this.path = []; this.mark = null; this.saw = 0; this.lost = 0; this.side = 1; this.flip = 0; this.off = [0, 0]; this.hold = 0; this.rest = 0; this.stuck = 0; this.think = 0; this.last = null; this.blind = 0; this.bekle = 0; this.nade = 1; this.wary = 2 + random() * 5; }
+  reset() { this.path = []; this.mark = null; this.saw = 0; this.lost = 0; this.side = 1; this.flip = 0; this.off = [0, 0]; this.hold = 0; this.rest = 0; this.stuck = 0; this.think = 0; this.last = null; this.blind = 0; this.bekle = 0; this.nade = 1; this.wary = 2 + random() * 5; this.ses = null; this.tut = 0; this.bak = null; this.gizli = 0; this.korun = 0; }
+  /** Bir ses duyuldu: ateş 45 m; koşu adımı açıkta 16, duvar arkasında 11 m; yürüyüş 9 ve 6 m. Yer tahmini uzaklıkla ve duvarla bozulur; sessiz yürüyen ve çömelen duyulmaz */
+  duy(p, tur, s, acik) { const d = hypot(p[0] - s.p[0], p[2] - s.p[2]), guc = tur === 'ates' ? 2 : 1; if (this.dummy || d > (guc > 1 ? 45 : (tur === 'kosu' ? 16 : 9) * (acik ? 1 : .68)) || this.ses && this.ses.guc > guc && this.ses.yas < 1.5) return; const e = d * (acik ? .08 : .2), q = [p[0] + (random() - .5) * e, p[1], p[2] + (random() - .5) * e]; if (this.ses && this.ses.yas < 1.5) { this.ses.p = q; this.ses.guc = guc; this.ses.yas = 0; } else this.ses = { p: q, guc, yas: 0, bekle: this.k.duy * (.75 + random() * .5) }; }
+  /** Vurulan, merminin geldiği yeri bilir */
+  vuruldu(p, s) { if (!this.vis) { this.ses = { p: p.slice(), guc: 3, yas: 0, bekle: min(this.ses ? this.ses.bekle : 9, this.k.duy * .6) }; } }
+  yuru(s, q, dt) { const n = this.path[0]; if (!n) return false; const x = n[0] - s.p[0], z = n[1] - s.p[2]; if (hypot(x, z) < .45) { this.path.shift(); this.stuck = 0; } const e = atan2(-x, -z) - s.yaw; q.x = -sin(e); q.z = cos(e); this.stuck += dt; if (this.stuck > .9) { q.jump = true; if (this.stuck > 1.6) { this.path = []; this.stuck = 0; } } return true; }
   /** s bedeni, a silahı, foes görünen dünyadaki rakipler; komutları döndürür */
-  drive(s, a, foes, dt, hp = 100) {
-    const K = this.k, me = eye(s), q = { x: 0, z: 0, sprint: false, jump: false, low: false, ads: false, fire: false, reload: false }; this.think -= dt; this.wary -= dt;
+  drive(s, a, foes, dt, hp = 100, pals = []) {
+    const K = this.k, me = eye(s), q = { x: 0, z: 0, sprint: false, jump: false, low: false, ads: false, fire: false, reload: false }; this.think -= dt; this.wary -= dt; this.korun -= dt; if (this.ses) { this.ses.bekle -= dt; if ((this.ses.yas += dt) > 4) this.ses = null; }
     if (this.dummy) { this.flip -= dt; if (this.flip <= 0) { this.flip = 1 + random() * 1.6; this.side = -this.side; } if (this.dummy > 1) q.x = this.side * .6; return q; }
     if (this.blind > 0) { this.blind -= dt; this.vis = false; this.saw = 0; q.x = this.side; s.yaw += this.side * dt * .8; return q; }
-    if (this.think <= 0) { this.think = .1; let best = null, d = 1e9; for (const e of foes) { const h = eye(e.s), v = sub(h, me), l = len(v), front = dot(unit(v), look(s.yaw, s.pitch)) > .25 || l < 5 || this.mark === e.id; if (front && l < d && clear(me, h)) { d = l; best = e; } } if (best) { if (this.mark !== best.id) { this.mark = best.id; this.saw = 0; this.off = [(random() - .5) * 2, (random() - .5) * 2]; } this.lost = 0; this.last = best.s.p.slice(); this.vis = true; } else this.vis = false; }
+    if (this.think <= 0) { this.think = .1; let best = null, d = 1e9; for (const e of foes) { const h = eye(e.s), v = sub(h, me), l = len(v), front = dot(unit(v), look(s.yaw, s.pitch)) > .25 || l < 5 || this.mark === e.id; if (front && l < d && clear(me, h)) { d = l; best = e; } } if (best) { if (this.mark !== best.id) { this.mark = best.id; this.saw = 0; this.off = [(random() - .5) * 2, (random() - .5) * 2]; } this.lost = 0; this.last = best.s.p.slice(); this.vis = true; this.ses = null; } else { this.vis = false; // arkadaşın gördüğü rakibin yeri kısa bir gecikmeyle öğrenilir
+        if (!this.ses && !this.last && this.k.taktik) for (const m of pals) if (m.ai && m.ai.vis && m.ai.last) { this.ses = { p: m.ai.last.slice(), guc: 1.5, yas: 0, bekle: this.k.duy + .35, dost: true }; break; } } }
     const foe = foes.find(e => e.id === this.mark);
     if (foe && this.vis) {
       this.saw += dt; const body = bones(foe.s), t = lerp3(body.hip, body.chest, .55), v = sub(t, me), l = len(v), grow = K.err * (.35 + Math.exp(-this.saw / K.calm)) * PI / 180, wy = atan2(-v[0], -v[2]) + this.off[0] * grow, wp = atan2(v[1], hypot(v[0], v[2])) + this.off[1] * grow * .6;
       if (random() < dt * 2.2) this.off = [(random() - .5) * 2, (random() - .5) * 2]; const dy = wrap(wy - s.yaw), dp = wp - s.pitch, m = K.turn * dt; s.yaw += clamp(dy * min(1, 14 * dt), -m, m); s.pitch += clamp(dp * min(1, 14 * dt), -m, m);
       const want = l < 5.5 ? 1 : 0; if (a.w !== want && this.kit.includes(want) && !a.load) swap(a, want); q.ads = l > (durbunlu(a.w) ? 4 : 9) && a.w !== 1 && a.w !== 5; this.flip -= dt; if (this.flip <= 0) { this.flip = .5 + random() * .9; this.side = random() < .5 ? -1 : 1; if (random() < .12 * K.move) this.hop = true; }
-      q.x = this.side * K.move; q.z = a.w === 1 && l > 4.5 ? .9 : l > 13 ? .7 : l < 4 ? -.5 : 0; if (a.w === 5) { q.x *= .25; q.z = 1; q.sprint = l > 4; this.stuck += dt; if (this.stuck > 1.2) { this.stuck = 0; q.jump = true; } } else if ((hp < 20 || a.load) && K.move > .8 && l > 4) { q.z = -.8; q.x *= .6; } q.jump = !!this.hop; this.hop = false;
+      q.x = this.side * K.move; q.z = a.w === 1 && l > 4.5 ? .9 : l > 13 ? .7 : l < 4 ? -.5 : 0; if (a.w === 5) { q.x *= .25; q.z = 1; q.sprint = l > 4; this.stuck += dt; if (this.stuck > 1.2) { this.stuck = 0; q.jump = true; } } else if ((hp < 30 || a.load) && K.taktik > .5 && l > 4) { if (!this.gizli && this.korun <= 0) { this.korun = 2.5; const y = siper(s, foe.s); if (y) { this.path = y; this.gizli = 1; } } if (!(this.gizli && this.yuru(s, q, dt))) { q.z = -.8; q.x *= .6; } } q.jump = !!this.hop; this.hop = false;
       if (this.saw > K.see && abs(dy) < .07 + .25 / l && (a.w !== 5 || l < 1.9)) { if (this.rest > 0) this.rest -= dt; else { q.fire = GUNS[a.w].auto || !a.down; this.hold += dt; if (l > 7) q.x *= .15; if (this.hold > K.burst / 10) { this.hold = 0; this.rest = .18 + random() * .3; } } }
-      this.path = [];
+      if (!this.gizli || !a.load && hp >= 30 || !this.path.length) { this.path = []; this.gizli = 0; } this.bak = null;
     } else {
+      if (this.gizli) { // sipere girdi: şarjör dolana ya da soluklanana dek bekler, bakışı gelinen yönde kalır
+        this.gizli += dt; q.reload = a.ammo[a.w] < GUNS[a.w].mag * .7; if (this.gizli < 9 && this.path.length && this.gizli < 3 && this.yuru(s, q, dt)) { q.hiz = GUNS[a.w].hiz; return q; } this.path = []; q.low = true; if (!a.load && !q.reload && this.gizli > 1.1 || this.gizli > 4) this.gizli = 0; if (this.last) { const g = atan2(-(this.last[0] - s.p[0]), -(this.last[2] - s.p[2])), m = K.turn * dt; s.yaw += clamp(wrap(g - s.yaw) * min(1, 8 * dt), -m, m); } if (!this.ses || this.ses.guc < 3) { q.hiz = GUNS[a.w].hiz; return q; } this.gizli = 0; }
+      // duyulan yere döner, sonra başka bir açıdan yaklaşır
+      if (this.ses && this.ses.bekle <= 0 && !this.ses.alindi) { this.ses.alindi = true; this.bak = { p: this.ses.p, t: .9 }; if (K.taktik && !this.want && !this.last) { this.last = null; const h = this.ses.p, m = pals.find(m => m.ai ? m.ai.vis : clear(eye(m.s), [h[0], h[1] + 1.3, h[2]])), y = m && random() < K.taktik && dolan(s, h, m.s.p); this.path = y || route(s.p, random() < K.taktik ? mevki(s, h, pals) : h); this.hedef = h; this.kusat = y ? 1 : 0; } }
       this.lost += dt; this.saw = 0; if (this.lost > 5) { this.mark = null; this.last = null; } if (a.ammo[a.w] < GUNS[a.w].mag * .5) q.reload = true;
       // köşeye çekilen rakibin son görüldüğü yere bomba
       if (this.last) this.seen = this.last; if (this.nade && this.wary <= 0 && this.seen && this.lost > .5 && this.lost < 2.5) { this.wary = 3; const v = sub(this.seen, me), L = hypot(v[0], v[2]), yaw = atan2(-v[0], -v[2]); if (L > 8 && L < 21 && random() < .3 + .3 * K.move) for (let p = -.1; p < .9; p += .05) if (!ray(me, look(yaw, p), 4)) {
         // bombanın uçuşu önce hesaplanır: hedefe yakın, kendinden patlama boyundan uzak duracaksa atılır
         const b = toss({ ...s, yaw, pitch: p }), n = Math.ceil(BOMB[0].fuse * 60); for (let i = 0; i < n; i++) fly(b); if (hypot(b.p[0] - this.seen[0], b.p[2] - this.seen[2]) < 3.5 && hypot(b.p[0] - s.p[0], b.p[2] - s.p[2]) > BLAST + .5) { this.nade--; q.bomb = { yaw, pitch: p }; this.bekle = 2.3; break; }
       } }
+      if (this.ses && this.ses.bekle > 0 && this.ses.guc < 3 && K.taktik && !this.want && !this.last && pals.some(m => m.ai && m.ai.vis)) { q.hiz = GUNS[a.w].hiz; return q; }   // arkadaşı çatışırken gelişigüzel açığa çıkmaz, önce nereden gideceğine karar verir
       const w = this.want; if (w && hypot(w[0] - s.p[0], w[2] - s.p[2]) < 2.2) { this.path = []; this.flip -= dt; if (this.flip <= 0) { this.flip = .8 + random() * 1.4; this.side = random() < .5 ? -1 : 1; } s.yaw += this.side * dt * 1.3; q.low = K.move > .8; q.hiz = GUNS[a.w].hiz; return q; }
-      if (!this.path.length) { this.path = route(s.p, w || this.last || roam()); this.last = null; }
-      const n = this.path[0]; if (n) { const x = n[0] - s.p[0], z = n[1] - s.p[2]; if (hypot(x, z) < .45) { this.path.shift(); this.stuck = 0; } const yaw = atan2(-x, -z), far = this.path[min(3, this.path.length - 1)] || n, g = atan2(-(far[0] - s.p[0]), -(far[1] - s.p[2])), m = K.turn * dt; s.yaw += clamp(wrap(g - s.yaw) * min(1, 9 * dt), -m, m); s.pitch *= 1 - min(1, 5 * dt); const e = yaw - s.yaw; q.x = -sin(e); q.z = cos(e); q.sprint = K.move > .6 && this.path.length > 4; if ((this.bekle -= dt) > 0) { q.x = q.z = 0; q.sprint = false; q.low = true; return q; } this.stuck += dt; if (this.stuck > .9) { q.jump = true; if (this.stuck > 1.6) { this.path = []; this.stuck = 0; } } }
+      if (!this.path.length) { // seçtiği yere varınca bir an bakar, sonra üstüne gider
+        if (this.hedef && !w) { this.tut ||= .35 + random() * .45; if ((this.tut -= dt) > 0) { const h = this.hedef, g = atan2(-(h[0] - s.p[0]), -(h[2] - s.p[2])), m = K.turn * dt; s.yaw += clamp(wrap(g - s.yaw) * min(1, 8 * dt), -m, m); q.hiz = GUNS[a.w].hiz; return q; } this.tut = 0; this.path = route(s.p, this.hedef); this.hedef = null; }
+        if (!this.path.length) { const h = !w && this.last; if (h && random() < K.taktik) { this.path = route(s.p, mevki(s, h, pals)); this.hedef = h; } else this.path = route(s.p, w || h || roam()); this.last = null; } }
+      const n = this.path[0]; if (n) { const x = n[0] - s.p[0], z = n[1] - s.p[2]; if (hypot(x, z) < .45) { this.path.shift(); this.stuck = 0; } const yaw = atan2(-x, -z), far = this.path[min(3, this.path.length - 1)] || n, g = atan2(-(far[0] - s.p[0]), -(far[1] - s.p[2])), m = K.turn * dt; const b = this.bak && (this.bak.t -= dt) > 0 ? this.bak.p : null, g2 = b ? atan2(-(b[0] - s.p[0]), -(b[2] - s.p[2])) : g; s.yaw += clamp(wrap(g2 - s.yaw) * min(1, 9 * dt), -m, m); s.pitch *= 1 - min(1, 5 * dt); const e = yaw - s.yaw; q.x = -sin(e); q.z = cos(e); q.sprint = !b && K.move > .6 && this.path.length > 4; if ((this.bekle -= dt) > 0) { q.x = q.z = 0; q.sprint = false; q.low = true; return q; } this.stuck += dt; if (this.stuck > .9) { q.jump = true; if (this.stuck > 1.6) { this.path = []; this.stuck = 0; } } }
     }
     q.hiz = GUNS[a.w].hiz; return q;
   }
