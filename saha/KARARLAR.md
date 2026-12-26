@@ -147,3 +147,16 @@ Eski kararlar ve kaynakları [NOTLAR.md](NOTLAR.md) içinde (1–100). Burada ya
 - **Lobi görüntüsü durağandır**, bu yüzden zayıf makinede de tam çözünürlükte üç kare çizilir ve durur.
 - **Sabit alt çubuk tam opak değildir.** Tam opakken Chromium tuvalin üst kısmını çizmiyordu (ekran görüntüsünde ölçüldü).
 - **Saha kapağı oyunun kendi motoruyla çizilir** (`yapim/kapak.cjs`), eski modelin görseli kaldırıldı.
+
+## 16. tur: bomba kurma modu, 5v5, çok oda
+
+- **Bomba kurma modu (`kurma.js`).** Saldıran A ya da B alanına bomba kurar (3 sn), savunan imha eder (7 sn), bomba 35 saniyede patlar. Tur 90 saniye, turda yeniden doğma yok, 6 tur alan kazanır, 5 turdan sonra taraflar değişir, 11. turun tarafı kurayla belirlenir. Yalnız 3v3 ve 5v5.
+- **Silah satın alma ve dereceli sıra yok.** Para sistemi turu uzatır ve geride kalanı ezer; derece için yabancıyla eşleşme gerekir.
+- **Tarafların adı “saldıran” ve “savunan”.** Gerçek dünyadaki gruplara gönderme yok.
+- **Alanların yeri benzetimle seçildi.** Bot maçlarında saldıranın kazandığı tur payı, 70'er tur, hata payı yaklaşık ±%12: 5v5 Liman %56, Fabrika %59, Kasaba %53, Gar %56; 3v3 Liman %57, Fabrika %60, Kasaba %47, Gar %60. İnsan maçıyla doğrulanmadı (varsayım).
+- **Vurulan, arkadaşının gözünden izler.** Serbest kamera yok: rakibin yerini takıma söyletirdi.
+- **Geç gelen sıradaki turu bekler, ayrılanın yerine geçen bot canını, yerini ve bombasını alır.** Böylece tur ortasında denge bozulmaz.
+- **Altı kişiyi aşan odada konum saniyede en çok 30 kez gider**, her misafire kendi konumu yollanmaz. Kuranın yükü 2,7'den 1,24 Mbit/sn'ye indi (3v3: 1,0). Sınır kareye değil zamana bağlıdır: ilk denemede yavaş kuran 14 paket/sn yolluyordu, düzeltildi ve 28 oldu.
+- **Ekranda olmayan asker çizilmez** (5 metreden yakınlar hariç, gölgeleri görünebilir). Tek ölçümde 5v5 çizim çağrısı 3v3'ün üstüne çıkmadı.
+- **Oda duyuruları seyrekleşti:** maçta 12 saniyede bir. 8 oda ve 80 kişide oda başına saniyede 0,06 aktarıcı mesajı.
+- **Saha bağlantı sürümü 17, Derbi 16'da kaldı.** İki oyun `ag.js` dosyasını paylaşır, sürümü oyun verir.

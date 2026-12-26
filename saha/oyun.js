@@ -454,7 +454,7 @@ export const TUR = {
   tek: { ad: 'Herkes tek', not: 'Takım yok, herkes rakip.', solo: true },
   yaris: { ad: 'Silah yarışı', not: 'Her öldürmede silahın değişir, son silah bıçak. Bıçakla vurduğun bir basamak geriler.', solo: true },
   bolge: { ad: 'Bölge', not: 'İşaretli alanda kalabalık olan takım saniyede bir sayı alır. Alan 40 saniyede bir taşınır.' },
-  kur: { ad: 'Bomba', not: 'Bir takım A ya da B alanına bomba kurar, öteki alanları korur. Vurulan, tur bitene kadar dönmez.' },
+  kur: { ad: 'Bomba kur', not: 'Bir takım A ya da B alanına bomba kurar, öteki alanları korur. Vurulan, tur bitene kadar dönmez.' },
   talim: { ad: 'Atış alanı', not: 'Ateş etmeyen hedefler.' }
 };
 export const RACE = [3, 3, 0, 8, 1, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };

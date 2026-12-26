@@ -57,7 +57,7 @@ Kök klasördeki `stockfish/` GPL-3.0'dır. Saha onu kullanmaz; portala yalnız 
 
 Linki at, arkadaşın gelsin, maç başlasın. Saha tarayıcıda açılan kısa bir takım çatışması: indirme yok, hesap yok.
 
-- 1v1'den 3v3'e. Eksik kalan yeri botlar doldurur.
+- 1v1'den 5v5'e. Eksik kalan yeri botlar doldurur.
 - Dört oyun: Takım, Herkes tek, Silah yarışı, Bölge.
 - İki harita: konteynerlerin arasında Liman, içine girilen Fabrika.
 - Bütün silahlar, bombalar ve görünümler baştan açık.

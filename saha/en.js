@@ -1,5 +1,41 @@
 // Saha: İngilizce arayüz. Yalnız dil İngilizce seçilince iner. Metinler ekrana yazılırken çevrilir; oyunun kodu Türkçe metinle çalışmayı sürdürür.
-const D = new Map(`Oyuncu|Player
+const D = new Map(`Bomba kur|Bomb
+Bir takım A ya da B alanına bomba kurar, öteki alanları korur|One team plants a bomb at site A or B, the other defends the sites
+Vurulan, tur bitene kadar dönmez|If you die, you are out until the round ends
+Bombayı kur ya da imha et|Plant or defuse the bomb
+Bomba kur ya da imha et (basılı tut)|Plant or defuse the bomb (hold)
+Bombayı kur, basılı tut|Plant the bomb, hold
+Bombayı imha et, basılı tut|Defuse the bomb, hold
+Başkasını izlemek için ateş et|Fire to watch someone else
+Saldırıyorsun|You are attacking
+Savunuyorsun|You are defending
+Bomba sende. A ya da B alanına kur.|You have the bomb. Plant it at site A or B.
+Bombayı A ya da B alanına kurun.|Plant the bomb at site A or B.
+A ve B alanlarını koruyun, bomba kurulursa imha edin.|Defend sites A and B. If the bomb is planted, defuse it.
+A ve B alanlarını koruyun|Defend sites A and B
+Bomba sende, A ya da B alanına kur|You have the bomb, plant it at A or B
+Bomba sende|You have the bomb
+Bomba yerde, alın|The bomb is on the ground, pick it up
+Bomba düştü, üstünden geçen alır|The bomb was dropped, walk over it to pick it up
+Son 20 saniye|Last 20 seconds
+Turu aldınız|You won the round
+Turu kaybettiniz|You lost the round
+Rakip takım tükendi|The enemy team is out
+Takımınız tükendi|Your team is out
+Süre bitti, bomba kurulmadı|Time ran out, no bomb was planted
+Bomba patladı|The bomb exploded
+Bomba imha edildi|The bomb was defused
+Şimdi taraflar değişiyor|Teams switch sides now
+Tur bitince dönersin.|You are back next round.
+Patlamada kaldın|You were caught in the blast
+patlamada kaldı|was caught in the blast
+Kuruyorsun|Planting
+İmha ediyorsun|Defusing
+Kurmak için basılı tut|Hold to plant
+İmha için basılı tut|Hold to defuse
+Soğukkanlı|Cool head
+Kurucu|Planter
+Oyuncu|Player
 Sayfalar|Pages
 Kişi|Players
 Oyuncular|Players
@@ -452,7 +488,7 @@ const t = s => cevir(s), P = [
   [/^(.+) kazandı$/, (_, a) => `${a === 'Rakip' ? 'Enemy' : a} won`], [/^(.+) \((kafa|arkadan)\) →$/, (_, a, b) => `${t(a)} (${b === 'kafa' ? 'head' : 'behind'}) →`], [/^(.+) →$/, (_, a) => t(a) + ' →'],
   [/^(.+) yükleniyor$/, (_, a) => `Loading ${t(a)}`], [/^(.+) için bekleniyor$/, 'Waiting for $1'],
   [/^(\S+) koş, (\S+) çömel ve kay, (.+) nişan al, (\S+) bomba, (\S+) bıçak, (.+) işaretle, (\S+) skor$/, (_, ...a) => `${t(a[0])} run, ${t(a[1])} crouch and slide, ${t(a[2])} aim, ${t(a[3])} grenade, ${t(a[4])} knife, ${t(a[5])} mark, ${t(a[6])} score`],
-  [/^(.+) ayrıldı, yerine bot geçti$/, '$1 left, a bot took over'], [/^(.+) bağlantısı koptu, bekleniyor$/, '$1 lost connection, waiting'], [/^(.+) geri döndü$/, '$1 is back'], [/^(.+) katıldı \((\d)\/6\)$/, '$1 joined ($2/6)'],
+  [/^(.+) ayrıldı, yerine bot geçti$/, '$1 left, a bot took over'], [/^(.+) bağlantısı koptu, bekleniyor$/, '$1 lost connection, waiting'], [/^(.+) geri döndü$/, '$1 is back'], [/^(.+) katıldı \((\d+)\/(\d+)\)$/, '$1 joined ($2/$3)'], [/^(.+) ayrıldı$/, '$1 left'],
   [/^(\d+) hedef\. Koş!$/, '$1 targets. Go!'], [/^(\d) yıldız$/, '$1 stars'], [/^(.+) ([\d,]+ sn) koşmuştu, ([\d,]+ sn) öndesin\.$/, (_, a, b, c) => `${a} ran ${t(b)}, you are ${t(c)} ahead.`], [/^(.+) ([\d,]+ sn) ile hâlâ önde, arada ([\d,]+ sn) var\.$/, (_, a, b, c) => `${a} still leads with ${t(b)}, ${t(c)} between you.`],
   [/^Eski rekorunu ([\d,]+ sn) geçtin\.$/, (_, a) => `You beat your old record by ${t(a)}.`], [/^Rekoruna ([\d,]+ sn) kaldı\.$/, (_, a) => `${t(a)} off your record.`], [/^(★+) için (\S+) saniye\.$/, '$2 seconds for $1.'], [/^([\d,]+) sn$/, (_, a) => a.replace(',', '.') + ' s'],
   [/^(.+) parkurunu ([\d,]+ sn) koştum, geçebilir misin\?$/, (_, a, b) => `I ran ${t(a)} in ${t(b)}, can you beat it?`], [/^(.+), (\S+) parkurunu ([\d,]+ sn) koştu\. Hayaleti seninle birlikte koşacak\.$/, (_, a, b, c) => `${a} ran ${t(b)} in ${t(c)}. Their ghost runs with you.`], [/^(.+) ile yarış$/, 'Race $1'],
@@ -465,12 +501,13 @@ const t = s => cevir(s), P = [
   [/^(\d+) ölümünün (\d+) tanesi şarjör değiştirirken oldu\. .+$/, '$2 of your $1 deaths came while reloading. Get into cover first, or switch to your second weapon.'],
   [/^Serinin ilk mermilerinde isabetin %(\d+), dokuzuncudan sonra %(\d+)\. .+$/, 'You hit $1% with the first shots of a spray and $2% from the ninth on. Fire short bursts at range.'],
   [/^İsabetlerinin %(\d+) kadarı kafaya\. .+$/, '$1% of your hits are headshots. Keep the crosshair at head height.'],
-  [/^Odada (\d) kişi var$/, '$1 people in the room'], [/^(.+): takım değiştir$/, '$1: switch team'], [/^Odadasın, (.+)\. Maçı odayı kuran başlatacak\.$/, (_, a) => `You're in, ${t(a)}. The host will start the match.`], [/^(\d) kişi$/, '$1 players'], [/^Son basamağa ulaşan kazanır, en çok 5 dakika\.$/, 'First to the last step wins, 5 minutes at most.'], [/^(\d+) sayıya ulaşan kazanır, en çok 5 dakika\.$/, 'First to $1 wins, 5 minutes at most.'],
+  [/^Odada (\d+) kişi var$/, '$1 people in the room'], [/^(.+): takım değiştir$/, '$1: switch team'], [/^Odadasın, (.+)\. Maçı odayı kuran başlatacak\.$/, (_, a) => `You're in, ${t(a)}. The host will start the match.`], [/^(\d+) kişi$/, '$1 players'], [/^Son basamağa ulaşan kazanır, en çok 5 dakika\.$/, 'First to the last step wins, 5 minutes at most.'], [/^(\d+) sayıya ulaşan kazanır, en çok 5 dakika\.$/, 'First to $1 wins, 5 minutes at most.'],
   [/^Bu hafta: (.+)$/, (_, a) => `This week: ${t(a)}`], [/^(\d) maç kazanan ilk oyuncu serinin şampiyonu olur\. Takımda kazanan herkes galibiyet alır\.$/, 'The first player to win $1 matches is the champion. In teams, everyone on the winning side gets the win.'],
   [/^(.+), ([^,]+)\. (.+) Kural: ([^.]+)\. (.+)$/, (_, a, b, c, d, e) => `${t(a)}, ${t(b)}. ${t(c)} Rule: ${t(d)}. ${t(e)}`], [/^(Birinci|İkinci): (.+)$/, (_, a, b) => `${t(a)}: ${t(b)}`],
   [/^Dibinde (\S+) atış$/, 'Kills up close in $1'], [/^Gövdeden (\S+), kafadan (\S+) mermi$/, 'Kills in: body $1, head $2'], [/^Gövdeden (\S+) mermi$/, 'Kills in: body $1'], [/^(\d+), (\d+) galibiyet$/, '$1, $2 wins'], [/^%(\d+)$/, '$1%'],
   [/^(.+) artık “(.+)” için\. “(.+)” bu tuşu kaybetti\.$/, (_, a, b, c) => `${t(a)} is now “${t(b)}”. “${t(c)}” lost this key.`], [/^(.+) tarayıcının kısayollarına karışır: .+$/, (_, a) => `${t(a)} clashes with browser shortcuts: outside full screen the tab may close or change. Another key is safer.`], [/^(.+), (birinci|ikinci) tuş: (.+)$/, (_, a, b, c) => `${t(a)}, ${t(b)} key: ${t(c)}`], [/^Sayı (.+)$/, 'Num $1'],
   [/^(.+) yürü, (.+) koş, (.+) ya da (.+) çömel, koşarken basarsan kay\. (.+)$/s, (_, a, b, c, d) => `${a} to walk, ${t(b)} to run, ${t(c)} or ${t(d)} to crouch; press it while running to slide. The key list under “Change keys” shows the rest. Hold the grenade key to take one out: left click throws, right click drops it close. Health doesn't refill until you respawn.`],
+  [/^(\d+) tur alan kazanır, (\d+) turdan sonra taraflar değişir$/, 'First to $1 rounds wins, teams switch sides after $2'], [/^Tur (\d+)$/, 'Round $1'], [/^(\d) sn sonra başlıyor$/, 'Starts in $1 s'], [/^Bomba (\d+) m$/, 'Bomb $1 m'], [/^Bomba ([AB]) alanına kuruldu$/, 'Bomb planted at site $1'], [/^Bomba ([AB]) alanında, başında kalın$/, 'Bomb at site $1, guard it'], [/^Bomba ([AB]) alanında, imha edin$/, 'Bomb at site $1, defuse it'], [/^Bombayı taşıyan: (.+)$/, 'Bomb carrier: $1'], [/^(Bombayı kurmak|İmha etmek) için (.+) basılı tut$/, (_, a, b) => `Hold ${t(b)} to ${a[0] === 'B' ? 'plant the bomb' : 'defuse'}`], [/^(.+) imha ediyor$/, '$1 is defusing'], [/^(.+) kuruyor$/, '$1 is planting'], [/^(\d+) kez bombayı imha etti$/, 'defused the bomb $1 times'], [/^(\d+) kez bomba kurdu$/, 'planted the bomb $1 times'], [/^(\d+) kişi ayakta$/, '$1 alive'],
   [/^Bölge (\d+) m$/, 'Zone $1 m'], [/^(.+) seni vurdu$/, '$1 killed you'], [/^(\d) sn sonra dönüyorsun$/, 'Back in $1 s'], [/^(\d+) ms \(yedek yol\)$/, '$1 ms (backup route)'],
   [/^Yürümek için (.+)$/, '$1 to walk'], [/^Rakibi görünce (.+) ile ateş et$/, (_, a) => `When you see an enemy, fire with ${t(a)}`], [/^Nişan almak için (.+) basılı tut$/, (_, a) => `Hold ${t(a)} to aim`], [/^Koşmak için (.+) basılı tut$/, (_, a) => `Hold ${t(a)} to run`], [/^(.+) bombayı eline alır, sol tık atar$/, (_, a) => `${t(a)} takes out the grenade, left click throws`], [/^Çömelmek için (.+) ya da (.+)$/, (_, a, b) => `Crouch with ${t(a)} or ${t(b)}`],
   [/^(Liman|Fabrika|Kasaba|Gar): (koşulmadı|[\d,]+ sn)$/, (_, a, b) => `${t(a)}: ${t(b)}`],

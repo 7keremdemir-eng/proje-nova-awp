@@ -211,3 +211,7 @@ Duyan ve kuşatan botlar, kaymayan ayaklar, ışık katmanı, odaya göre ses, m
 ## 15. tur: lobi ve ana sayfa
 
 Oyuncular kendi takımını seçebiliyor; lobi, oda ve ana sayfa kapağı yenilendi. Denendi: iki ve üç kişilik oda, altı kişilik görünüm (dört harita, geniş ve dik ekran), İngilizce metinler, dik telefonda maç ve sonuç yönü. Denenmedi: gerçek telefon.
+
+## 16. tur: bomba kurma modu, 5v5, çok oda
+
+Denendi: 66 kural testi, dört haritada bot turları, gerçek tarayıcılarla oda senaryosu (kurma, imha, geç gelen, ayrılan, kuran devri), 10 kişilik gerçek bağlantılı 5v5 maç, aynı anda 8 oda ve 80 kişi, gecikmeli ve kayıplı hat, 10 kişilik lobi (geniş, yan, dik, İngilizce), Derbi oda testi. Denenmedi: gerçek telefon, gerçek ev ağlarından 10 kişi, herkese açık aktarıcıların kalabalıktaki davranışı. Sonuçlar bir makinede sahte aktarıcıyla alındı.
