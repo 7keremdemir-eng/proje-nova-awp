@@ -3,6 +3,7 @@ import * as T from './three.module.min.js';
 import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=24';
 import { elYukle, eldiven, El, elAgi, DURUS } from './el.js?v=1';
 import { bombalar } from './bomba.js?v=1';
+import { Isleme } from './isleme.js?v=1';
 import { level, sky as dome, load as world, lights, LIGHT, hava } from './sahne.js?v=22';
 vec.lerp = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); const V = a => new T.Vector3(a[0], a[1], a[2]), UP = new T.Vector3(0, 1, 0);
 // yeşil yok: yaprakta ve fabrika duvarında kaybolur
@@ -263,8 +264,9 @@ export class View {
     if (i !== MAP) pickMap(i); if (this.map === MAP) return; const want = MAP; await lights(); if (want !== MAP || this.map === MAP) return;
     this.build(); if (this.plain) this.dress(this.alan); if (this.holes) this.holes.count = 0; this.r.shadowMap.needsUpdate = true;
   }
-  /** Yük kademesi. 0 en iyi görüntü, 4 en hafif: küçük gölge, sonra durağan gölge, sonra düz malzeme */
+  /** Yük kademesi. 0 en iyi görüntü (ışık taşması, ışık demeti, renk tonu), 1 bunlar olmadan, 5 en hafif: küçük gölge, sonra durağan gölge, sonra düz malzeme */
   level(n) {
+    const isle = n < 1 && !this.duz; if (isle && !this.isle) try { this.isle = new Isleme(this.r, 4); } catch { this.duz = true; } else if (!isle && this.isle) { this.isle.bosalt(); this.isle = null; } n = max(0, n - 1);
     const sh = this.sun.shadow, size = n < 1 ? 2048 : 1024; if (sh.mapSize.x !== size) { sh.mapSize.setScalar(size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
     this.r.shadowMap.autoUpdate = n < 3; this.r.shadowMap.needsUpdate = true; this.dust.visible = n < 2; const plain = n > 2; if (plain !== !!this.plain) { this.plain = plain; this.sun.castShadow = !plain; for (const x of [this.scene, this.hand]) this.dress(x); for (const m of this.men.values()) m.body.slim(plain); }
   }
@@ -285,7 +287,7 @@ export class View {
     // Yay ve sönüm: saniyede 8,4 radyanlık salınım, 0,56 sönüm oranı; tepme yaklaşık yarım saniyede durulur
     for (let left = min(dt, .05); left > 0; left -= .008) { const h = min(left, .008); this.roll += this.rollV * h; this.rollV = this.rollV * (1 - 9.4 * h) - this.roll * 70 * h; this.zoom += this.zoomV * h; this.zoomV = this.zoomV * (1 - 14 * h) - this.zoom * 160 * h; for (const i in this.k) { this.k[i] += this.kv[i] * h; this.kv[i] = this.kv[i] * (1 - 27 * h) - this.k[i] * 260 * h; } }
     this.dust.rotation.y = t * .012; this.live2(t); if (me.alive && !me.scoped) this.shade(this.cam.position.toArray(), dt); const f = (me.alive ? me.fov : 60) + (me.alive && !me.scoped ? this.zoom * this.calm : 0); if (abs2(f - c.fov) > .01) { c.fov = f; c.updateProjectionMatrix(); }
-    this.particles(dt); this.flashLight.intensity *= Math.exp(-32 * dt); this.r.clear(); this.r.render(this.scene, c); if (me.alive && !me.scoped) { this.viewmodel(me, dt, t); this.r.clearDepth(); this.r.render(this.hand, this.hcam); }
+    this.particles(dt); this.flashLight.intensity *= Math.exp(-32 * dt); this.gokyuzu.material.uniforms.ters.value = this.isle ? this.r.toneMappingExposure : 0; if (this.isle) this.isle.bas(); this.r.clear(); this.r.render(this.scene, c); if (me.alive && !me.scoped) { this.viewmodel(me, dt, t); this.r.clearDepth(); this.r.render(this.hand, this.hcam); } if (this.isle) this.isle.bitir(MAP, c, LIGHT.dir, this.sun.color);
   }
   viewmodel(me, dt, t) {
     const { s, a } = me, w = a.w, g = this.held[w], d = GUN[w], z = s.ads * s.ads * (3 - 2 * s.ads), K = this.k; this.held.forEach((x, i) => { x.visible = i === w; }); { const c = cuff(me.look ? me.look.d : 0); if (this.sleeve.map !== c) this.sleeve.map = c; }

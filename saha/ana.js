@@ -3,7 +3,7 @@
 // kuralları (can, hız sınırı, skor) uygular ve botları oynatır.
 import * as G from './oyun.js?v=24';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
-import { View, load as models, LOOKS, tidy } from './gorunum.js?v=26';
+import { View, load as models, LOOKS, tidy } from './gorunum.js?v=27';
 import { Net, newCode, newId } from './ag.js?v=19';
 import * as KON from './hal.js?v=4';
 import * as S from './ses.js?v=11';
@@ -37,8 +37,8 @@ const man = r => { let m = men.get(r.id); if (!m) men.set(r.id, m = { id: r.id, 
 
 // ---- Ekran ---- telefon dik tutuluyorsa bütün oyun yan çevrilir
 // Çözünürlük ekranın toplam noktasına göre sınırlanır; kademe yükseldikçe düşer
-let grade = 0, still = true; const level = () => set.kalite === 'yuksek' ? grade : max(2, grade), ratio = () => min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / (W * H))) * [1, .82, .66, .52, .39][level()];
-function lighter(n) { grade = min(4, grade + n); view.level(level()); fit(); }
+let grade = 0, still = true; const level = () => set.kalite === 'yuksek' ? grade : max(3, grade), ratio = () => min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / (W * H))) * [1, 1, .82, .66, .52, .39][level()];
+function lighter(n) { grade = min(5, grade + n); view.level(level()); fit(); }
 // Menüde büyütülen sayfa maça büyük girerse iki parmakla küçültülebilsin
 const buyuk = () => !!window.visualViewport && visualViewport.scale > 1.02; if (window.visualViewport) visualViewport.addEventListener('resize', () => $('app').classList.toggle('buyuk', buyuk()));
 function fit() { if (buyuk()) return; const w = innerWidth, h = innerHeight; rot = touch && h > w; W = rot ? h : w; H = rot ? w : h; const a = $('app'); a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = rot ? `translateX(${w}px) rotate(90deg)` : ''; a.classList.toggle('rot', rot); document.body.classList.toggle('dar', touch && W < 760); document.body.classList.toggle('alcak', H < 480); a.style.setProperty('--k', olc()); if (view) view.size(W, H, ratio()); layout(); still = true;; }
@@ -512,12 +512,12 @@ $('yertamam').onclick = () => edit(false); $('yersifir').onclick = () => { set.y
 /** Kare hızı düşünce çözünürlük iner. İnmek işe yaramıyorsa (cihaz kareyi kendi sınırlıyordur) geri alınır; rahatlayınca basamak basamak eski yerine çıkar */
 let base = 0, trial = null, cap = 0, easy = 0, climbT = 8, upT = -99; const fps0 = () => { low = -.6; fps = 60; }, setGrade = n => { grade = n; view.level(level()); fit(); fps0(); };
 function pace(dt) {
-  const T = now(); if (trial) { if (T - trial.t < 2.6) return; if (fps < trial.fps * 1.12 && fps < 48) { if (trial.n < 1 && grade < 4) { trial.n++; trial.t = T; setGrade(min(4, grade + 2)); return; } cap = fps; setGrade(trial.g); fps = cap; } trial = null; return; }
+  const T = now(); if (trial) { if (T - trial.t < 2.6) return; if (fps < trial.fps * 1.12 && fps < 48) { if (trial.n < 1 && grade < 5) { trial.n++; trial.t = T; setGrade(min(5, grade + 2)); return; } cap = fps; setGrade(trial.g); fps = cap; } trial = null; return; }
   const least = cap ? cap * .8 : 48; if (cap && fps > cap * 1.3) cap = 0; low = fps < least ? low + dt : 0;
-  if (low > .8 && grade < 4) { if (T - upT < 10) climbT = min(climbT * 3, 600); trial = { t: T, g: grade, fps, n: 0 }; easy = 0; setGrade(min(4, grade + (fps < 25 ? 2 : 1))); return; }
+  if (low > .8 && grade < 5) { if (T - upT < 10) climbT = min(climbT * 3, 600); trial = { t: T, g: grade, fps, n: 0 }; easy = 0; setGrade(min(5, grade + (fps < 25 ? 3 : 1))); return; }
   easy = grade > base && fps > (cap ? cap * .92 : 55) ? easy + dt : 0; if (easy > climbT) { easy = 0; upT = T; setGrade(grade - 1); }
 }
-function tune() { trial = null; cap = easy = 0; climbT = 8; if (view.soft()) lighter(4); const f = () => idle(0, .016); view.cost(f); view.cost(f); while (grade < 4 && min(view.cost(f), view.cost(f)) > 13) { lighter(1); view.cost(f); } base = grade; still = true; }
+function tune() { trial = null; cap = easy = 0; climbT = 8; if (view.soft()) lighter(5); const f = () => idle(0, .016); view.cost(f); view.cost(f); while (grade < 5 && min(view.cost(f), view.cost(f)) > 13) { lighter(1); view.cost(f); } base = grade; still = true; }
 function idle(t, dt) { const a = t * .06; view.cam.rotation.set(-.16, a + PI, 0); const p = [Math.sin(a) * -13, 6.5, Math.cos(a) * -17]; view.render({ alive: true, scoped: true, s: { ...G.fresh(p[0], p[2], a + PI), p: [p[0], 5, p[2]], pitch: -.2 }, a: gun, gun: GUNS[0], fov: 55, at: [p[0], 6.5, p[2]], team: 0 }, [], dt, t); }
 
 // ---- İlk maç ---- her adım yapılınca geçer; oyunu durdurmaz, okutmaz, yaptırır
