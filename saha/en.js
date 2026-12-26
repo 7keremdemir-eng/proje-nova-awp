@@ -1,5 +1,8 @@
 // Saha: İngilizce arayüz. Yalnız dil İngilizce seçilince iner. Metinler ekrana yazılırken çevrilir; oyunun kodu Türkçe metinle çalışmayı sürdürür.
 const D = new Map(`Oyuncu|Player
+İsabetinin gidişi|Your accuracy over time
+Soldan sağa son maçların. Yalnız kendinle kıyaslanırsın.|Your latest matches, left to right. You are only compared with yourself.
+, kendi ortalamanda.|, right at your average.
 Öne geçtin|You took the lead
 Geriye düştün|You lost the lead
 İkili|Double
@@ -437,6 +440,12 @@ const t = s => cevir(s), P = [
   [/^(.+) parkurunu ([\d,]+ sn) koştum, geçebilir misin\?$/, (_, a, b) => `I ran ${t(a)} in ${t(b)}, can you beat it?`], [/^(.+), (\S+) parkurunu ([\d,]+ sn) koştu\. Hayaleti seninle birlikte koşacak\.$/, (_, a, b, c) => `${a} ran ${t(b)} in ${t(c)}. Their ghost runs with you.`], [/^(.+) ile yarış$/, 'Race $1'],
   [/^(.+)\. Maç arkada devam ediyor\.$/, (_, a) => `${t(a)}. The match goes on behind this.`], [/^(.+)\. Maç durdu, dönünce kaldığı yerden sürer\.$/, (_, a) => `${t(a)}. The match is paused and continues when you return.`],
   [/^Turuncu (\d+), Mavi (\d+)$/, 'Orange $1, Blue $2'], [/^Yeni rekorun: (.+)\.$/, (_, a) => `New record: ${t(a)}.`], [/^(\d+) öldürme, (\d+) ölüm$/, '$1 kills, $2 deaths'], [/^Serinin şampiyonu: (.+)!$/, (_, a) => `Series champion: ${a.replace(/ ve /g, ' and ')}!`], [/^(\d) galibiyetlik seri: (.+)$/, 'First to $1: $2'], [/^Bu odada galibiyet: (.+)$/, 'Wins in this room: $1'],
+  [/^İsabetin %(\d+)$/, 'Accuracy $1%'], [/^, son maçlarının ortalamasından (\d+) puan iyi\.$/, ', $1 points above your recent average.'], [/^, son maçlarının ortalaması %(\d+)\.$/, ', your recent average is $1%.'], [/^Son (\d+) maçta isabet yüzdesi: (.+)$/, 'Accuracy in the last $1 matches: $2'],
+  [/^Mermilerinin %(\d+) kadarını yürürken sıktın\. Dururken isabetin %(\d+), yürürken %(\d+)\. .+$/, 'You fired $1% of your shots while moving. You hit $2% standing still and $3% on the move. Stop for a moment just before you fire.'],
+  [/^(\d+) ölümünün (\d+) tanesi arkandan geldi\. .+$/, '$2 of your $1 deaths came from behind. Change position after you fire, and check behind you before turning a corner.'],
+  [/^(\d+) ölümünün (\d+) tanesi şarjör değiştirirken oldu\. .+$/, '$2 of your $1 deaths came while reloading. Get into cover first, or switch to your second weapon.'],
+  [/^Serinin ilk mermilerinde isabetin %(\d+), dokuzuncudan sonra %(\d+)\. .+$/, 'You hit $1% with the first shots of a spray and $2% from the ninth on. Fire short bursts at range.'],
+  [/^İsabetlerinin %(\d+) kadarı kafaya\. .+$/, '$1% of your hits are headshots. Keep the crosshair at head height.'],
   [/^Odada (\d) kişi var$/, '$1 people in the room'], [/^(.+): takım değiştir$/, '$1: switch team'], [/^Odadasın, (.+)\. Maçı odayı kuran başlatacak\.$/, (_, a) => `You're in, ${t(a)}. The host will start the match.`], [/^(\d) kişi$/, '$1 players'], [/^Son basamağa ulaşan kazanır, en çok 5 dakika\.$/, 'First to the last step wins, 5 minutes at most.'], [/^(\d+) sayıya ulaşan kazanır, en çok 5 dakika\.$/, 'First to $1 wins, 5 minutes at most.'],
   [/^Bu hafta: (.+)$/, (_, a) => `This week: ${t(a)}`], [/^(\d) maç kazanan ilk oyuncu serinin şampiyonu olur\. Takımda kazanan herkes galibiyet alır\.$/, 'The first player to win $1 matches is the champion. In teams, everyone on the winning side gets the win.'],
   [/^(.+), ([^,]+)\. (.+) Kural: ([^.]+)\. (.+)$/, (_, a, b, c, d, e) => `${t(a)}, ${t(b)}. ${t(c)} Rule: ${t(d)}. ${t(e)}`], [/^(Birinci|İkinci): (.+)$/, (_, a, b) => `${t(a)}: ${t(b)}`],

@@ -1,0 +1,9 @@
+// Maç sonu önerisi: node antrenor.mjs. Öneri yalnız ölçülen alışkanlıktan doğmalı, veri azken susmalı, İngilizcesi eksiksiz olmalı
+import * as A from '../antrenor.js'; let ok = 0, no = 0; const t = (ad, v) => { v ? ok++ : (no++, console.log('KALDI', ad)); }, yap = f => { const s = A.yeni(); f(s); return s; }, at = (s, n, v, o = {}) => { for (let i = 0; i < n; i++) A.atis(s, { vur: i < v, kafa: i < v * .2, sira: 1, ...o }); };
+t('az atışta susar', A.ozet(yap(s => at(s, 14, 5))) === null);
+const iyi = A.ozet(yap(s => at(s, 60, 24))); t('iyi oyuncuya kusur uydurmaz', iyi.oneri === null); t('isabet', iyi.is === 40); t('geçmiş yokken kıyas yok', iyi.fark === null);
+t('kendi ortalamasıyla kıyas', A.ozet(yap(s => at(s, 60, 24)), [{ is: 30 }, { is: 32 }, { is: 34 }]).fark === 8); t('eski kayıtlar bozmaz', A.ozet(yap(s => at(s, 60, 24)), [{}, { is: null }, { fps: 60 }]).fark === null);
+const O = [yap(s => { at(s, 30, 14); at(s, 40, 5, { yuru: true }); }), yap(s => { at(s, 40, 16); for (let i = 0; i < 6; i++) A.olum(s, { arkadan: i < 4 }); }), yap(s => { at(s, 40, 16); for (let i = 0; i < 6; i++) A.olum(s, { dolarken: i < 3 }); }), yap(s => { at(s, 30, 15); at(s, 40, 5, { sira: 12 }); }), yap(s => { at(s, 60, 24); s.k = 1; })].map(s => A.ozet(s).oneri);
+['yürürken sıktın', 'arkandan', 'şarjör', 'dokuzuncudan', 'kafa yüksekliğinde'].forEach((k, i) => t(k, O[i] && O[i].includes(k)));
+globalThis.document = { documentElement: {}, body: { nodeType: 9 } }; globalThis.MutationObserver = class { observe() {} }; const { cevir } = await import('../en.js'); for (const o of [...O, 'İsabetinin gidişi', ', kendi ortalamanda. ', ', son maçlarının ortalamasından 8 puan iyi. ', ', son maçlarının ortalaması %30. ', 'İsabetin %40']) { const c = cevir(o); t('çeviri: ' + o + ' → ' + c, c !== o && !/[çğışöüÇĞİŞÖÜ]/.test(c)); }
+console.log(`${ok} geçti, ${no} kaldı`); process.exit(no ? 1 : 0);
