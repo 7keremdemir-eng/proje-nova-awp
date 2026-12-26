@@ -138,3 +138,12 @@ Eski kararlar ve kaynakları [NOTLAR.md](NOTLAR.md) içinde (1–100). Burada ya
 - **Derece ya da lig eklenmedi.** Yabancıyla eşleşme yokken sıralama yalnız arkadaşları küstürür. Yerine kendi geçmişiyle kıyas ve tek somut öneri kondu. Öğreticiliği varsayım.
 - **Takım dengeleme düğmeye basınca olur,** gizli değildir; yalnız o odadaki maçları kullanır ve kayıt tutmaz.
 - **Bağlantı sürümü 16.** Yürüyüş ve isabet bölgeleri değişti; eski sayfa yenilenmeden odaya giremez.
+
+## 15. tur: lobi, takım seçimi, ana sayfa
+
+- **Herkes kendi takımını seçer.** Önce yalnız odayı kuran değiştirebiliyordu. Misafir `takim` isteği yollar, kuran denetler: yalnız lobide, takımlı modda, karşı takımda yer varsa. Maç sürerken değişmez, çünkü kazanan tarafa geçmek maçı bozar. Kuran kişi dolu takıma birini geçirirse oranın son oyuncusuyla yer değiştirir. Ölçüt: iki tarayıcıda misafir ve kuran geçebilsin, geçersiz istek yok sayılsın. Sonuç: geçti (`yapim/lobi.cjs`).
+- **Lobi haritanın içinde.** Odadakiler seçilen haritada adlarıyla durur; ayarlar solda tek kartta, başlat düğmesi hep görünür. Neden: eski lobi oyunun görüntüsünü göstermiyor, düğme yığını gibi duruyordu.
+- **Dik telefonda lobi ve sonuç düz durur**, yalnız maç yan döner.
+- **Lobi görüntüsü durağandır**, bu yüzden zayıf makinede de tam çözünürlükte üç kare çizilir ve durur.
+- **Sabit alt çubuk tam opak değildir.** Tam opakken Chromium tuvalin üst kısmını çizmiyordu (ekran görüntüsünde ölçüldü).
+- **Saha kapağı oyunun kendi motoruyla çizilir** (`yapim/kapak.cjs`), eski modelin görseli kaldırıldı.
