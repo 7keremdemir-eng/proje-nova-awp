@@ -36,3 +36,12 @@
 | Uzak şut az savrulur ama yavaş gider | Geniş sapma, kaçan şutu bedava ara pasa çeviriyordu: %35–40'ı atan takıma dönüyordu | Dönen şut %20'ye indi, kalecinin tuttuğu iki katına çıktı |
 | Yere basan ayak o noktaya kilitlenir | Top sürerken ayak kayıyordu | Toplu koşuda kayma 0,72'den 0,31'e |
 | Ayrıntılı seyirci yalnız sevinç ve tekrarda | Maç kamerasında yüz seçilmiyor, üçgen sayısı %70 artıyordu | |
+
+## 15. tur: lobi, takım seçimi, ana sayfa
+
+- **Herkes kendi takımını seçer.** Önce yalnız odayı kuran değiştirebiliyordu. Misafir `takim` isteği yollar, kuran denetler: yalnız lobide, takımlı modda, karşı takımda yer varsa. Maç sürerken değişmez, çünkü kazanan tarafa geçmek maçı bozar. Kuran kişi dolu takıma birini geçirirse oranın son oyuncusuyla yer değiştirir. Ölçüt: iki tarayıcıda misafir ve kuran geçebilsin, geçersiz istek yok sayılsın. Sonuç: geçti (`yapim/lobi.cjs`).
+- **Lobi haritanın içinde.** Odadakiler seçilen haritada adlarıyla durur; ayarlar solda tek kartta, başlat düğmesi hep görünür. Neden: eski lobi oyunun görüntüsünü göstermiyor, düğme yığını gibi duruyordu.
+- **Dik telefonda lobi ve sonuç düz durur**, yalnız maç yan döner.
+- **Lobi görüntüsü durağandır**, bu yüzden zayıf makinede de tam çözünürlükte üç kare çizilir ve durur.
+- **Sabit alt çubuk tam opak değildir.** Tam opakken Chromium tuvalin üst kısmını çizmiyordu (ekran görüntüsünde ölçüldü).
+- **Saha kapağı oyunun kendi motoruyla çizilir** (`yapim/kapak.cjs`), eski modelin görseli kaldırıldı.

@@ -8688,7 +8688,7 @@ function lobby(edit) {
   AVATARS.forEach((a, i) => button(a, () => { draft.av = i; paint(); }, grid));
   COLORS.forEach((c, i) => { const b = button('', () => { draft.col = i; paint(); }, dots, 'dot'); b.style.background = c; b.setAttribute('aria-label', `Renk ${i + 1}`); });
   paint();
-  const save = () => { const p = clean({ ...draft, name: name.value }); if (!p) { net('Önce adını yaz.'); return name.focus(); } profile = p; store.set(PREFIX + 'profil', p); net(''); lobby(); const go = afterProfile; afterProfile = null; if (go) go(); };
+  const save = () => { const p = clean({ ...draft, name: name.value }); if (!p) { net('Önce adını yaz.'); return name.focus(); } profile = p; store.set(PREFIX + 'profil', p); net(''); lobby(); scrollTo(0, 0); const go = afterProfile; afterProfile = null; if (go) go(); };
   button('Kaydet', save, make('div', undefined, box, 'row'), '').id = 'save'; if (profile) button('Vazgeç', () => lobby(), box, 'alt'); name.onkeydown = e => { if (e.key === 'Enter') save(); };
 }
 

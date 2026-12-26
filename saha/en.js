@@ -1,5 +1,21 @@
 // Saha: İngilizce arayüz. Yalnız dil İngilizce seçilince iner. Metinler ekrana yazılırken çevrilir; oyunun kodu Türkçe metinle çalışmayı sürdürür.
 const D = new Map(`Oyuncu|Player
+Sayfalar|Pages
+Kişi|Players
+Oyuncular|Players
+Turuncu takım|Orange team
+Mavi takım|Blue team
+Bu takıma geç|Join this team
+Takım dolu|Team is full
+Karşıya geçir|Swap side
+Bot oynar|Bot plays here
+odayı kuran|host
+bağlı|connected
+yedek yol|backup route
+En çok 5 dakika.|5 minutes at most.
+Linki elle kopyala.|Copy the link by hand.
+Boş yerleri botlar doldurur.|Bots fill empty places.
+Arkadaşların bu linkten girsin; oyunu kendileri açarlarsa seni göremezler. Sen çıkarsan oda içeridekilerden birine geçer.|Friends must join with this link; if they open the game on their own they will not see you. If you leave, someone inside takes over the room.
 Takımları dengele|Balance teams
 Takımlar bu odadaki maçlara göre dengelendi.|Teams balanced using the matches played in this room.
 İsabetinin gidişi|Your accuracy over time
@@ -442,6 +458,7 @@ const t = s => cevir(s), P = [
   [/^(.+) parkurunu ([\d,]+ sn) koştum, geçebilir misin\?$/, (_, a, b) => `I ran ${t(a)} in ${t(b)}, can you beat it?`], [/^(.+), (\S+) parkurunu ([\d,]+ sn) koştu\. Hayaleti seninle birlikte koşacak\.$/, (_, a, b, c) => `${a} ran ${t(b)} in ${t(c)}. Their ghost runs with you.`], [/^(.+) ile yarış$/, 'Race $1'],
   [/^(.+)\. Maç arkada devam ediyor\.$/, (_, a) => `${t(a)}. The match goes on behind this.`], [/^(.+)\. Maç durdu, dönünce kaldığı yerden sürer\.$/, (_, a) => `${t(a)}. The match is paused and continues when you return.`],
   [/^Turuncu (\d+), Mavi (\d+)$/, 'Orange $1, Blue $2'], [/^Yeni rekorun: (.+)\.$/, (_, a) => `New record: ${t(a)}.`], [/^(\d+) öldürme, (\d+) ölüm$/, '$1 kills, $2 deaths'], [/^Serinin şampiyonu: (.+)!$/, (_, a) => `Series champion: ${a.replace(/ ve /g, ' and ')}!`], [/^(\d) galibiyetlik seri: (.+)$/, 'First to $1: $2'], [/^Bu odada galibiyet: (.+)$/, 'Wins in this room: $1'],
+  [/^(.+) takım değiştirdi$/, '$1 switched teams'], [/^Hedef (\d+) sayı, en çok 5 dakika\.$/, 'First to $1, 5 minutes at most.'], [/^(yedek yol|bağlı), (\d+) ms$/, (_, a, b) => `${t(a)}, ${b} ms`], [/^İlk (\d)$/, 'First to $1'],
   [/^İsabetin %(\d+)$/, 'Accuracy $1%'], [/^, son maçlarının ortalamasından (\d+) puan iyi\.$/, ', $1 points above your recent average.'], [/^, son maçlarının ortalaması %(\d+)\.$/, ', your recent average is $1%.'], [/^Son (\d+) maçta isabet yüzdesi: (.+)$/, 'Accuracy in the last $1 matches: $2'],
   [/^Mermilerinin %(\d+) kadarını yürürken sıktın\. Dururken isabetin %(\d+), yürürken %(\d+)\. .+$/, 'You fired $1% of your shots while moving. You hit $2% standing still and $3% on the move. Stop for a moment just before you fire.'],
   [/^(\d+) ölümünün (\d+) tanesi arkandan geldi\. .+$/, '$2 of your $1 deaths came from behind. Change position after you fire, and check behind you before turning a corner.'],
@@ -471,7 +488,7 @@ export function cevir(s) {
   r = r === undefined ? s : a + r + z; if (bellek.size > 3000) bellek.clear(); bellek.set(s, r); return r;
 }
 // Oyuncu adları çevrilmez
-const AD = '.ad,#kisi b,#sonuc span,#tablo td:first-child,#eniyi b,#akis span', NIT = ['aria-label', 'placeholder', 'title'];
+const AD = '.ad,.etiket,#kisi b,#sonuc span,#tablo td:first-child,#eniyi b,#akis span', NIT = ['aria-label', 'placeholder', 'title'];
 function yaz(n) {
   if (n.nodeType === 3) { const p = n.parentElement; if (!p || p.closest(AD) && !/\(sen\)|^Oyuncu( \d)?$/.test(n.data) || p.closest('script,style')) return; const s = cevir(n.data); if (s !== n.data) n.data = s; return; }
   if (n.nodeType !== 1) return; for (const k of NIT) if (n.hasAttribute(k)) { const v = n.getAttribute(k), s = cevir(v); if (s !== v) n.setAttribute(k, s); } for (const c of n.childNodes) yaz(c);

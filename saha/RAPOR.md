@@ -207,3 +207,7 @@ Duyan ve kuşatan botlar, kaymayan ayaklar, ışık katmanı, odaya göre ses, m
 5. İki ayrı ağdan üç kişi, iki haritada birer maç: isabetler sayılıyor mu, “vurdum ama saymadı” diyen var mı?
 6. Kulaklıkla: rakip adımının yönü doğru mu, tüfek sesi iyi mi?
 7. Normal adres ile `?his=b`: hangisinde vurduğunu daha çok hissediyorsun?
+
+## 15. tur: lobi ve ana sayfa
+
+Oyuncular kendi takımını seçebiliyor; lobi, oda ve ana sayfa kapağı yenilendi. Denendi: iki ve üç kişilik oda, altı kişilik görünüm (dört harita, geniş ve dik ekran), İngilizce metinler, dik telefonda maç ve sonuç yönü. Denenmedi: gerçek telefon.
