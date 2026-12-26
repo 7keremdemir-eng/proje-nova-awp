@@ -351,6 +351,18 @@ export function route(from, to, kac) {
 // ic: gezinirken binanın içini seçme payı; açık yol daha geniş diye botlar hep oraya yığılmaz
 export const roam = () => { const g = nav(), k = MAPS[MAP].ic, ev = random() < k; let i, x, z, n = 0; do { i = g.ok[floor(random() * g.ok.length)]; [x, z] = spot(i); } while (k && x > 4 !== ev && n++ < 40); return [x, g.y[i], z]; };
 
+// ---- Sesin yolu ---- ses.js sorar: ne kadar engelli, hangi açıklıktan dolaşıyor, dinleyenin çevresi ne kadar kapalı
+/** Sesin geldiği noktanın ve çevresinin ne kadarı engelli: 0 açık, 1 tümüyle duvar arkası */
+export function engel(a, b) { const d = hypot(b[0] - a[0], b[2] - a[2]) || 1, x = (b[2] - a[2]) / d * .55, z = (a[0] - b[0]) / d * .55; let n = 0; for (const q of [b, [b[0] + x, b[1], b[2] + z], [b[0] - x, b[1], b[2] - z], [b[0], b[1] + .9, b[2]]]) if (!sees(a, q)) n++; return n / 4; }
+const yollar = new Map();
+/** Duvar arkasındaki sesin dolaştığı yol: görülen son köşe ve toplam uzunluk. Bir metrelik karelerde bir süre hatırlanır */
+export function dolas(a, b, t) {
+  const k = MAP + ':' + cell(a[0], a[2]) + ':' + cell(b[0], b[2]), o = yollar.get(k); if (o && t - o.t < 4) return o.y; if (yollar.size > 300) yollar.clear();
+  const l = route([a[0], a[1] - 1.6, a[2]], b), g = nav(); let y = null; if (l.length > 1) { let d = 0, e = [a[0], a[2]], son = null; for (const q of l) { d += hypot(q[0] - e[0], q[1] - e[1]); e = q; const p = [q[0], g.y[cell(...q)] + 1.4, q[1]]; if (sees(a, p)) son = p; } if (son) y = { p: son, d }; } yollar.set(k, { t, y }); return y;
+}
+/** Dinleyenin yeri: ic 1 kapalı oda, 0 açık alan; boy çevredeki duvarların ortalama uzaklığı (m) */
+export function oda(p) { const r = ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d); let n = 0; for (let i = 0; i < 8; i++) { const w = ray(p, [sin(i * PI / 4), 0, cos(i * PI / 4)], 25); n += w ? w.t : 25; } return { ic: r && /evi|vagon|salonu|Yemekhane|Üretim|Lobi|Ambar$/.test(r[0]) || ray(p, [0, 1, 0], 6) ? 1 : 0, boy: n / 8 }; }
+
 // ---- Botlar ----
 export const SKILL = [{ ad: 'Kolay', see: .75, turn: 3.2, err: 5.5, calm: .9, burst: 4, move: .55, duy: .95, taktik: 0 }, { ad: 'Orta', see: .42, turn: 5.5, err: 3, calm: .6, burst: 6, move: .85, duy: .5, taktik: .75 }, { ad: 'Zor', see: .22, turn: 9, err: 1.5, calm: .35, burst: 9, move: 1, duy: .28, taktik: 1 }, { ad: 'Dengeli' }];
 const mix = v => { v = clamp(v, 0, 2); const i = min(1, floor(v)), a = SKILL[i], b = SKILL[i + 1]; return Object.fromEntries(['see', 'turn', 'err', 'calm', 'burst', 'move', 'duy', 'taktik'].map(k => [k, lerp(a[k], b[k], v - i)])); };

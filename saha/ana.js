@@ -6,7 +6,7 @@ import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
 import { View, load as models, LOOKS, tidy } from './gorunum.js?v=27';
 import { Net, newCode, newId } from './ag.js?v=19';
 import * as KON from './hal.js?v=4';
-import * as S from './ses.js?v=11';
+import * as S from './ses.js?v=12';
 import * as K from './tus.js?v=3';
 const $ = id => document.getElementById(id), { clamp, lerp, wrap, min, max, abs, hypot, PI, GUNS, MODES, TUR, RACE, BOMB } = G, now = () => performance.now() / 1000;
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -607,7 +607,7 @@ let padT = -9; const padWas = []; function poll(dt) {
 
 // ---- Açılış ----
 if (G.MAPS[set.harita]) G.pickMap(set.harita); try { await models('saha/silah.bin?v=3', 'saha/kisi.bin?v=3'); view = new View($('cv')); view.gore = set.kan; view.level(level()); } catch (e) { if (e.message.includes('.bin')) { $('ic').lastElementChild.textContent = 'Dosyalar inmedi. Bağlantını denetleyip sayfayı yenile.'; throw e; } $('ic').lastElementChild.textContent = 'Bu tarayıcı 3B çizimi desteklemiyor.'; throw e; }
-S.volume(set.ses); S.music(set.muzik); S.ear3(set.kulak); S.load('saha/ses.bin?v=3').catch(() => {}); fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); man({ id: ID, name: name(), team: 0, bot: false, gor: set.gor });
+S.baglan(G); S.volume(set.ses); S.music(set.muzik); S.ear3(set.kulak); S.load('saha/ses.bin?v=3').catch(() => {}); fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); man({ id: ID, name: name(), team: 0, bot: false, gor: set.gor });
 if (location.hash.startsWith('#kosu=')) { davet = ac(location.hash.slice(6), G.MAPS.length); history.replaceState(null, '', location.pathname + location.search); if (davet) { if (davet.h !== G.MAP) { set.harita = davet.h; G.pickMap(davet.h); land(davet.h); } sub = 'kosu'; } } const c0 = location.hash.slice(1).toUpperCase(), mineCode = sessionStorage.getItem('nova-saha-oda'); if (/^[A-Z2-9]{10}$/.test(c0)) { open(c0, false); if (mineCode === c0) net.hurry = true; } addEventListener('hashchange', () => location.reload()); setInterval(() => { if (net && host) sessionStorage.setItem('nova-saha-oda', code); elYaz(); }, 1000); addEventListener('pagehide', () => { elYaz(); if (net) net.stop(); }); addEventListener('pageshow', e => e.persisted && location.reload());
 tune(); page(); requestAnimationFrame(frame);
 if (window.TEST) window.SAHA = { G, men, inp, gun, S, get body() { return body; }, set body(v) { body = v; }, get phase() { return phase; }, get match() { return match; }, get net() { return net; }, get host() { return host; }, get score() { return score; }, get fps() { return fps; }, get status() { return status; }, view, start, page, ID, choose, pause, set, K, ping, pings, get board() { return board; }, get tur() { return tur; }, get nades() { return nades; }, get nade() { return nade; }, cook, get replay() { return replay; }, get zone() { return [zoneI, zoneO]; }, blind, launch, get left() { return left; }, set left(v) { left = v; if (match) match.left = v; } };
