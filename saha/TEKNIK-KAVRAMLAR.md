@@ -1,6 +1,6 @@
 # Saha: CS2 düzeyine götürecek teknik kavramlar
 
-Tarih: 26 Aralık 2026. Hiçbir şey koda uygulanmadı; bu belge araştırma ve önceliktir.
+Tarih: 26 Aralık 2026. Bu belge uygulamadan önceki araştırmadır; “yok” yazan kavramların çoğu sonradan eklendi. Güncel durum ve ölçümler: ELIT-PLAN.md.
 
 **Kaynak düzeyi.** [dosya] CS2'nin oyun dosyalarından ya da Saha'nın kodundan doğrudan okundu veya çalıştırılarak ölçüldü. [özet] yalnız arama özetinden okundu: Valve, Riot ve üniversite sayfaları bu ortamdan açılamadı. [bizim] kendi yargımız, sınanmadı.
 

@@ -351,6 +351,12 @@ export function route(from, to, kac) {
 // ic: gezinirken binanın içini seçme payı; açık yol daha geniş diye botlar hep oraya yığılmaz
 export const roam = () => { const g = nav(), k = MAPS[MAP].ic, ev = random() < k; let i, x, z, n = 0; do { i = g.ok[floor(random() * g.ok.length)]; [x, z] = spot(i); } while (k && x > 4 !== ev && n++ < 40); return [x, g.y[i], z]; };
 
+/** Dengeli takım: kişileri güçlerine göre iki eşit kalabalık takıma böler. l: [{ id, guc, team }]; aynı dengede en az kişinin yer değiştirdiği bölünme seçilir. Dönen: id → takım */
+export function dengele(l) {
+  const n = l.length, h = n >> 1, top = l.reduce((a, x) => a + x.guc, 0); let en = null; for (let m = 0; m < 1 << n; m++) { let k = 0, g = 0, d = 0; for (let i = 0; i < n; i++) { const b = m >> i & 1; k += b; if (b) g += l[i].guc; if (b !== l[i].team) d++; } if (k !== h && k !== n - h) continue; const f = Math.round(abs(top / 2 - g) * 1e4); if (!en || f < en.f || f === en.f && d < en.d) en = { f, d, m }; }
+  return new Map(l.map((x, i) => [x.id, en.m >> i & 1]));
+}
+
 // ---- Sesin yolu ---- ses.js sorar: ne kadar engelli, hangi açıklıktan dolaşıyor, dinleyenin çevresi ne kadar kapalı
 /** Sesin geldiği noktanın ve çevresinin ne kadarı engelli: 0 açık, 1 tümüyle duvar arkası */
 export function engel(a, b) { const d = hypot(b[0] - a[0], b[2] - a[2]) || 1, x = (b[2] - a[2]) / d * .55, z = (a[0] - b[0]) / d * .55; let n = 0; for (const q of [b, [b[0] + x, b[1], b[2] + z], [b[0] - x, b[1], b[2] - z], [b[0], b[1] + .9, b[2]]]) if (!sees(a, q)) n++; return n / 4; }

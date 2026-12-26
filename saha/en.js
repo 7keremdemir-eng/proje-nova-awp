@@ -1,5 +1,7 @@
 // Saha: İngilizce arayüz. Yalnız dil İngilizce seçilince iner. Metinler ekrana yazılırken çevrilir; oyunun kodu Türkçe metinle çalışmayı sürdürür.
 const D = new Map(`Oyuncu|Player
+Takımları dengele|Balance teams
+Takımlar bu odadaki maçlara göre dengelendi.|Teams balanced using the matches played in this room.
 İsabetinin gidişi|Your accuracy over time
 Soldan sağa son maçların. Yalnız kendinle kıyaslanırsın.|Your latest matches, left to right. You are only compared with yourself.
 , kendi ortalamanda.|, right at your average.

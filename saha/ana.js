@@ -4,7 +4,7 @@
 import * as G from './oyun.js?v=24';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
 import { View, load as models, LOOKS, tidy } from './gorunum.js?v=27';
-import { Net, newCode, newId } from './ag.js?v=19';
+import { Net, newCode, newId } from './ag.js?v=20';
 import * as KON from './hal.js?v=4';
 import * as S from './ses.js?v=12';
 import * as K from './tus.js?v=3';
@@ -143,7 +143,7 @@ function apply(e) {
   else if (e.e === 'altin') { left = e.left; golden = true; S.cue('son'); say('Altın sayı: ilk sayı kazanır', 3); }
   else if (e.e === 'bitti') {
     if (tur === 'talim') { S.tense(0); if (document.pointerLockElement) document.exitPointerLock(); return setTimeout(toLobby); }
-    score = e.score; measure('son', 1); last = e; phase = 'son'; opened = false; benOy = -1; oySay = []; oylar.clear(); if (net) for (const x of e.men) if (!x.bot && x.team === e.win) { const s = odaSeri[x.id] ||= [x.name, 0]; s[0] = x.name; s[1]++; } loose(); S.tense(0); if (document.pointerLockElement) document.exitPointerLock(); const w = me() && e.win === me().team, t = now(), first = men.get((e.men.find(x => x.team === e.win) || {}).id); S.horn(w || e.win < 0); if (host) learn(e); record(e, w);
+    score = e.score; measure('son', 1); last = e; phase = 'son'; opened = false; benOy = -1; oySay = []; oylar.clear(); if (net) for (const x of e.men) if (!x.bot) { const q = odaGuc.get(x.id) || [0, 0]; odaGuc.set(x.id, [q[0] + x.k, q[1] + x.d]); } if (net) for (const x of e.men) if (!x.bot && x.team === e.win) { const s = odaSeri[x.id] ||= [x.name, 0]; s[0] = x.name; s[1]++; } loose(); S.tense(0); if (document.pointerLockElement) document.exitPointerLock(); const w = me() && e.win === me().team, t = now(), first = men.get((e.men.find(x => x.team === e.win) || {}).id); S.horn(w || e.win < 0); if (host) learn(e); record(e, w);
     $('orta').dataset.v = ''; $('orta').textContent = e.win < 0 ? 'Berabere' : solo() ? w ? 'Kazandın!' : `${first ? first.name : 'Rakip'} kazandı` : tek1() ? w ? 'Kazandın!' : 'Kaybettin' : w ? 'Kazandınız!' : 'Kaybettiniz'; const show = final && t - final.t < 1.2 && final.by !== final.id && men.has(final.by) && reel.length > 20; setTimeout(() => { if (phase !== 'son' || last !== e) return; if (show) rewind(); else page(); }, show ? 1000 : 1700);
   }
 }
@@ -268,6 +268,8 @@ function gone(id) {
   const m = men.get(id); if (!m) return; if (phase === 'mac' && match && match.men.has(id)) { const old = match.men.get(id), n = 'bot' + Math.floor(Math.random() * 1e6); men.delete(id); match.men.delete(id); const b = man({ id: n, name: 'Bot ' + NAMES[men.size % 6], team: m.team, bot: true }); outfit(b); const x = match.join(n, b.name, b.team, true); x.k = b.k = old.k; x.d = b.d = old.d; x.adim = b.adim = old.adim; say(`${m.name} ayrıldı, yerine bot geçti`); } else men.delete(id); share(); if (phase !== 'mac' || paused) page();
 }
 // Oda içi: kim katıldı, kaç maç kazandı, sıradaki harita oyu
+const odaGuc = new Map();   // odadaki maçlarda kimlik → [öldürme, ölüm]; yalnız dengeli takım için, oda kapanınca silinir
+const dengeli = () => { const l = people(), y = G.dengele(l.map(m => { const [k, d] = odaGuc.get(m.id) || [0, 0]; return { id: m.id, team: m.team, guc: (k + 3) / (k + d + 6) }; })); for (const m of l) m.team = y.get(m.id); odaNot = 'Takımlar bu odadaki maçlara göre dengelendi.'; odaNotT = now() + 6; share(); page(); };
 let odaNot = '', odaNotT = 0, odaSeri = {}, seriNo = 0, oySay = []; const seriL = () => Object.values(odaSeri).sort((a, b) => b[1] - a[1]), sampiyon = () => seriNo ? seriL().filter(x => x[1] >= seriNo) : []; const oylar = new Map(), oyL = () => host ? [...oylar.values()] : oySay;
 function duyur(t) { odaNot = t; odaNotT = now() + 8; page(); }
 const oyHarita = () => { const n = G.MAPS.map((_, i) => oyL().filter(x => x === i).length), k = max(...n); return !k || n[G.MAP] === k ? G.MAP : n.indexOf(k); };
@@ -275,7 +277,7 @@ function oyVer(i) { benOy = i; if (host) { oylar.set(ID, i); share(); } else net
 let benOy = -1;
 let sayT = 0; function say(t, d = 3) { notice = t; sayT = now() + d; }
 function open(c, h) {
-  odaSeri = {}; oylar.clear(); bekleyen = null; tut = 0; code = c; host = h; status = ''; men.clear(); match = null; phase = 'lobi'; if (h) man({ id: ID, name: name(), team: 0, bot: false, gor: set.gor });
+  odaSeri = {}; odaGuc.clear(); oylar.clear(); bekleyen = null; tut = 0; code = c; host = h; status = ''; men.clear(); match = null; phase = 'lobi'; if (h) man({ id: ID, name: name(), team: 0, bot: false, gor: set.gor });
   net = new Net(c, ID, h, {
     open(id, kind) { status = kind; if (!host) { for (const m of men.values()) { m.buf = []; m.off = null; } net.send(id, { k: 'ben', name: name(), gor: set.gor, hz: view.map, taze: phase !== 'mac' ? 1 : 0 }); } if (phase !== 'mac' || paused) page(); }, close(id) { if (host) { const m = men.get(id), x = match && match.men.get(id); if (phase === 'mac' && m && x) { m.away = now() + 12; x.away = true; say(`${m.name} bağlantısı koptu, bekleniyor`); } else gone(id); } else { status = 'koptu'; if (phase === 'mac') say('Bağlantı koptu, yeniden bağlanıyorum…'); else page(); } }, state(t) { status = t; if (phase !== 'mac') page(); },
     way() { if (phase !== 'mac') page(); }, kind(id, k) { if (!host) status = k; if (phase !== 'mac' || paused) page(); }, old() { stale = true; if (phase !== 'mac') page(); else say('Biriniz eski sürümde: sayfayı yenileyin', 5); },
@@ -353,7 +355,7 @@ function body0() {
   }
   for (const m of men.values()) m.soz = undefined; if (!net) { const a = make('a', 'Bütün oyunlar', box, 'geri'); a.href = './'; }
   make('h1', net && host ? net.way === 'yok' ? 'Odaya ulaşılamıyor' : 'Oda hazır' : 'Saha', box).className = net ? '' : 'logo';
-  if (net && men.size) { const q = make('p', now() < odaNotT ? odaNot : host ? people().length < 2 ? 'Odada yalnız sen varsın' : `Odada ${people().length} kişi var` : `Odada ${people().length} kişi var`, box, now() < odaNotT ? 'not' : ''); q.id = 'odanot'; q.setAttribute('role', 'status'); const u = make('ul', undefined, box); u.id = 'kisi'; for (const m of people()) { const li = make('li', undefined, u); make('b', m.name + (m.id === ID ? ' (sen)' : ''), li, solo() ? '' : 't' + m.team); const p = host && net.peers.get(m.id); if (p) make('small', p.open ? `${WAY[p.kind]}${p.rtt ? ', ' + Math.round(p.rtt) + ' ms' : ''}` : 'bağlanıyor', li); if (host && !solo()) btn('Takım', () => { m.team = 1 - m.team; share(); page(); }, li).setAttribute('aria-label', `${m.name}: takım değiştir`); } }
+  if (net && men.size) { const q = make('p', now() < odaNotT ? odaNot : host ? people().length < 2 ? 'Odada yalnız sen varsın' : `Odada ${people().length} kişi var` : `Odada ${people().length} kişi var`, box, now() < odaNotT ? 'not' : ''); q.id = 'odanot'; q.setAttribute('role', 'status'); const u = make('ul', undefined, box); u.id = 'kisi'; for (const m of people()) { const li = make('li', undefined, u); make('b', m.name + (m.id === ID ? ' (sen)' : ''), li, solo() ? '' : 't' + m.team); const p = host && net.peers.get(m.id); if (p) make('small', p.open ? `${WAY[p.kind]}${p.rtt ? ', ' + Math.round(p.rtt) + ' ms' : ''}` : 'bağlanıyor', li); if (host && !solo()) btn('Takım', () => { m.team = 1 - m.team; share(); page(); }, li).setAttribute('aria-label', `${m.name}: takım değiştir`); } if (host && !solo() && people().length > 2) btn('Takımları dengele', dengeli, make('div', undefined, box, 'sira'), 'alt').id = 'dengele'; }
   if (net) nameBox(box); if (net && !host) { const on = status in WAY; make('p', on ? `Odadasın, ${WAY[status]}. Maçı odayı kuran başlatacak.` : status === 'yedek' ? 'Doğrudan bağlantı kurulamadı, yedek yolu deniyorum…' : status === 'baglaniyor' ? 'Oda bulundu, telefonlar bağlanıyor…' : 'Oda aranıyor. Kuran kişi yoksa oda on saniye içinde sana geçer.', box); if (stale) make('p', 'Biriniz oyunun eski sürümünde. İkiniz de sayfayı yenileyin.', box, 'uyari').setAttribute('role', 'alert'); if (status === 'yedek') make('p', 'Yedek yolda gecikme yüksektir. Aynı Wi-Fi’a girerseniz ya da biriniz telefonundan internet paylaşırsa doğrudan bağlanırsınız.', box); if (on) make('p', `${G.MAPS[G.MAP].ad}, ${TUR[tur].ad}. ${TUR[tur].not}${kuralNo ? ` Kural: ${G.KUR.ad}. ${G.KUR.not}` : ''}`, box); { const q = make('div', undefined, box, 'sira'); go('Asker ve donanım', 'asker', q); go('Ayarlar', 'ayar', q); } }
   else {
     make('p', net ? 'Linki arkadaşlarına gönder, oyuna bu linkten girsinler. Oyunu kendileri açarlarsa seni göremezler. Sen çıkarsan oda içeridekilerden birine geçer.' : 'Arkadaşlarınla ya da botlarla çatış. Boş yerleri botlar doldurur.', box); if (net) { const i = make('input', undefined, box); i.type = 'text'; i.readOnly = true; i.value = LINK(); i.id = 'adres'; i.setAttribute('aria-label', 'Oda linki'); i.onfocus = () => i.select(); }

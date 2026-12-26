@@ -178,6 +178,10 @@ Kalıcı deneme: `yapim/mekanik/dene.mjs` (hız, tepme, silah değiştirme, 160 
 
 Kural testi 41/41, mekanik, bağlantı, devir, hile, kural ve silah testleri geçti. Fabrika'nın kare yükü ayrıca ölçülmedi. Sesler kulakla dinlenmedi, düzey ve süre motor çıktısından ölçüldü. Gerçek telefonda denenmedi.
 
+## 14. tur: elit paket
+
+Duyan ve kuşatan botlar, kaymayan ayaklar, ışık katmanı, odaya göre ses, maç sonu geri bildirimi, dengeli takım, ilk ateşte takılmama. Önce ve sonra ölçümleri, geçmeyen ölçüt ve dünya yayını yol haritası: ELIT-PLAN.md. Bağımsız eleştirmen bu turu henüz puanlamadı.
+
 ## Kalan riskler
 
 1. **Kuran denetlenmiyor.** Odayı kuran kişi hile yaparsa kimse durduramaz. Çözümü hakem sunucusudur, para ister.

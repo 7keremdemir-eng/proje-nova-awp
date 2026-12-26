@@ -127,3 +127,14 @@ Eski kararlar ve kaynakları [NOTLAR.md](NOTLAR.md) içinde (1–100). Burada ya
 - **Teçhizatın yakın tonu kısıldı, uzakta takım rengine döner.** 12 metrede arka plandan farkı eskisiyle eşit ölçüldü.
 - **Patlama önceden hesaplanmış 16 karedir.** Hacim benzetimi telefonda çalıştırılamaz, resim olarak ucuzdur.
 - **Yeni efekt yığılmadı.** Araştırmada başarıya bağlı geri bildirim keyfi artırıyor, aşırısı beceri hissini düşürüyor. Yalnız bilgi veren bir işaret eklendi: şarjörün son beşte birinde mekanizma sesi. Keyfi artırdığı ölçülmedi (varsayım).
+
+## 14. tur: elit paket (ayrıntı ELIT-PLAN.md)
+
+- **Bot yalnız gördüğünü ve duyduğunu bilir.** Ateşi 45, koşuyu 16, yürüyüşü 9 metreden duyar; çömelen duyulmaz. Kolay bot geç tepki verir ve dolanmaz, böylece seviye zorlaşmaz.
+- **Botlar arkadaşına söyler, oyuncuya da işaretler.** Takım arkadaşı bot, görmediğin rakibi en çok 8 saniyede bir gösterir.
+- **Işık katmanı yalnız en üst kalitededir ve yavaşlayınca ilk o kapanır.** Karartma, bulanıklık ve kumlanma yok: okunurluk önce gelir.
+- **Canlı köşe gölgesi eklenmedi.** Durağan köşelerin gölgesi ışık haritasında zaten var; ek kare süresi yalnız askerlerin dibinde fark yaratırdı.
+- **Ses açıklıktan dolaşır.** Duyulan yön, sesin geçtiği son köşedir. Yol çok uzunsa duvar arkası boğuk kalır.
+- **Derece ya da lig eklenmedi.** Yabancıyla eşleşme yokken sıralama yalnız arkadaşları küstürür. Yerine kendi geçmişiyle kıyas ve tek somut öneri kondu. Öğreticiliği varsayım.
+- **Takım dengeleme düğmeye basınca olur,** gizli değildir; yalnız o odadaki maçları kullanır ve kayıt tutmaz.
+- **Bağlantı sürümü 16.** Yürüyüş ve isabet bölgeleri değişti; eski sayfa yenilenmeden odaya giremez.
