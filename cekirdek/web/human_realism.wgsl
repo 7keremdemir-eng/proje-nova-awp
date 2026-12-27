@@ -352,39 +352,40 @@ fn parl(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
 // ------------------------------------------------------------------ GPU kumaşı: Verlet + Jacobi kısıtları + SDF çarpışması
 struct Nokta { p: vec3f, serbest: f32, b: u32, w: u32, y: vec2i, h0: vec4i, h1: vec4i, e: vec4i }
 struct Par { n: u32, yuva: u32, dt: f32, oran: f32, ceket: u32, ruzgar: f32, t: f32, gev: f32, kisi: array<vec4u, 2>, sifir: array<vec4u, 2> }
-@group(0) @binding(0) var<uniform> C: Par;
-@group(0) @binding(1) var<storage, read> cPalet: array<vec4f>;
-@group(0) @binding(2) var<storage, read> kapsuller: array<Kapsul>;
-@group(0) @binding(3) var<storage, read> nokta: array<Nokta>;
-@group(0) @binding(4) var<storage, read_write> hedefP: array<vec4f>;   // deriye bağlı yer (w: serbestlik)
-@group(0) @binding(5) var<storage, read_write> eski: array<vec4f>;
-@group(0) @binding(6) var<storage, read_write> A: array<vec4f>;
-@group(0) @binding(7) var<storage, read_write> Bt: array<vec4f>;
-@group(0) @binding(8) var<storage, read_write> Nr: array<vec4f>;
-fn yuvaKisi(y: u32) -> u32 { return C.kisi[y >> 2u][y & 3u]; }
+// Numaralar 20'den başlar: Safari, aynı numarayı paylaşan ikiliyi aynı adlı yerel değişken yüzünden bile reddeder.
+@group(0) @binding(20) var<uniform> kumAyar: Par;
+@group(0) @binding(21) var<storage, read> cPalet: array<vec4f>;
+@group(0) @binding(22) var<storage, read> kapsuller: array<Kapsul>;
+@group(0) @binding(23) var<storage, read> nokta: array<Nokta>;
+@group(0) @binding(24) var<storage, read_write> hedefP: array<vec4f>;   // deriye bağlı yer (w: serbestlik)
+@group(0) @binding(25) var<storage, read_write> eski: array<vec4f>;
+@group(0) @binding(26) var<storage, read_write> kumA: array<vec4f>;
+@group(0) @binding(27) var<storage, read_write> kumB: array<vec4f>;
+@group(0) @binding(28) var<storage, read_write> kumN: array<vec4f>;
+fn yuvaKisi(y: u32) -> u32 { return kumAyar.kisi[y >> 2u][y & 3u]; }
 fn cHarman(k0: u32, b: vec4u, w: vec4f) -> Dq { var r = cPalet[(k0 + b.x) * 2u] * w.x; var d = cPalet[(k0 + b.x) * 2u + 1u] * w.x; let q0 = cPalet[(k0 + b.x) * 2u]; for (var i = 1u; i < 4u; i++) { if (w[i] > 0.0) { let q = cPalet[(k0 + b[i]) * 2u]; let s = select(w[i], -w[i], dot(q, q0) < 0.0); r += q * s; d += cPalet[(k0 + b[i]) * 2u + 1u] * s; } } let l = 1.0 / length(r); return Dq(r * l, d * l); }
 /// 1) Hedefi kur, parçacığı eylemsizlikle ilerlet.
 @compute @workgroup_size(64) fn kumas_ilerlet(@builtin(global_invocation_id) g: vec3u) {
-  let y = g.y; let i = g.x; if (i >= C.n || y >= C.yuva) { return; } let ks = yuvaKisi(y); let s = nokta[i]; let j = y * C.n + i; if (ks == 0xffffffffu) { return; }
-  let q = cHarman(ks * KEMIK, vec4u(s.b & 255u, (s.b >> 8u) & 255u, (s.b >> 16u) & 255u, s.b >> 24u), unpack4x8unorm(s.w)); let t0 = ks * KEMIK; let h = dqNokta(q, s.p + kasSis(s.p, dirsek(cPalet[(t0 + UK2_L) * 2u], cPalet[(t0 + OK1_L) * 2u]), dirsek(cPalet[(t0 + UK2_R) * 2u], cPalet[(t0 + OK1_R) * 2u]), 0.0)); let onceH = hedefP[j].xyz; var x = A[j].xyz; var e = eski[j].xyz; hedefP[j] = vec4f(h, s.serbest);
-  if (C.sifir[y >> 2u][y & 3u] == 1u || distance(x, h) > 0.35) { A[j] = vec4f(h, 0.0); eski[j] = vec4f(h, 0.0); Bt[j] = vec4f(h, 0.0); return; }
+  let y = g.y; let i = g.x; if (i >= kumAyar.n || y >= kumAyar.yuva) { return; } let ks = yuvaKisi(y); let s = nokta[i]; let j = y * kumAyar.n + i; if (ks == 0xffffffffu) { return; }
+  let q = cHarman(ks * KEMIK, vec4u(s.b & 255u, (s.b >> 8u) & 255u, (s.b >> 16u) & 255u, s.b >> 24u), unpack4x8unorm(s.w)); let t0 = ks * KEMIK; let h = dqNokta(q, s.p + kasSis(s.p, dirsek(cPalet[(t0 + UK2_L) * 2u], cPalet[(t0 + OK1_L) * 2u]), dirsek(cPalet[(t0 + UK2_R) * 2u], cPalet[(t0 + OK1_R) * 2u]), 0.0)); let onceH = hedefP[j].xyz; var x = kumA[j].xyz; var e = eski[j].xyz; hedefP[j] = vec4f(h, s.serbest);
+  if (kumAyar.sifir[y >> 2u][y & 3u] == 1u || distance(x, h) > 0.35) { kumA[j] = vec4f(h, 0.0); eski[j] = vec4f(h, 0.0); kumB[j] = vec4f(h, 0.0); return; }
   // hız: dünya hızının bir kısmı bedenden alınır (hava sürüklemesi kumaşı bedenle birlikte taşır)
   // Kumaş omuza ve kola yaslanır: her nokta kendi payının ~1/3'ünde dengelenen bir yayla bedenine bağlı (w² = g / sarkma). Hız bedene göre söner, beden yürürken kumaş geride kalmaz.
-  let hb = h - onceH; let w2 = 9.81 / max(s.serbest * 0.35, 0.001); let sn = clamp(0.7 * sqrt(w2) * C.dt, 0.05, 0.75); var hz = hb + ((x - e) * C.oran - hb) * (1.0 - sn); hz *= min(1.0, 0.35 / max(length(hz), 1e-6)); let ru = vec3f(sin(C.t * 1.7 + h.x * 3.0) * 0.7 + sin(C.t * 4.3 + h.y * 9.0) * 0.3, 0.0, cos(C.t * 1.3 + h.z * 3.0)) * C.ruzgar;
-  eski[j] = vec4f(x, 0.0); x += hz + (vec3f(0.0, -9.81, 0.0) + ru) * C.dt * C.dt; x += (h - x) * min(w2 * C.dt * C.dt, 0.85); A[j] = vec4f(x, 0.0);
+  let hb = h - onceH; let w2 = 9.81 / max(s.serbest * 0.35, 0.001); let sn = clamp(0.7 * sqrt(w2) * kumAyar.dt, 0.05, 0.75); var hz = hb + ((x - e) * kumAyar.oran - hb) * (1.0 - sn); hz *= min(1.0, 0.35 / max(length(hz), 1e-6)); let ru = vec3f(sin(kumAyar.t * 1.7 + h.x * 3.0) * 0.7 + sin(kumAyar.t * 4.3 + h.y * 9.0) * 0.3, 0.0, cos(kumAyar.t * 1.3 + h.z * 3.0)) * kumAyar.ruzgar;
+  eski[j] = vec4f(x, 0.0); x += hz + (vec3f(0.0, -9.81, 0.0) + ru) * kumAyar.dt * kumAyar.dt; x += (h - x) * min(w2 * kumAyar.dt * kumAyar.dt, 0.85); kumA[j] = vec4f(x, 0.0);
 }
 fn sdf(p: vec3f, k: Kapsul) -> vec4f { let e = k.b - k.a; let t = clamp(dot(p - k.a, e) / max(dot(e, e), 1e-8), 0.0, 1.0); let r = p - k.a - e * t; let l = max(length(r), 1e-5); return vec4f(r / l, l - mix(k.ra, k.rb, t)); }
 /// 2) Uzunluk, çapraz (kesme) ve eğilme kısıtları; ardından beden mesafesi sınırı ve kapsül SDF'i.
 @compute @workgroup_size(64) fn kumas_coz(@builtin(global_invocation_id) g: vec3u) {
-  let y = g.y; let i = g.x; if (i >= C.n || y >= C.yuva) { return; } let ks = yuvaKisi(y); if (ks == 0xffffffffu) { return; } let t0 = y * C.n; let j = t0 + i; let s = nokta[i]; var x = A[j].xyz; var d = vec3f(0.0); var w = 0.0;
-  for (var m = 0u; m < 8u; m++) { let k = select(s.h1[m & 3u], s.h0[m & 3u], m < 4u); if (k < 0) { continue; } let r = distance(s.p, nokta[k].p); let e = A[t0 + u32(k)].xyz - x; let l = max(length(e), 1e-6); let gs = select(1.0, 0.45, (m & 1u) == 1u); d += e * ((l - r) / l) * 0.5 * gs; w += gs; }
-  for (var m = 0u; m < 4u; m++) { let k = s.e[m]; if (k < 0) { continue; } let r = distance(s.p, nokta[k].p); let e = A[t0 + u32(k)].xyz - x; let l = max(length(e), 1e-6); d += e * (min(l - r, 0.0) / l) * 0.5 * 0.18; w += 0.18; }
-  x += d / max(w, 1.0) * C.gev; let h = hedefP[j].xyz; let f = x - h; let l = length(f); if (l > s.serbest) { x = h + f * (s.serbest / l); }
+  let y = g.y; let i = g.x; if (i >= kumAyar.n || y >= kumAyar.yuva) { return; } let ks = yuvaKisi(y); if (ks == 0xffffffffu) { return; } let t0 = y * kumAyar.n; let j = t0 + i; let s = nokta[i]; var x = kumA[j].xyz; var d = vec3f(0.0); var w = 0.0;
+  for (var m = 0u; m < 8u; m++) { let k = select(s.h1[m & 3u], s.h0[m & 3u], m < 4u); if (k < 0) { continue; } let r = distance(s.p, nokta[k].p); let e = kumA[t0 + u32(k)].xyz - x; let l = max(length(e), 1e-6); let gs = select(1.0, 0.45, (m & 1u) == 1u); d += e * ((l - r) / l) * 0.5 * gs; w += gs; }
+  for (var m = 0u; m < 4u; m++) { let k = s.e[m]; if (k < 0) { continue; } let r = distance(s.p, nokta[k].p); let e = kumA[t0 + u32(k)].xyz - x; let l = max(length(e), 1e-6); d += e * (min(l - r, 0.0) / l) * 0.5 * 0.18; w += 0.18; }
+  x += d / max(w, 1.0) * kumAyar.gev; let h = hedefP[j].xyz; let f = x - h; let l = length(f); if (l > s.serbest) { x = h + f * (s.serbest / l); }
   // hangi kapsüller: gövde + kalça + uzuvlar; dinlenmede zaten içinde olan noktada derinlik korunur
-  let pay = select(0.006, 0.020, i < C.ceket); for (var m = 1u; m < 16u; m++) { if (m == 12u || m == 15u) { continue; } let c = kapsuller[ks * 16u + m]; let q = sdf(x, c); if (q.w < pay) { let q0 = sdf(h, c).w; let hd = min(pay, q0); if (q.w < hd) { x += q.xyz * (hd - q.w); } } } Bt[j] = vec4f(x, 0.0);
+  let pay = select(0.006, 0.020, i < kumAyar.ceket); for (var m = 1u; m < 16u; m++) { if (m == 12u || m == 15u) { continue; } let c = kapsuller[ks * 16u + m]; let q = sdf(x, c); if (q.w < pay) { let q0 = sdf(h, c).w; let hd = min(pay, q0); if (q.w < hd) { x += q.xyz * (hd - q.w); } } } kumB[j] = vec4f(x, 0.0);
 }
 /// 3) Halka üçgenlerinden köşe normali.
 @compute @workgroup_size(64) fn kumas_normal(@builtin(global_invocation_id) g: vec3u) {
-  let y = g.y; let i = g.x; if (i >= C.n || y >= C.yuva) { return; } if (yuvaKisi(y) == 0xffffffffu) { return; } let t0 = y * C.n; let s = nokta[i]; let x = A[t0 + i].xyz; var n = vec3f(0.0); let kapali = s.h1.w >= 0;
-  for (var m = 0u; m < 8u; m++) { let a = select(s.h1[m & 3u], s.h0[m & 3u], m < 4u); let m2 = (m + 1u) & 7u; if (m == 7u && !kapali) { break; } let b = select(s.h1[m2 & 3u], s.h0[m2 & 3u], m2 < 4u); if (a < 0 || b < 0) { continue; } n += cross(A[t0 + u32(a)].xyz - x, A[t0 + u32(b)].xyz - x); } Nr[t0 + i] = vec4f(n / max(length(n), 1e-9), 0.0);
+  let y = g.y; let i = g.x; if (i >= kumAyar.n || y >= kumAyar.yuva) { return; } if (yuvaKisi(y) == 0xffffffffu) { return; } let t0 = y * kumAyar.n; let s = nokta[i]; let x = kumA[t0 + i].xyz; var n = vec3f(0.0); let kapali = s.h1.w >= 0;
+  for (var m = 0u; m < 8u; m++) { let a = select(s.h1[m & 3u], s.h0[m & 3u], m < 4u); let m2 = (m + 1u) & 7u; if (m == 7u && !kapali) { break; } let b = select(s.h1[m2 & 3u], s.h0[m2 & 3u], m2 < 4u); if (a < 0 || b < 0) { continue; } n += cross(kumA[t0 + u32(a)].xyz - x, kumA[t0 + u32(b)].xyz - x); } kumN[t0 + i] = vec4f(n / max(length(n), 1e-9), 0.0);
 }

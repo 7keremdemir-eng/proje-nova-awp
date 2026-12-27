@@ -40,5 +40,6 @@
 | Kumaş kırışığının eğimi çözümlü türevle | Alan piksel başına dört kez hesaplanıyordu | Komşu piksel türevi denendi, kat boyunca noktalı çizgi yaptığı için bırakıldı |
 | Oyun orta kademede açılır, güç yeterse bir kez yükselir | Yüksekte açılıp düşmek ilk saniyelerde takılma yaratır | İlk kareler 3 kat kısa (yazılımla çizim) |
 | Kademe değişince programlar arka planda derlenir | Eşzamanlı derleme oyunu dondurabilir | Arka plan başarısız olursa hemen kurulur; iki yol da denendi |
+| Kumaş kaynakları 20'den numaralanır, genel adlar yerel adlarla çakışmaz | iPhone'da Safari sayfayı açmadı: `C` adlı yerel değişkeni aynı adlı genel ayar sanıp reddetti | Safari'nin derleyicisi (WebKit `wgslc`) eskide aynı hatayı verir, yenide 21 giriş noktası geçer; `deneme/safari.py` hatayı önceden yakalar |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).
