@@ -1,28 +1,39 @@
 // Saha: bomba kurma modu. Turların kuralı (BombaMaci, yalnız kuranda çalışır) ve botların tur planı (Plan). Görüntüden bağımsızdır
-import * as G from './oyun.js?v=25';
-const { hypot, min, max, floor, random, abs, atan2 } = Math, { sees, route, nav, spot, yon, SPAWNS } = G;
+import * as G from './oyun.js?v=26';
+const { hypot, min, max, floor, random, abs } = Math, { sees, route, nav, spot, yon, SPAWNS } = G;
 
 /** Süreler (saniye), alanın yarıçapı, imha uzaklığı. devre: taraflar bu kadar turdan sonra değişir */
-export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11 };
+export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11, bos: 15, perde: 8 };
 export const HARF = ['A', 'B'], BOYLAR = [3, 5], siteler = () => G.MAPS[G.MAP].site;
 /** Hangi alanın içinde: 0, 1 ya da -1 */
 export const alanda = p => siteler().findIndex(([x, z, y = 0]) => hypot(p[0] - x, p[2] - z) < KS.r && abs(p[1] - y) < .6);
+/** Bombaya duvar arkasından uzanılmaz */
+const gorur = (p, b) => sees([p[0], p[1] + 1, p[2]], [b[0], b[1] + .35, b[2]]);
 /** Bu kişi şu anda ne yapabilir: 'kur', 'imha' ya da null. d: durum */
-export const yapar = (d, id, team, p) => !d || !p ? null : d.faz === 'oyna' && d.tas === id && team === d.sal && alanda(p) >= 0 ? 'kur' : d.faz === 'kurulu' && team !== d.sal && d.yer && hypot(p[0] - d.yer[0], p[2] - d.yer[2]) < KS.yakin && abs(p[1] - d.yer[1]) < 1.2 ? 'imha' : null;
+export const yapar = (d, id, team, p) => !d || !p ? null : d.faz === 'oyna' && d.tas === id && team === d.sal && alanda(p) >= 0 ? 'kur' : d.faz === 'kurulu' && team !== d.sal && d.yer && hypot(p[0] - d.yer[0], p[2] - d.yer[2]) < KS.yakin && abs(p[1] - d.yer[1]) < 1.2 && gorur(p, d.yer) ? 'imha' : null;
 
+/** Tur başında orta hattı kapatan dumanın kalan süresi: iki taraf birbirini uzun koridorlardan vurmadan yerleşir */
+export const perde = (d, left = d && d.left) => !d ? 0 : d.faz === 'hazir' ? left + KS.perde : d.faz === 'oyna' ? max(0, KS.perde - (KS.tur - left)) : 0;
+/** Savunana giden durumda bombanın kimde olduğu yazmaz */
+export const gizle = (d, team) => d && d.tas && team !== d.sal ? { ...d, tas: null } : d;
 export class BombaMaci extends G.Match {
   constructor(size, emit) { super(size, emit, 'kur'); this.goal = KS.kaz; this.no = 0; this.faz = 'ara'; this.left = 0; this.sal = 0; this.tas = null; this.yer = null; this.alan = -1; this.is = null; this.son = null; }
   join(...a) { const m = super.join(...a); m.gec = true; return m; }
   /** Herkese giden tur durumu; her olayda bütünü gider, kaçan bir olay sonrakiyle düzelir */
   durum() { return { no: this.no, sal: this.sal, faz: this.faz, left: Math.round(this.left * 10) / 10, tas: this.tas, yer: this.yer && this.yer.map(x => Math.round(x * 100) / 100), alan: this.alan, is: this.is && { id: this.is.id, k: this.is.k, t: Math.round(this.is.t * 100) / 100 }, son: this.son }; }
   /** Kuran değişince: yeni kuran son bilinen durumdan sürdürür */
-  surdur(d) { if (!d) return; Object.assign(this, { no: d.no, sal: d.sal, faz: d.faz, left: max(1, d.left), tas: d.tas, yer: d.yer, alan: d.alan, son: d.son, is: null }); }
+  surdur(d, left = d && d.left) { if (!d) return; Object.assign(this, { no: d.no, sal: d.sal, faz: d.faz, left: max(1, left), tas: d.tas, yer: d.yer, alan: d.alan, son: d.son, is: null }); this.kayip = !d.tas && !d.yer && (d.faz === 'hazir' || d.faz === 'oyna') ? 4 : 0; }
+  /** Savunan kuran bombanın kimde olduğunu bilmez; saldıranlardan biri söyler, söyleyen olmazsa bir saldırana verilir */
+  bilgi(kim, id) { const m = this.men.get(id), k = this.men.get(kim); if (this.kayip > 0 && m && k && k.team === this.sal && m.team === this.sal && !m.dead) { this.kayip = 0; this.tas = id; this.duyur('al'); } }
+  ver() { for (const m of this.men.values()) if (!m.dead && !m.away && m.team === this.sal) { this.tas = m.id; this.duyur('al'); return; } }
+  /** Taşıyan bombayı bırakır; başından ayrılmadan geri alamaz */
+  at(id) { const m = this.men.get(id); if (!m || m.dead || this.faz !== 'oyna' || this.tas !== id) return false; if (this.is && this.is.id === id) this.birak(); m.almaz = true; m.kul = false; this.dus(m); return true; }
   duyur(n) { this.emit({ e: 'kur', n, d: this.durum(), score: this.score.slice() }); }
   dolum() { return G.KUR.dolum || 1e9; }
   fired(id, w, now) { return this.faz !== 'hazir' && super.fired(id, w, now); }
   throws(id, k, now) { return this.faz !== 'hazir' && super.throws(id, k, now); }
   sag(t) { let n = 0; for (const m of this.men.values()) if (m.team === t && !m.dead) n++; return n; }
-  dogur(m, i) { const l = SPAWNS[m.team === this.sal ? 0 : 1], [x, z] = l[i % l.length]; m.yer = [x, z, yon(x, z)]; this.spawn(m); m.yer = null; m.gec = false; m.kul = false; }
+  dogur(m, i) { const l = SPAWNS[m.team === this.sal ? 0 : 1], [x, z] = l[i % l.length]; m.yer = [x, z, yon(x, z)]; this.spawn(m); m.yer = null; m.gec = false; m.kul = m.almaz = false; m.dur = null; }
   /** Araya giren oyuncunun yerini tuttuğu bot çıkar; bomba ondaysa ortada kalmaz */
   buda() { for (const t of [0, 1]) for (const m of [...this.men.values()]) if (m.bot && m.team === t && [...this.men.values()].filter(x => x.team === t).length > this.size) { this.men.delete(m.id); if (this.tas === m.id) this.tas = null; this.emit({ e: 'cikti', id: m.id }); } }
   turBas() {
@@ -42,16 +53,19 @@ export class BombaMaci extends G.Match {
   birak() { this.is = null; this.duyur('birak'); }
   kullan(id, on) { const m = this.men.get(id); if (m) m.kul = !!on; }
   /** Oyuncu gitti ya da yerine başkası geçti: bomba ve yarım iş ortada kalmaz */
-  cikar(id) { const m = this.men.get(id); if (!m) return; this.men.delete(id); if (this.is && this.is.id === id) this.birak(); if (this.tas === id) this.dus(m); this.bak(); }
+  cikar(id) { const m = this.men.get(id); if (!m) return; this.men.delete(id); if (this.is && this.is.id === id) this.birak(); if (this.tas === id) { if (this.faz === 'hazir') this.tas = null; else this.dus(m); } this.bak(); }
   /** Ayrılanın yerine geçen bot onun canını, yerini ve bombasını alır */
   devral(id, x) { const m = this.men.get(id); this.men.delete(id); if (!m) return; Object.assign(x, { k: m.k, d: m.d, y: m.y, hasar: m.hasar, tasidi: m.tasidi, wait: 1e9, gec: m.gec }); if (this.is && this.is.id === id) this.birak(); if (m.dead || !m.p) return; x.yer = [m.p[0], m.p[2], 0]; const y = m.p[1], hp = m.hp; this.spawn(x); x.yer = null; x.hp = hp; x.p[1] = y; x.gec = false; this.emit({ e: 'can', id: x.id, hp }); if (this.tas === id) { this.tas = x.id; this.duyur('al'); } return { y, hp }; }
   tick(dt) {
     if (this.over) return; this.t += dt; this.left -= dt; for (const m of this.men.values()) m.safe = max(0, m.safe - dt);
     if (this.faz === 'ara') { if (this.left <= 0) { if (max(...this.score) >= this.goal) return this.end(); this.turBas(); } return; }
+    if (this.kayip > 0 && (this.kayip -= dt) <= 0) this.ver();
     if (this.faz === 'hazir') { let i = 0; for (const m of this.men.values()) { i++; if (m.gec && m.dead && !m.away && !m.yuk) { this.dogur(m, i); this.buda(); } }
-      if (!this.tas) for (const m of this.men.values()) if (!m.dead && m.team === this.sal) { this.tas = m.id; this.duyur('al'); break; }
+      if (!this.tas && !(this.kayip > 0)) this.ver();
       if (this.left <= 0) { this.faz = 'oyna'; this.left = KS.tur; this.duyur('basla'); this.bak(); } return; }
-    if (this.faz === 'oyna' && this.yer) for (const m of this.men.values()) if (!m.dead && !m.away && m.team === this.sal && m.p && hypot(m.p[0] - this.yer[0], m.p[2] - this.yer[2]) < 1.1 && abs(m.p[1] - this.yer[1]) < 1.2) { this.tas = m.id; this.yer = null; this.duyur('al'); break; }
+    // Kıpırdamayan taşıyanın bombası yere düşer, arkadaşları alabilsin
+    const c = this.faz === 'oyna' && this.men.get(this.tas); if (c && c.p) { if (!c.dur || c.kul || hypot(c.p[0] - c.dur[0], c.p[2] - c.dur[1]) > .8) c.dur = [c.p[0], c.p[2], 0]; else if ((c.dur[2] += dt) > KS.bos && !c.bot && this.sag(this.sal) > 1) { c.dur = null; this.at(c.id); } }
+    if (this.faz === 'oyna' && this.yer) for (const m of this.men.values()) if (m.almaz && m.p && hypot(m.p[0] - this.yer[0], m.p[2] - this.yer[2]) > 2) m.almaz = false; else if (!m.almaz && !m.dead && !m.away && m.team === this.sal && m.p && hypot(m.p[0] - this.yer[0], m.p[2] - this.yer[2]) < 1.1 && abs(m.p[1] - this.yer[1]) < 1.2) { this.tas = m.id; this.yer = null; this.duyur('al'); break; }
     this.isle(dt); if (this.faz !== 'oyna' && this.faz !== 'kurulu' || this.left > 0) return;
     // kurma sürerken süre biterse kurma tamamlanamaz: süre herkes için aynı anda biter
     if (this.faz === 'oyna') this.bit(1 - this.sal, 'sure'); else this.patla();
@@ -75,14 +89,19 @@ function bekle(p, en, son, dolu) {
   const g = nav(), o = [p[0], p[1] + 1, p[2]]; let best = null, v = -1e9; for (let i = 0; i < 260; i++) { const c = sec(g.ok), [x, z] = spot(c), d = hypot(x - p[0], z - p[2]); if (d < en || d > son || abs(g.y[c] - p[1]) > 1.6 || !sees([x, g.y[c] + 1.5, z], o)) continue; let k = random() * 1.5 + (g.link[c].length < 8 ? 1.2 : 0); for (const q of dolu) if (hypot(q[0] - x, q[2] - z) < 3) k -= 3; if (k > v) { v = k; best = [x, g.y[c], z]; } } return best || p.slice();
 }
 /** Buradan bakınca o yönden gelenin ilk görüneceği yer */
-function bakis(p, dogru) { const o = [p[0], p[1] + 1.55, p[2]]; let son = null, g = nav(); for (const [x, z] of route(p, dogru)) { const q = [x, p[1] + 1.4, z]; if (sees(o, q)) son = q; else if (son) break; } void g; return son; }
+function bakis(p, dogru) { const o = [p[0], p[1] + 1.55, p[2]]; let son = null; for (const [x, z] of route(p, dogru)) { const q = [x, p[1] + 1.4, z]; if (sees(o, q)) son = q; else if (son) break; } return son; }
 export class Plan {
   constructor() { this.no = -1; }
+  /** Saldıranın hücumu beklediği yer: kendi yarısında, karşı yarıdan en az görünen köşe */
+  topla(dolu, h) {
+    const g = nav(), k = this.kars ||= Array.from({ length: 34 }, () => { let c; do c = sec(g.ok); while (spot(c)[1] > -1); const [x, z] = spot(c); return [x, g.y[c] + 1.5, z]; }); let best = h, v = 1e9;
+    for (let i = 0; i < 46; i++) { const c = sec(g.ok), [x, z] = spot(c); if (z < 6 || z > 19 || g.y[c] > .3) continue; const o = [x, g.y[c] + 1.5, z]; let n = hypot(x - h[0], z - h[2]) * .06; for (const q of k) if (sees(o, q)) n++; for (const q of dolu) if (hypot(q[0] - x, q[2] - z) < 2) n += 3; if (n < v) { v = n; best = [x, g.y[c], z]; } } return best;
+  }
   yeni(mac) {
     this.no = mac.no; this.faz = ''; this.alan = floor(random() * 2); this.hucum = 10 + random() * 16; this.ara = new Map(); this.yer = new Map(); this.nobet = new Map(); this.takviye = -1; this.t = 0;
-    const S = siteler().map(([x, z, y = 0]) => [x, y, z]), b = SPAWNS[0], s = SPAWNS[1], dolu = []; let i = floor(random() * 2);
-    for (const m of mac.men.values()) { if (!m.bot) continue; if (m.team === mac.sal) { const h = S[this.alan], q = sec(b), l = route([q[0], 0, q[1]], h), c = l[floor(l.length * (.45 + random() * .15))]; this.ara.set(m.id, c ? [c[0], nav().y[idx(c)], c[1]] : h); }
-      else { const a = i++ % 2, y = bekle(S[a], 1.5, 7.5, dolu), q = sec(b); dolu.push(y); this.nobet.set(m.id, a); this.yer.set(m.id, { p: y, bak: bakis(y, [q[0], 0, q[1]]) }); } } void s;
+    const S = siteler().map(([x, z, y = 0]) => [x, y, z]), b = SPAWNS[0], dolu = [], topl = []; let i = floor(random() * 2);
+    for (const m of mac.men.values()) { if (!m.bot) continue; if (m.team === mac.sal) { const y = this.topla(topl, S[this.alan]); topl.push(y); this.ara.set(m.id, y); }
+      else { const a = i++ % 2, y = bekle(S[a], 1.5, 7.5, dolu), q = sec(b); dolu.push(y); this.nobet.set(m.id, a); this.yer.set(m.id, { p: y, bak: bakis(y, [q[0], 0, q[1]]) }); } }
   }
   /** Tur evresi değişince görevler yeniden dağıtılır */
   evre(mac, bot) {
@@ -98,15 +117,14 @@ export class Plan {
       const alan = bot.filter(m => m.team === mac.sal), al = mac.yer && alan.slice().sort((a, b) => uz(P(a), mac.yer) - uz(P(b), mac.yer))[0]; let k = 0;
       for (const m of alan) { m.kul = false; if (m === al) gorev(m, mac.yer, null, .7); else if (!hucum) gorev(m, this.ara.get(m.id) || S[this.alan], S[this.alan]); else if (m.id === mac.tas) { gorev(m, S[this.alan], null, 1.2); m.kul = alanda(P(m)) >= 0 && !m.ai.vis && uz(P(m), S[alanda(P(m))]) < KS.r - .4; } else { const u = k++ * 2.1, h = S[this.alan]; const c = [h[0] + Math.cos(u) * 2, h[1], h[2] + Math.sin(u) * 2]; gorev(m, G.sees([h[0], h[1] + 1, h[2]], [c[0], c[1] + 1, c[2]]) ? c : h); } }
       // savunma: bir alanda çatışma başlarsa öteki alandan biri kalır, gerisi yardıma gelir
-      const sav = bot.filter(m => m.team !== mac.sal); if (this.takviye < 0) for (const a of [0, 1]) if (sav.some(m => this.nobet.get(m.id) === a && m.ai.vis && uz(P(m), S[a]) < 11) || mac.is && alanda(mac.is.p) === a) { this.takviye = a; let kal = mac.is ? 0 : 1; for (const m of sav) if (this.nobet.get(m.id) !== a && !(kal-- > 0)) { this.nobet.set(m.id, a); const q = sec(SPAWNS[0]), y = bekle(S[a], 2, 8, sav.map(P)); this.yer.set(m.id, { p: y, bak: bakis(y, [q[0], 0, q[1]]) }); } break; }
+      const sav = bot.filter(m => m.team !== mac.sal); if (this.takviye < 0) for (const a of [0, 1]) if (sav.some(m => this.nobet.get(m.id) === a && m.ai.vis && uz(P(m), S[a]) < 15) || mac.is && alanda(mac.is.p) === a) { this.takviye = a; let kal = mac.is || men.filter(m => m.team === mac.sal && m.alive && sav.some(x => x.ai.mark === m.id && x.ai.vis)).length > 1 ? 0 : 1; for (const m of sav) if (this.nobet.get(m.id) !== a && !(kal-- > 0)) { this.nobet.set(m.id, a); const q = sec(SPAWNS[0]), y = bekle(S[a], 2, 8, sav.map(P)); this.yer.set(m.id, { p: y, bak: bakis(y, [q[0], 0, q[1]]) }); } break; }
       for (const m of sav) { m.kul = false; const y = this.yer.get(m.id); y ? gorev(m, y.p, y.bak) : gorev(m, S[0]); }
     } else {
       const b = mac.yer, sav = bot.filter(m => m.team !== mac.sal), insan = men.some(m => !m.bot && m.alive && mac.is && mac.is.id === m.id), yak = insan ? null : sav.slice().sort((x, y) => (mac.is && mac.is.id === x.id ? -9 : 0) - (mac.is && mac.is.id === y.id ? -9 : 0) || uz(P(x), b) - uz(P(y), b))[0];
       // geri alma birlikte yapılır: savunanlar yaklaşınca birbirini bekler, vakit azalınca beklemeden girer
       if (!this.bas) { const u = sav.map(m => uz(P(m), b)); this.bas = mac.left < 25 || sav.some(m => m.ai.vis) || u.every(x => x < 17); }
       for (const m of bot) { m.kul = false; const y = this.yer.get(m.id) || { p: b }; if (m.team === mac.sal) { gorev(m, mac.left < 6 && uz(P(m), b) < KS.etki ? [SPAWNS[0][0][0], 0, SPAWNS[0][0][1]] : y.p, y.bak); continue; }
-        const gec = !(mac.is && mac.is.id === m.id) && mac.left < KS.imha - .5; if (gec) { gorev(m, [SPAWNS[1][0][0], 0, SPAWNS[1][0][1]]); continue; } if (!this.bas && uz(P(m), b) < 14) { gorev(m, P(m).slice(), b); continue; } if (m === yak) { gorev(m, b, null, 1.1); m.kul = uz(P(m), b) < KS.yakin - .3 && (!m.ai.vis || mac.left < KS.imha + 1.5 || mac.is && mac.is.t > KS.imha - 1.5); } else gorev(m, y.p); } }
+        const gec = !(mac.is && mac.is.id === m.id) && mac.left < KS.imha - .5; if (gec) { gorev(m, [SPAWNS[1][0][0], 0, SPAWNS[1][0][1]]); continue; } if (!this.bas && uz(P(m), b) < 14) { gorev(m, P(m).slice(), b); continue; } if (m === yak) { const ok = uz(P(m), b) < KS.yakin - .3 && gorur(P(m), b); gorev(m, b, null, ok ? 1.1 : .5); m.kul = ok && (!m.ai.vis || mac.left < KS.imha + 1.5 || mac.is && mac.is.t > KS.imha - 1.5); } else gorev(m, y.p); } }
     for (const m of bot) mac.kullan(m.id, m.kul);
   }
 }
-const idx = c => floor(c[0] + 18) + 36 * floor(c[1] + 24);

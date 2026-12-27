@@ -1,8 +1,8 @@
 // Saha: çatışma alanının görüntüsü. Kutular oyun.js'ten, dokular doku/ klasöründen, seken ışık isik.webp'ten gelir.
 // Süsler (vinç, gemi, lamba, yazı) yalnız görüntüdür; çarpışma kutusu dışına en çok 3 cm taşar.
 import * as T from './three.module.min.js';
-import { BOXES, MAP, HALF, PI, sin, cos, random, max } from './oyun.js?v=25';
-import { FACES, SIZE, spot, lay } from './atlas.js?v=22';
+import { BOXES, MAP, HALF, PI, sin, cos, random, max } from './oyun.js?v=26';
+import { FACES, SIZE, spot, lay } from './atlas.js?v=23';
 import { indir, kur } from './fabrika.js?v=8';
 import { kasaba } from './kasaba.js?v=4';
 import { gar } from './gar.js?v=2';

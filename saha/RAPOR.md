@@ -215,3 +215,18 @@ Oyuncular kendi takımını seçebiliyor; lobi, oda ve ana sayfa kapağı yenile
 ## 16. tur: bomba kurma modu, 5v5, çok oda
 
 Denendi: 66 kural testi, dört haritada bot turları, gerçek tarayıcılarla oda senaryosu (kurma, imha, geç gelen, ayrılan, kuran devri), 10 kişilik gerçek bağlantılı 5v5 maç, aynı anda 8 oda ve 80 kişi, gecikmeli ve kayıplı hat, 10 kişilik lobi (geniş, yan, dik, İngilizce), Derbi oda testi. Denenmedi: gerçek telefon, gerçek ev ağlarından 10 kişi, herkese açık aktarıcıların kalabalıktaki davranışı. Sonuçlar bir makinede sahte aktarıcıyla alındı.
+
+## 17. tur: 9. eleştirmen (8,1)
+
+Puan değişmedi (önceki 8,1). Alanlar: haritalar 8,3; karakter ve silah 7,8; vuruş 8,0; ses 8,0; mekanik 8,5; arayüz 8,5; erişilebilirlik 8,4; teknik 8,1; içerik 7,9; bomba modu ve 5v5 7,6. Puan düzeltmelerden öncedir, sonrası yeniden puanlanmadı.
+
+| Bulgu | Önce | Sonra | Ölçüt |
+|---|---|---|---|
+| 5v5 ilk ölüm (ortanca) | 2,8–5,0 sn | 14,5–21,7 sn | en az 8, geçti |
+| Saldıranın payı (300 tur) | Liman 65, Gar 64, Fabrika 59, Kasaba 50 | 54, 61, 56, 50 | 45–55; Gar geçmedi, Fabrika sınırda |
+| Kuran değişince bomba süresi | baştan başlıyor | korunuyor | geçti |
+| 10 kişilik modlarda ilk 3 sn'de ölüm | %7–17 | %0–4 | en çok %8, geçti |
+| 667x375 ekranda üst üste binme | 3 yer | yok | geçti |
+| Bomba bırakma, duvardan imha, gizli bilgi | yok / olabiliyor / sızıyor | var / olmuyor / sızmıyor | geçti |
+
+Kalan: rakip konumları savunana da gidiyor; botlar kurma ve imhayı tur başına birkaç kez bölebiliyor; gerçek telefonda ve insanlarla denenmedi.

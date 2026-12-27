@@ -160,3 +160,19 @@ Eski kararlar ve kaynakları [NOTLAR.md](NOTLAR.md) içinde (1–100). Burada ya
 - **Ekranda olmayan asker çizilmez** (5 metreden yakınlar hariç, gölgeleri görünebilir). Tek ölçümde 5v5 çizim çağrısı 3v3'ün üstüne çıkmadı.
 - **Oda duyuruları seyrekleşti:** maçta 12 saniyede bir. 8 oda ve 80 kişide oda başına saniyede 0,06 aktarıcı mesajı.
 - **Saha bağlantı sürümü 17, Derbi 16'da kaldı.** İki oyun `ag.js` dosyasını paylaşır, sürümü oyun verir.
+
+## 17. tur: 9. eleştirmenin 15 bulgusu (8,1)
+
+- **Tur başında orta hattı 8 saniye duman kapatır.** Uzun koridorda iki taraf 2,8–5 saniyede birbirini vuruyor, tur başlamadan çözülüyordu. Yalnız bekleme yerlerini taşımak yetmedi (4,0–6,7 sn). Dumanla 5v5'te ilk ölümün ortancası 14,5–21,7 saniye oldu (ölçüt en az 8, geçti). Mermi dumandan geçer, bot görmez.
+- **Saldıran botlar kendi yarısında, karşıdan en az görünen yerde toplanır.** Savunan birden çok rakip görünce öteki alandan herkes gelir.
+- **Fabrika ve Gar'da alanlar taşındı.** 300'er tur, 5v5, saldıranın payı: Liman %54, Fabrika %56, Kasaba %50, Gar %61 (hata payı yaklaşık ±%6). Ölçüt %45–55 idi: Liman ve Kasaba geçti, Fabrika sınırda, **Gar geçmedi**. Gar'da on beş kadar yerleşim denendi, güvenle daha iyisi çıkmadı. 3v3 (150 tur): 55, 58, 52, 59. Taraflar maç içinde değiştiği için fark iki takıma da işler. 16. turdaki sayılar 70 turluktu ve Liman ile Gar'ı düşük göstermişti.
+- **Bomba bırakılır:** T tuşu, telefonda düğmeyi basılı tutmak, oyun kolunda aşağı yön. Bırakan 2 metre uzaklaşmadan geri alamaz. 15 saniye kıpırdamayan oyuncunun bombası, yaşayan arkadaşı varsa düşer: tek kişi turu kilitleyemesin.
+- **Kuran değişince kalan süre korunur.** Eskiden baştan başlıyordu. Gerçek odada 23,0 saniyeden 7 saniyelik devirle 16,3'e indi.
+- **Savunana bombayı kimin taşıdığı gönderilmez.** Savunan biri kuran olursa saldıranlar söyler; 4 saniye söyleyen olmazsa bir saldırana verilir. Rakip konumları hâlâ gönderiliyor; onu süzmek ayrı bir iştir.
+- **İmha için bombayı görmek gerekir,** duvar arkasından olmaz.
+- **Bot takım arkadaşları bomba modunda takım başına 8 saniyede bir işaret koyar.** Bot başına olunca duvar arkası sürekli görünüyordu.
+- **10 kişilik “herkes tek” ve silah yarışında doğuş koruması 1,2 saniye uzadı** (ateş edince biter). İlk 3 saniyede ölüm %7–17'den %0–4'e indi. Düşüşün bir kısmı doğrudan korumanın süresinden gelir.
+- **Küçük ekranda** öldürme satırları skorun altına indi, kurma çubuğu düğmeye değmiyor, ölünce kullanılmayan düğmeler gizleniyor. 10 kişilik listede takım değiştirme tek simge.
+- **Taşıyanın sırtında bomba görünür** (yalnız takımına), kurarken silah iner.
+- **Bağlantı sürümü 18:** alan yerleri ve kurallar değişti, eski sayfa yenilenmeden odaya giremez.
+- **Duman iki katmandır.** Üç katman kareyi %15 yavaşlatıyordu; iki katman yaklaşık %10, yalnız 8 saniye (ekran kartsız ölçüm).

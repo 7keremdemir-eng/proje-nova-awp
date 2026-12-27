@@ -117,9 +117,9 @@ const ters = l => [l, l.map(([x, z]) => [-x, -z])], ayna = l => [l, l.map(([x, z
 /** alan: Bölge modunun yerleri [x, z, zemin]; hedef: atış alanındaki hedefler [x, z, tür]; lamba: hazır ışığa giren lambalar [x, y, z, güç] */
 export const MAPS = [
   { ad: 'Liman', not: 'Konteyner avlusu, üç koridor.', kutu: liman, site: [[-16.5, -14.5], [13.5, -8.5]], dog: ters([[-12.5, 21.5], [-10, 21.6], [.5, 21.5], [3.5, 22], [14.5, 22], [12.3, 21.2]]), alan: [[0, 0, 1.25], [-11, 1.5, 0], [0, 0, 1.25], [11, -1.5, 0]], hedef: [[-12.5, 6, 1], [-11, 1, 2], [-13, -3, 1], [-12.5, -14.5, 2], [-3.5, 14.3, 2]], lamba: [[0, 3.6, 0], [8.6, 2.4, 11.5], [-8.6, 2.4, -11.5], [16, 4.6, 0], [-16, 4.6, 0]] },
-  { ad: 'Fabrika', not: 'Bahçe, cephe yolu, galerili lobi, yemekhane ve üretim.', kutu: fabrika, ic: .8, site: [[13.5, -4.8], [-15, -4.5]], dog: ayna([[-15.6, 21.5], [-10.6, 21.8], [-2.2, 21.8], [.6, 21.8], [10.4, 21.6], [14.6, 21.4]]), alan: [[-.5, 0, 0], [15.9, 0, 2.15], [-12.2, 0, 0], [7.6, 0, 0]], hedef: [[-16.6, 9.6, 1], [-6.6, 8.6, 2], [-13, -4.5, 1], [-6.6, -9, 2], [-1.4, 13.6, 2]], lamba: [] },
+  { ad: 'Fabrika', not: 'Bahçe, cephe yolu, galerili lobi, yemekhane ve üretim.', kutu: fabrika, ic: .8, site: [[13.5, -7.5], [-8.5, -14]], dog: ayna([[-15.6, 21.5], [-10.6, 21.8], [-2.2, 21.8], [.6, 21.8], [10.4, 21.6], [14.6, 21.4]]), alan: [[-.5, 0, 0], [15.9, 0, 2.15], [-12.2, 0, 0], [7.6, 0, 0]], hedef: [[-16.6, 9.6, 1], [-6.6, 8.6, 2], [-13, -4.5, 1], [-6.6, -9, 2], [-1.4, 13.6, 2]], lamba: [] },
   { ad: 'Kasaba', not: 'Çeşmeli meydan, dar sokaklar, içine girilen evler. Yakın çatışma.', kutu: kasaba, site: [[16, -13], [-16, -12]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-14, 6.5, 0], [0, 0, .6], [14, -6.5, 0]], hedef: [[-16, 5, 1], [-3.2, 11, 2], [4.5, -3, 1], [-2, -11, 2], [5.4, 9, 2]], lamba: [[10.5, 2.7, 8.5], [-10.5, 2.7, -8.5]] },
-  { ad: 'Gar', not: 'Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.', kutu: gar, site: [[14.5, -6.5], [-16.5, -1.5]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-6.7, 1.5, 0], [0, 0, .6], [6.7, -1.5, 0]], hedef: [[-15, 3, 1], [-3.2, 11.6, 2], [-6.6, -2, 1], [-2, -13, 2], [6.4, 7.6, 2]], lamba: [[2.4, 3.4, 0], [-2.4, 3.4, 0], [-10, 2.7, 1.3], [-10, 2.7, 7], [10, 2.7, -1.3], [10, 2.7, -7]] }
+  { ad: 'Gar', not: 'Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.', kutu: gar, site: [[15.5, -13], [-16.5, -1.5]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-6.7, 1.5, 0], [0, 0, .6], [6.7, -1.5, 0]], hedef: [[-15, 3, 1], [-3.2, 11.6, 2], [-6.6, -2, 1], [-2, -13, 2], [6.4, 7.6, 2]], lamba: [[2.4, 3.4, 0], [-2.4, 3.4, 0], [-10, 2.7, 1.3], [-10, 2.7, 7], [10, 2.7, -1.3], [10, 2.7, -7]] }
 ];
 export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, grid = null; const hazir = [];
 /** Haritayı değiştirir: bütün hesaplar bundan sonra yeni kutularla yürür */
@@ -324,8 +324,8 @@ export function fly(b) { let m = null; for (let k = 0; k < 2; k++) { b.v[1] -= 1
 export function blast(p, at, low = 0) { const o = [p[0], p[1] + .15, p[2]], d = hypot(at[0] - p[0], at[1] + .8 - p[1], at[2] - p[2]); if (d > BLAST) return 0; const seen = [1.5 - .5 * low, .9 - .3 * low, .3].filter(y => sees(o, [at[0], at[1] + y, at[2]])).length; return seen ? 135 * Math.pow(1 - d / BLAST, 1.25) * (.55 + .15 * seen) : 0; }
 /** Flaşın bir göze etkisi, 0..1: uzaklık ve bakış yönü */
 export function dazzle(p, s) { const e = eye(s), o = [p[0], p[1] + .15, p[2]], v = sub(o, e), d = len(v); if (d > 24 || !clear(e, o)) return 0; const c = dot(unit(v), look(s.yaw, s.pitch)); return clamp((c > .5 ? 1 : c > 0 ? .6 : .2) * (1.25 - d / 24), 0, 1); }
-export const fogs = [];   // { p, r }: sis bulutları, görüş çizgisini keser
-export const hazy = (a, b) => fogs.some(f => { const d = sub(b, a), l = len(d) || 1, u = unit(d), t = clamp(dot(sub(f.p, a), u), 0, l), q = len(sub(add(a, u, t), f.p)); return q < f.r * .8; });
+export const fogs = [];   // { p, r }: sis bulutları, görüş çizgisini keser; { perde }: orta hattı boydan boya kapatan duman
+export const hazy = (a, b) => fogs.some(f => { if (f.perde) return a[2] * b[2] < 0; const d = sub(b, a), l = len(d) || 1, u = unit(d), t = clamp(dot(sub(f.p, a), u), 0, l), q = len(sub(add(a, u, t), f.p)); return q < f.r * .8; });
 export const clear = (a, b) => sees(a, b) && !hazy(a, b);
 
 // ---- Yol bulma ---- bir metrelik kareler, her karede basılabilen en yüksek yüzey
@@ -480,7 +480,7 @@ export class Match {
     return [...best, yon(best[0], best[1])];
   }
   /** Üst üste ölen biraz daha uzun korunur (en çok 2,5 sn) */
-  spawn(m) { const at = m.yer || this.spot(m); m.hp = HP; m.dead = false; m.bom = null; m.safe = SAFE + min(1, max(0, m.kotu - 1) * .5); m.from.clear(); m.p = [at[0], 0, at[1]]; this.emit({ e: 'dogus', id: m.id, at, safe: m.safe, adim: m.adim }); }
+  spawn(m) { const at = m.yer || this.spot(m); m.hp = HP; m.dead = false; m.bom = null; m.safe = SAFE + (this.solo && this.size > 3 ? 1.2 : 0) + min(1, max(0, m.kotu - 1) * .5); m.from.clear(); m.p = [at[0], 0, at[1]]; this.emit({ e: 'dogus', id: m.id, at, safe: m.safe, adim: m.adim }); }
   /** Denge yardımı: geride kalanın hasarı en çok beşte bir artar, ekranda yazar */
   aid(team) { if (!this.help) return 1; const l = this.score, gap = (max(...l) - l[team]) / (this.goal || 1); return 1 + clamp((gap - .15) * .7, 0, .2); }
   tick(dt) {
@@ -515,6 +515,6 @@ export class Match {
 }
 // Maç sonunda herkes en öne çıktığı işle anılır; bir unvan bir kişiye gider
 const TITLES = [['imha', 'Soğukkanlı', v => `${v} kez bombayı imha etti`, 1], ['kurma', 'Kurucu', v => `${v} kez bomba kurdu`, 1], ['kafa', 'Keskin göz', v => `${v} kafadan öldürme`, 2], ['alan', 'Nöbetçi', v => `alanda ${v} saniye`, 15], ['uzak', 'Uzak görüşlü', v => `${v} metreden öldürme`, 16], ['bicak', 'Sessiz', v => `${v} bıçakla öldürme`, 1], ['bomba', 'Bombacı', v => `${v} bombayla öldürme`, 1], ['y', 'Takım oyuncusu', v => `${v} yardım`, 2], ['seri', 'Durdurulamaz', v => `üst üste ${v} öldürme`, 3], ['oc', 'Rövanşçı', v => `${v} kez hesabı kapattı`, 2], ['hasar', 'Yorulmaz', v => `${v} hasar`, 1]];
-export function honours(men) { const out = new Map(), left = new Set(men.map(m => m.id)); for (const [k, ad, f, least] of TITLES) { const l = men.filter(m => left.has(m.id) && (m[k] || 0) >= least && m[k] === max(...men.map(x => x[k] || 0))); if (l.length === 1) { out.set(l[0].id, [ad, f(l[0][k])]); left.delete(l[0].id); } } for (const m of men) if (left.has(m.id) && (m.k || m.d)) { const [k, ad, f] = TITLES.filter(([k, , , n]) => (m[k] || 0) >= n).sort((a, b) => m[b[0]] / b[3] - m[a[0]] / a[3])[0] || (m.d ? ['d', 'Pes etmez', () => 'her seferinde geri döndü'] : ['d', 'Ele geçmez', () => 'hiç vurulmadı']); out.set(m.id, [k === 'd' ? ad : 'İyi iş', f(m[k])]); } return out; }
+export function honours(men, tur) { const out = new Map(), left = new Set(men.map(m => m.id)); for (const [k, ad, f, least] of TITLES) { const l = men.filter(m => left.has(m.id) && (m[k] || 0) >= least && m[k] === max(...men.map(x => x[k] || 0))); if (l.length === 1) { out.set(l[0].id, [ad, f(l[0][k])]); left.delete(l[0].id); } } for (const m of men) if (left.has(m.id) && (m.k || m.d)) { const [k, ad, f] = TITLES.filter(([k, , , n]) => (m[k] || 0) >= n).sort((a, b) => m[b[0]] / b[3] - m[a[0]] / a[3])[0] || (m.d ? ['d', 'Pes etmez', () => tur ? 'sonuna kadar oynadı' : 'her seferinde geri döndü'] : ['d', 'Ele geçmez', () => 'hiç vurulmadı']); out.set(m.id, [k === 'd' ? ad : 'İyi iş', f(m[k])]); } return out; }
 
 export { spot };
