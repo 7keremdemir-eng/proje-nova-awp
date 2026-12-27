@@ -1,0 +1,2 @@
+// UDP rölesi: 4434 -> 4433, her yön gecikme ms, dalgalanma ms, kayıp oranı
+const g=require('dgram'),[ge,da,ka]=process.argv.slice(2).map(Number);const s=g.createSocket('udp4'),M=new Map();const at=(f)=>{if(Math.random()<ka)return;setTimeout(f,ge+Math.random()*da)};s.on('message',(m,r)=>{const k=r.port;let c=M.get(k);if(!c){c=g.createSocket('udp4');c.on('message',x=>at(()=>s.send(x,r.port,r.address)));M.set(k,c)}at(()=>c.send(m,4433,'127.0.0.1'))});s.bind(4434,'127.0.0.1')

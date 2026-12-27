@@ -1,0 +1,28 @@
+const d = (deger, birim, alt, ust, kanit, neden) => ({ deger, birim, alt, ust, kanit, neden });
+export const KALIBRASYON = {
+    // tepki: oyuncunun yaptığı ile gördüğü arası
+    yerelGecikmeKare: d(1, 'kare', 0, 2, 'olcum', 'Girdi okunduğu karede tahmin edilir ve çizilir; ağ beklenmez.'),
+    hedefKare: d(120, 'kare/s', 60, 240, 'varsayim', 'Çözünürlük bu hedefe göre inip çıkar; ekran 60 Hz ise 60 kalır.'),
+    gpuButce: d(4.5, 'ms', 3, 14, 'varsayim', 'İstenen bütçe. Aşılırsa önce çözünürlük, sonra kumaş ve saçılma kısılır.'),
+    gorusGecikmesi: d(0.10, 's', 0.03, 0.25, 'yazin', 'FPS oyunlarında isabet 100 ms üstünde belirgin düşer (Claypool 2006). Geri sarma üst sınırı 250 ms.'),
+    // insan refleksi: olaylar arası en kısa anlamlı süre
+    refleks: d(0.22, 's', 0.15, 0.28, 'yazin', 'Basit görsel tepki süresi genç yetişkinde ~0.2-0.23 s (Woods 2015).'),
+    oldurmeSuresi: d(0.31, 's', 0.25, 0.45, 'olcum', 'Gövdeye 4 mermi: 3 aralık × 92 ms + ilk atış. Refleksten uzun: vurulan dönüp karşılık verebilir.'),
+    nisanSuresi: d(0.19, 's', 0.15, 0.25, 'varsayim', 'Refleks süresinin altında: nişan almak karar anını geciktirmez.'),
+    hizlanma: d(0.085, 's', 0.05, 0.12, 'varsayim', 'Durma-kalkma vücut ağırlığı hissi verir ama tuş gecikmesi gibi gelmez.'),
+    // vestibüler rahatlık
+    yatayGorus: d(100, '°', 90, 110, 'varsayim', '16:9 ekranda. Dar açı mide bulandırır, geniş açı hedefi küçültür. Ayardan değişir.'),
+    basSallanti: d(0.28, 'oran', 0, 0.5, 'varsayim', 'Gerçek baş hareketinin bu kadarı kameraya geçer. Ayardan 0 yapılabilir.'),
+    geriTepmeKamera: d(0.45, 'oran', 0.2, 0.7, 'varsayim', 'Silahın yukarı kalkışının kameraya geçen payı; nişangâh hep gerçek yönü gösterir.'),
+    yakinlastirma: d(1.22, 'kat', 1.1, 1.5, 'varsayim', 'Nişanda büyütme; fare hassasiyeti aynı oranda bölünür ki kas hafızası bozulmasın.'),
+    // geri bildirim
+    isabetIsareti: d(0.12, 's', 0.08, 0.2, 'varsayim', 'Vuruşun onayı sunucudan gelir; işaret kısa ve ölümde farklı.'),
+    ezilme: d(2.6, 'mm', 1.5, 3.5, 'varsayim', 'Parmak ucu dokusunun en çok ezilmesi.'),
+    // bir el daha: baskı değil, bitiş noktası ve kolay dönüş
+    dogus: d(3.0, 's', 2, 5, 'varsayim', 'Ölünce ne olduğunu görecek kadar uzun, sıkılmayacak kadar kısa.'),
+    macSuresi: d(480, 's', 300, 900, 'varsayim', 'Kısa ve kapanışı olan maç. Süre baskısı, günlük ödül zinciri ve kayıp korkusu yok (ürün ilkesi).'),
+    botIsabet: d(0.35, 'oran', 0.2, 0.5, 'varsayim', 'Akış hali için beceriye yakın zorluk: oyuncu mücadelenin yaklaşık yarısını kazanmalı.'),
+};
+export const kal = (a) => KALIBRASYON[a].deger;
+/** Yatay görüş açısından dikey açı (radyan). */
+export const dikeyAci = (yatay, oran) => 2 * Math.atan(Math.tan(yatay * Math.PI / 360) / Math.max(oran, 1.2));

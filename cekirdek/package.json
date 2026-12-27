@@ -1,0 +1,1 @@
+{ "name": "cekirdek", "private": true, "type": "module", "devDependencies": { "typescript": "^5.9.0", "@webgpu/types": "^0.1.60", "meshoptimizer": "^1.0.0" } }

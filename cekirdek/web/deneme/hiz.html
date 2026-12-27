@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset=utf-8><script type=module>
+import { Motor, C } from '../js/motor.js'; const q = new URLSearchParams(location.search);
+const m = await Motor.ac('../', +q.get('i'), +q.get('k')); await new Promise(r => setTimeout(r, 500)); m.x.yerel_oda(9); m.x.istemci_sifirla(); let n = 0; const T = [];
+for (let i = 0; i < 700; i++) { m.x.yerel_adim() && m.x.paket_ver(0); let p = m.x.yerel_adim(); if (p) m.x.paket_ver(p); m.girdi.set([1, 0, i * .01, 0, 0, 1.6, 0, 900, 1]); const t = performance.now(); n = m.x.oyun_karesi(1 / 60); const s = performance.now() - t; if (i > 100) T.push(s); const g = m.x.girdi_paketi_al(); if (g) m.x.yerel_girdi(g); if (i % 50 == 0) await new Promise(r => setTimeout(r)); }
+T.sort((a, b) => a - b); globalThis.R = { yalitik: crossOriginIsolated, cok: m.cok, yardimci: m.x.isci_sayisi(), kisi: n, ort: +(T.reduce((a, b) => a + b) / T.length).toFixed(3), p99: +T[Math.floor(T.length * .99)].toFixed(3) };
+</script>

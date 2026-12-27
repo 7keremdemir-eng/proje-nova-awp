@@ -1,0 +1,28 @@
+[package]
+name = "cekirdek"
+version = "0.1.0"
+edition = "2024"
+description = "Tarayıcı FPS çekirdeği: anatomi, sinir sistemi, ağ. Aynı kod tarayıcıda (WASM) ve sunucuda çalışır."
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+sunucu = ["dep:wtransport", "dep:tokio"]
+
+[dependencies]
+wtransport = { version = "0.7", optional = true, default-features = false, features = ["self-signed", "ring"] }
+tokio = { version = "1", optional = true, features = ["rt-multi-thread", "macros", "sync", "time"] }
+
+[[bin]]
+name = "sunucu"
+required-features = ["sunucu"]
+
+[[bin]]
+name = "olcum"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

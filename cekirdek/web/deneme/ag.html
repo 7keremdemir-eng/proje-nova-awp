@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset=utf-8><script type=module>
+import { Motor, C } from '../js/motor.js'; import { AgTasima } from '../js/webtransport_client.js';
+const q = new URLSearchParams(location.search); const m = await Motor.ac('../', 0, 0); const t = new AgTasima(m, q.get('u'), q.get('o')); let o = performance.now(), kare = 0, yaw = 0, son = [];
+const z = new MessageChannel(); let hiz = +(q.get('fps') || 100);
+setInterval(() => { const s = performance.now(), dt = Math.min(.1, (s - o) / 1000); o = s; kare++; t.al(dt); yaw += dt * .6; const f = Math.floor(s / 1000) % 4; m.girdi.set([f === 3 ? 4 : 1 | (f === 1 ? 64 : 0), f === 0 ? 1 : 0, yaw, 0, m.cikti[3], m.cikti[4], m.cikti[5], 900, 1]); globalThis.n = m.x.oyun_karesi(dt); t.yolla() }, 1000 / hiz);
+globalThis.R = () => ({ durum: t.durum, kisi: globalThis.n, no: m.cikti[54], yer: [...m.cikti.slice(0, 3)].map(x => +x.toFixed(2)), alinan: m.cikti[C.ALINAN], kayip: m.cikti[C.KAYIP], duzelt: m.cikti[C.DUZELT], hata_mm: +(m.cikti[C.HATA] * 1000).toFixed(2), gecik_ms: +(m.cikti[C.GECIK] / 128 * 1000).toFixed(1), kuyruk: m.cikti[C.KUYRUK], isabet: m.cikti[C.ISABET], can: m.cikti[C.CAN], giden: t.giden, gelen: t.gelen, kare });
+</script>
