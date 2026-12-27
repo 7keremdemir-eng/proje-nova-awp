@@ -1,5 +1,6 @@
 // Saha: Kasaba haritasının görüntüsü. Duvarlar oyun.js'teki kutulardır; buradaki her şey süstür ve boy hizasında kutunun dışına en çok 3 cm taşar.
 /** o: sahne.js'in çizim araçları. Her karede çağrılacak canlandırmayı döndürür */
+import { susler, malzeme } from './pbr.js?v=1';
 export function kasaba({ T, scene, weld, draw, B, C, at, shells, by, BOXES, A, sign, rust, rnd }) {
   const { PI, sin, cos, max, abs, sign: yon } = Math, YESIL = 0x5f6f5c, ZEYTIN = 0x7a7d5e, AHSAP = 0x7d6850, KENAR = 0xb7ac94, KIL = 0xa89682;
   const paint = draw(36 * 20, 48 * 20, (g, W, H) => {   // iki takımın başlangıç çizgisi ve ortadan geçen aşınmış yol
@@ -39,7 +40,7 @@ export function kasaba({ T, scene, weld, draw, B, C, at, shells, by, BOXES, A, s
   bush(-6.35, 4.2, 10.4, .3, 1.7, 3.6, 0x8a5470, 90); bush(-6.35, 3.3, 12.2, .25, 1.4, .9, 0x64734f, 26); bush(6.35, 4.2, -10.4, .3, 1.7, 3.6, 0x66774f, 90); bush(6.35, 3.3, -12.2, .25, 1.4, .9, 0x596a48, 26);
 
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o }), add = (l, m, s = true) => { const o = new T.Mesh(weld(l), m); o.castShadow = o.receiveShadow = s; scene.add(o); return o; };
-  add(p, std({ roughness: .8 })); const cati = add(dam, std({ map: A.kiremit, side: T.DoubleSide })); cati.material.emissive.setHex(0x2a221b); add(leaf, std({ flatShading: true }));
+  susler(A, scene, weld, p, 'siva', { boyali: true }); const cati = add(dam, malzeme(A, 'kiremit', { side: T.DoubleSide, normalScale: new T.Vector2(1.4, 1.4) }, true)); cati.material.emissive.setHex(0x2a221b); add(leaf, std({ flatShading: true }));
   add(cloth, std({ map: draw(256, 32, (g, W, H) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#d8d0b8' : '#7c8566'; g.fillRect(i * W / 16, 0, W / 16 + 1, H); } }), side: T.DoubleSide }));
   // tabelalar: dükkân sırasının meydana bakan yüzü
   const tabela = [['FIRIN', -10], ['KAHVE', 1.7], ['BAKKAL', 11.9]], ters = [['TERZİ', -10], ['ÇARŞI', 1.7], ['MANAV', 11.9]]; for (const [ad, x] of tabela) { sign(ad, 2.4, .5, x, 2.62, 16.585, PI, '#5c4c3a', .78); } for (const [ad, x] of ters) sign(ad, 2.4, .5, -x, 2.62, -16.585, 0, '#5c4c3a', .78);

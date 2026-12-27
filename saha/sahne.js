@@ -1,14 +1,15 @@
 // Saha: çatışma alanının görüntüsü. Kutular oyun.js'ten, dokular doku/ klasöründen, seken ışık isik.webp'ten gelir.
 // Süsler (vinç, gemi, lamba, yazı) yalnız görüntüdür; çarpışma kutusu dışına en çok 3 cm taşar.
 import * as T from './three.module.min.js';
-import { BOXES, MAP, MAPS, HALF, PI, sin, cos, random, max } from './oyun.js?v=28';
-import { FACES, SIZE, spot, lay } from './atlas.js?v=25';
-import { indir, kur } from './fabrika.js?v=8';
-import { kasaba } from './kasaba.js?v=4';
-import { gar } from './gar.js?v=2';
-import { kervan } from './kervan.js?v=1';
+import { BOXES, MAP, MAPS, HALF, PI, sin, cos, random, max } from './oyun.js?v=29';
+import { FACES, SIZE, spot, lay } from './atlas.js?v=26';
+import { indir, kur } from './fabrika.js?v=9';
+import { kasaba } from './kasaba.js?v=5';
+import { gar } from './gar.js?v=3';
+import { kervan } from './kervan.js?v=2';
 import { duvarlar } from './duvar.js?v=1';
-const A = {}, KINDS = ['zemin', 'beton', 'duvar', 'sac', 'tahta', 'sandik'], K = .44, SUNC = [2.75, 2.34, 1.8], SEK = 1.65, SUN = new T.Vector3(-22, 28, 18).normalize(), V = '?v=3';
+import { NMAP, ROUGH, susler } from './pbr.js?v=1';
+const A = {}, KINDS = ['zemin', 'beton', 'duvar', 'sac', 'tahta', 'sandik'], K = .44, SUNC = [2.75, 2.34, 1.8], SEK = 1.65, SUN = new T.Vector3(-22, 28, 18).normalize(), V = '?v=4';
 export const LIGHT = { dir: SUN }, ayrinti = () => A.ayrinti;
 // Haritanın havası: güneşin rengi (c), sis, gök, yerden seken renk. Gar'da soluk kış güneşi, ötekilerde ikindi
 const GUNLUK = { c: SUNC, sis: 0xd6c4a8, gok: 'gok', yer: 0xb9b4aa, ust: 0xcfe2f5, hemi: 1.35, el: 0xffe2b8, alt: 0x6b5f4e }, KIS = { c: [1.85, 1.8, 1.78], sis: 0xccd6df, gok: 'gok3', yer: 0xc3ccd6, ust: 0xdbe6f2, hemi: 1.3, el: 0xf3f1ee, alt: 0xb9c3cd };
@@ -22,10 +23,9 @@ const get = (n, srgb, wrap = true) => { const L = new T.TextureLoader(); return 
 let KAS = null, GAR = null; const LIT = {};
 /** Seçili haritanın hazır ışığını indirir (bir kez) */
 export async function lights() {
-  const i = MAP, n = ['', 3, 4, 5, 6][i], L = new T.TextureLoader(); LIT[i] ||= Promise.all(['isik', 'gunes'].map(k => L.loadAsync(`saha/doku/${k}${n}.webp${['?v=5', '?v=4', '?v=1', '?v=2', '?v=1'][i]}`).then(t => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.channel = 1; return t; }))).catch(() => { delete LIT[i]; return [150, 255].map(c => { const t = new T.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.channel = 1; t.needsUpdate = true; return t; }); }); const [[a, b]] = await Promise.all([LIT[i], i === 1 ? indir(T) : i === 2 || i === 4 ? KAS ||= Promise.all(['parke', 'siva', 'tas', 'kiremit'].flatMap(k => [get(k, true), get(k + '-nr')])).catch(e => { KAS = null; throw e; }) : i === 3 ? GAR ||= Promise.all([...['kar', 'vagon', 'siva', 'tas'].flatMap(k => [get(k, true), get(k + '-nr')]), get('gok3', true, false)]).then(() => { A.kar2 = A.kar; A['kar2-nr'] = A['kar-nr']; A.gok3.wrapS = T.RepeatWrapping; }).catch(e => { GAR = null; throw e; }) : 0]); if (i === MAP) { A.isik = a; A.gunes = b; }
+  const i = MAP, n = ['', 3, 4, 5, 6][i], L = new T.TextureLoader(); LIT[i] ||= Promise.all(['isik', 'gunes'].map(k => L.loadAsync(`saha/doku/${k}${n}.webp${['?v=5', '?v=4', '?v=1', '?v=2', '?v=2'][i]}`).then(t => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.channel = 1; return t; }))).catch(() => { delete LIT[i]; return [150, 255].map(c => { const t = new T.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.channel = 1; t.needsUpdate = true; return t; }); }); const [[a, b]] = await Promise.all([LIT[i], i === 1 ? indir(T) : i === 2 || i === 4 ? KAS ||= Promise.all(['parke', 'siva', 'tas', 'kiremit', 'kapi'].flatMap(k => [get(k, true), get(k + '-nr')])).catch(e => { KAS = null; throw e; }) : i === 3 ? GAR ||= Promise.all([...['kar', 'vagon', 'siva', 'tas'].flatMap(k => [get(k, true), get(k + '-nr')]), get('gok3', true, false)]).then(() => { A.kar2 = A.kar; A['kar2-nr'] = A['kar-nr']; A.gok3.wrapS = T.RepeatWrapping; }).catch(e => { GAR = null; throw e; }) : 0]); if (i === MAP) { A.isik = a; A.gunes = b; }
 }
 // Kendi ışık haritamız kök alınmış (0..2) durur; ortam ışığının yerine geçer. Normalin z'si ve pürüzlülük "nr" resminden açılır.
-const NMAP = T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.z = sqrt( max( .02, 1. - dot( mapN.xy, mapN.xy ) ) ); mapN.xy *= normalScale;'), ROUGH = T.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g', 'texelRoughness.b');
 // Zeminin boyası ve su birikintileri aynı geçişte karışır; üst üste saydam katman çizilmez
 function ground(s, F, plain) {
   s.uniforms.boya = { value: F.paint }; s.uniforms.suyu = { value: F.pool }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYer;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvYer = vec2( position.x / ${(2 * HALF[0]).toFixed(1)} + .5, .5 - position.z / ${(2 * HALF[1]).toFixed(1)} );`);
@@ -46,7 +46,7 @@ function lit(o, floor) {
   p.onBeforeCompile = s => { LM(s); s.uniforms.gunes = { value: A.gunes }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float yuz; varying float vYuz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYuz = yuz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYuz; uniform sampler2D gunes;').replace('#include <aomap_fragment>', `vec3 sek = texture2D( lightMap, vLm ).rgb; reflectedLight.indirectDiffuse = ( sek * sek * ${(2 * K * SEK).toFixed(3)} + vec3( ${G.map(x => (x * K).toFixed(3)).join()} ) * vYuz * texture2D( gunes, vLm ).r );`); if (floor) ground(s, floor, true); };
   m.userData.plain = p; return m;
 }
-const SERT = { sac: .35, vagon: .35, boya: .4, trapez: .35, tahta: .5, sandik: .5, parke: .8, kar: .5, kar2: .5, yaprak: .3 }, TILE = { kar: 5, kar2: 3, vagon: 2.4, parke: 4, siva: 3, tas: 2, zemin: 4, beton: 2, duvar: 2.5, sac: 3, tahta: 1.5, boya: 2.4, yaprak: 1.1, trapez: 1.6 }, ONE = /sandik/, SKIN = { metal: 'beton', direk: 'beton' }, kind = q => q.s === 'bitki' ? 'yaprak' : q.g === 'agac' ? 'beton' : q.s || SKIN[q.m] || q.m;
+const SERT = { sac: .35, vagon: .35, boya: .4, trapez: .35, tahta: .5, sandik: .5, parke: .8, kar: .5, kar2: .5, yaprak: .3 }, TILE = { kar: 5, kar2: 3, vagon: 2.4, parke: 3, siva: 3, tas: 2, zemin: 4, beton: 2, duvar: 2.5, sac: 3, tahta: 1.5, boya: 2.4, yaprak: 1.1, trapez: 1.6 }, ONE = /sandik/, SKIN = { metal: 'beton', direk: 'beton' }, kind = q => q.s === 'bitki' ? 'yaprak' : q.g === 'agac' ? 'beton' : q.s || SKIN[q.m] || q.m;
 // Yüzün başka kutularla örtülen yeri çizilmez: çizilirse birleşme yerinden ince karanlık çizgi sızar. Açık kalan dikdörtgenleri [s0, t0, s1, t1] döndürür
 function acik(f) {
   const ax = f.n.findIndex(x => x), a = f.u.findIndex(x => x), b = f.v.findIndex(x => x), p = f.o[ax] + f.n[ax] * .01, l = []; for (const q of BOXES) if (q !== f.q && p > q.a[ax] && p < q.b[ax]) { const s = [q.a[a], q.b[a]].map(x => (x - f.o[a]) / f.u[a]).sort((x, y) => x - y), t = [q.a[b], q.b[b]].map(x => (x - f.o[b]) / f.v[b]).sort((x, y) => x - y); if (s[1] > .001 && s[0] < .999 && t[1] > .001 && t[0] < .999) l.push([s[0], t[0], s[1], t[1]]); }
@@ -131,7 +131,7 @@ export function level(scene, weld) {
     for (let z = -21; z <= 21; z += 6) if (Math.abs(z) > 6.4 || s < 0 && false) put(B(.06, 4.9, .5), at(s * 17.99, 2.45, z), 0xa39a88); for (let x = -15; x <= 15; x += 6) put(B(.5, 4.9, .06), at(x, 2.45, s * 23.99), 0xa39a88);
     put(B(1, .14, 49), at(s * 18.5, 5.05, 0), 0x9a917f); put(B(37, .14, 1), at(0, 5.05, s * 24.5), 0x9a917f);
   }
-  const bits = new T.Mesh(weld(p), new T.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .1 })); bits.castShadow = bits.receiveShadow = true; scene.add(bits); scene.add(new T.Mesh(weld(glow), new T.MeshBasicMaterial({ color: new T.Color(2.2, 1.75, 1.15), vertexColors: true })));
+  susler(A, scene, weld, p, 'beton', { roughness: .9 }); scene.add(new T.Mesh(weld(glow), new T.MeshBasicMaterial({ color: new T.Color(2.2, 1.75, 1.15), vertexColors: true })));
 
   // ---- Yazılar ---- konteyner numaraları, duvar işaretleri
   const sign = signer(scene);

@@ -1,5 +1,6 @@
 // Saha: Gar haritasının görüntüsü. Duvarlar oyun.js'teki kutulardır; buradaki her şey süstür ve boy hizasında kutunun dışına en çok 3 cm taşar.
 /** o: sahne.js'in çizim araçları. Her karede çağrılacak canlandırmayı döndürür */
+import { susler } from './pbr.js?v=1';
 export function gar({ T, scene, weld, draw, B, C, at, shells, by, BOXES, A, sign, rust, rnd }) {
   const { PI, sin, cos, max, abs, sign: yon } = Math, KAR = 0xe6ebf0, KOYU = 0x3b3f42, AHSAP = 0x6b5644, KREM = 0xd8d0b8, TASC = 0xb4b6b4, DEMIR = 0x4d5357, YESIL = 0x5d7a6b;
   // ---- Zemin ---- iki ray, çiğnenmiş yollar, takım çizgileri
@@ -59,7 +60,7 @@ export function gar({ T, scene, weld, draw, B, C, at, shells, by, BOXES, A, sign
   for (const s of [-1, 1]) for (const e of [-.72, .72]) put(B(.07, .02, 47.9), at(s * 10 + e, .012, 0), 0x767c80);
 
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, ...o }), add = (l, m, s = true) => { const o = new T.Mesh(weld(l), m); o.castShadow = o.receiveShadow = s; scene.add(o); return o; };
-  add(p, std()); add(celik, std({ roughness: .42, metalness: .55 })); add(snow, std({ roughness: .9 })); scene.add(new T.Mesh(weld(glow), new T.MeshBasicMaterial({ color: new T.Color(2.4, 1.85, 1.1), vertexColors: true })));
+  susler(A, scene, weld, p); add(celik, std({ roughness: .42, metalness: .55 })); add(snow, std({ roughness: .9 })); scene.add(new T.Mesh(weld(glow), new T.MeshBasicMaterial({ color: new T.Color(2.4, 1.85, 1.1), vertexColors: true })));
 
   // ---- Yazılar ---- salonun adı, saat, tarife, vagon numaraları
   for (const s of [-1, 1]) { const r = s > 0 ? 0 : PI; sign('NOVA GAR', 3.4, .62, s * -1.9, 3.42, s * 5.535, r, '#3f4a47', .86); sign('YOLCU SALONU', 2.6, .4, s * 5.035, 3.5, s * 2.3, s * PI / 2, '#3f4a47', .8);

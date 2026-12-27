@@ -2,7 +2,7 @@
 //   node saha/yapim/isik.mjs <çıktı klasörü> [ışın] [harita no]   → isik.ppm (seken ışık), gunes.pgm (güneş gölgesi)
 // Sonra ikisi webp yapılıp saha/ içine konur. Işınlar oyunun kendi kutularına atılır.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'; import { tmpdir, cpus } from 'node:os'; import { join, dirname } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url)), tmp = isMainThread ? mkdtempSync(join(tmpdir(), 'isik-')) : workerData.tmp; if (isMainThread) for (const f of ['oyun.js', 'atlas.js']) writeFileSync(join(tmp, f.replace('.js', '.mjs')), readFileSync(join(here, '..', f), 'utf8').replace(/\.js\?v=\d+/g, '.mjs'));
+const here = dirname(fileURLToPath(import.meta.url)), tmp = isMainThread ? mkdtempSync(join(tmpdir(), 'isik-')) : workerData.tmp; if (isMainThread) for (const f of ['oyun.js', 'atlas.js', 'ince.js']) writeFileSync(join(tmp, f.replace('.js', '.mjs')), readFileSync(join(here, '..', f), 'utf8').replace(/\.js\?v=\d+/g, '.mjs'));
 const G = await import(pathToFileURL(join(tmp, 'oyun.mjs'))), MAP = isMainThread ? +(process.argv[4] || 0) : workerData.map; G.pickMap(MAP); const BOXES = G.BOXES.filter(q => q.g !== 'cit' && q.g !== 'yok'), { lay, SIZE } = await import(pathToFileURL(join(tmp, 'atlas.mjs'))), FACES = lay();
 export const SUN = (v => { const l = Math.hypot(...v); return v.map(x => x / l); })([-22, 28, 18]);
 // yansıtma renkleri, doğrusal
@@ -30,7 +30,7 @@ if (!isMainThread) {
         let R = 0, G = 0, B = 0; const m = Math.round(Math.sqrt(rays)), rot = rnd();
         for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) {
           const x1 = (a + rnd()) / m, ph = 2 * Math.PI * ((b + rnd()) / m + rot), rr = Math.sqrt(x1), cu = rr * Math.cos(ph), cv = rr * Math.sin(ph), cn = Math.sqrt(1 - x1), dx = u[0] * cu + v[0] * cv + f.n[0] * cn || 1e-9, dy = u[1] * cu + v[1] * cv + f.n[1] * cn || 1e-9, dz = u[2] * cu + v[2] * cv + f.n[2] * cn || 1e-9, T = cast(p[0], p[1], p[2], dx, dy, dz, 200);
-          if (hb < 0) { const c = SKY([dx, dy, dz]); R += c[0]; G += c[1]; B += c[2]; continue; } if (T === 0) continue; const g = FI.get(hb * 6 + hn), al = rho[hb]; if (g === undefined) { if (BOXES[hb].m === 'varil' || BOXES[hb].m === 'lastik') { R += al[0] * .5; G += al[1] * .5; B += al[2] * .5; } continue; }
+          if (hb < 0) { const c = SKY([dx, dy, dz]); R += c[0]; G += c[1]; B += c[2]; continue; } if (T === 0) continue; const g = FI.get(hb * 6 + hn), al = rho[hb]; if (g === undefined) { if (BOXES[hb].m === 'varil' || BOXES[hb].kanat || BOXES[hb].m === 'lastik') { R += al[0] * .5; G += al[1] * .5; B += al[2] * .5; } continue; }
           const F = FACES[g], h = [p[0] + dx * T - F.o[0], p[1] + dy * T - F.o[1], p[2] + dz * T - F.o[2]], hs = (h[0] * F.u[0] + h[1] * F.u[1] + h[2] * F.u[2]) / (F.w * F.w), ht = (h[0] * F.v[0] + h[1] * F.v[1] + h[2] * F.v[2]) / (F.h * F.h), hi = Math.min(F.pw - 1, Math.max(0, Math.floor(hs * F.pw))), hj = Math.min(F.ph - 1, Math.max(0, Math.floor(ht * F.ph))), o = F.at + hj * F.pw + hi, sc = Math.max(0, F.n[0] * SUN[0] + F.n[1] * SUN[1] + F.n[2] * SUN[2]) * S[o]; if (hs < -.01 || hs > 1.01 || ht < -.01 || ht > 1.01) continue;
           R += al[0] * (I[o * 3] + SUNC[0] * sc); G += al[1] * (I[o * 3 + 1] + SUNC[1] * sc); B += al[2] * (I[o * 3 + 2] + SUNC[2] * sc);
         }

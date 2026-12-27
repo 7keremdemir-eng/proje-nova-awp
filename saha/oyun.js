@@ -142,8 +142,8 @@ const kervan = () => {
   dolgu(OYUK, 32, 36).forEach(([a, b, c, d], i) => kut(a, b, c, d, [5.4, 6.2, 5, 5.8][i % 4], 0, 'bina', i % 3 ? TAS : KIREC, i % 3 ? 'tas' : 'siva'));
   // kemerler: dar geçitlerin üstü kapalıdır
   for (const [a, b, c, d] of [[21, 23, 25, 24], [-5, 22, 0, 23], [-1.9, -21, 1.9, -20], [-9, -10.6, -8, -7.6], [11, -28, 15.5, -27], [-15.5, -28, -11, -27]]) kut(a, b, c, d, 2.4, 2.8, 'kemer');
-  // Han kapısı: ortayı ikiye bölen duvar, iki yanında birer kapı
-  kut(-2.8, 1.4, 2.8, 2.6, 4.6, 0, 'han'); kut(-5, 1.4, -2.8, 2.6, 2.1, 2.5, 'kemer'); kut(2.8, 1.4, 5, 2.6, 2.1, 2.5, 'kemer'); kut(-2.6, -10, 2.6, -9.2, 3, 0, 'perde'); kut(-5, 16.4, -.4, 17.2, 3, 0, 'perde');
+  // Han kapısı: ortayı kesen duvar, ortasında iki kanadı yarı açık tahta kapı. Yan boşluk yoktur; kanat 7 cm tahtadır, mermi geçer
+  kut(-5, 1.4, -1.9, 2.6, 4.6, 0, 'han'); kut(1.9, 1.4, 5, 2.6, 4.6, 0, 'han'); kut(-1.9, 1.4, 1.9, 2.6, 1.6, 3, 'kemer'); l.push(...kanatAc(-1.86, 1.46, cos(-.66), sin(-.66), 1.82, 2.96, .07), ...kanatAc(1.86, 1.46, -cos(1.26), -sin(1.26), 1.82, 2.96, .07)); kut(-2.6, -10, 2.6, -9.2, 3, 0, 'perde'); kut(-5, 16.4, -.4, 17.2, 3, 0, 'perde');
   // Kestirme: 90 cm yüksek, iki ucu basamaklı
   kut(6.2, -4, 13, 1, .9, 0, 'set', KOYU); kut(10, -6, 13, -4, .9, 0, 'set', KOYU); for (let i = 0; i < 2; i++) { kut(5.4 + .4 * i, -4, 5.8 + .4 * i, 1, .3 + .3 * i, 0, '', KOYU); kut(10, -6.8 + .4 * i, 13, -6.4 + .4 * i, .3 + .3 * i, 0, '', KOYU); }
   // Mahzen: ortasında ışık bacası olan çatılar [x1, z1, x2, z2, baca x1, z1, x2, z2], direkler. Bacalar rakibi karanlıkta bırakmaz
@@ -177,35 +177,41 @@ export const MAPS = [
     // her alanın girişleri: botlar hücumdan önce burada toplanır, savunan buraya bakar
     yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -17, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-24.8, 3, 9.4], [-24.8, 3, 17], [-17.4, 3, 9.6], [-17.2, 3, 17], [-24.5, 3, -4], [-24.5, 3, 4], [-13.4, 3, 11], [-6.6, 3, 11], [-17, 3, 21], [-17, 3, 25.8]] }
 ];
-export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, grid = null; const hazir = [];
+export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, ISIN = [], KANAT = [], grid = null; const hazir = [];
 /** Haritayı değiştirir: bütün hesaplar bundan sonra yeni kutularla yürür */
 // Oda adları: [ad, x1, z1, x2, z2]
 export const ROOMS = [[['Ambar', 13.8, -6, 18, 6], ['Ambar', -18, -6, -13.8, 6], ['Doğu koridoru', 6, -24, 18, 24], ['Batı koridoru', -18, -24, -6, 24], ['Orta avlu', -6, -24, 6, 24]], [['Yemekhane', 4, 6.45, 18, 24], ['Üretim', 4, -24, 18, -6.45], ['Lobi', 4, -6.45, 18, 6.45], ['Cephe yolu', -9.6, -24, 4, 24], ['Bahçe', -18, -24, -9.6, 24]], [['Doğu evi', 7, 5, 14, 12], ['Batı evi', -14, -12, -7, -5], ['Çeşme meydanı', -6.4, -13, 6.4, 13], ['Doğu seti', 12.8, -4.2, 18, 4.2], ['Batı seti', -18, -4.2, -12.8, 4.2], ['Güney sokağı', -18, 13, 18, 24], ['Kuzey sokağı', -18, -24, 18, -13], ['Doğu sokağı', 6.4, -24, 18, 24], ['Batı sokağı', -18, -24, -6.4, 24]], [['Bekleme salonu', -5, -5.5, 5, 5.5], ['Yeşil vagon', -11.5, -1.7, -8.5, 10.3], ['Vişne vagon', 8.5, -10.3, 11.5, 1.7], ['Güney ambarları', -18, 14.5, 18, 24], ['Kuzey ambarları', -18, -24, 18, -14.5], ['Batı peronu', -8.6, -14.5, -5, 14.5], ['Doğu peronu', 5, -14.5, 8.6, 14.5], ['Batı yükleme yolu', -18, -24, -8.5, 24], ['Doğu yükleme yolu', 8.5, -24, 18, 24], ['Güney meydanı', -18, 5, 18, 24], ['Kuzey meydanı', -18, -24, 18, -5]]];
 ROOMS[4] = [['Kestirme', 5, -7, 13, 1], ['Han geçidi', -12, -10.6, -5, -7.6], ['A geçidi', 1.9, -24, 10, -20.5], ['B geçidi', -12, -19, -1.9, -15.5], ['Arka geçit', -1.9, -27, 1.9, -12], ['Han kapısı', -5, 0, 5, 4], ['Orta yol', -5, -12, 5, 26], ['Mahzen', -27, -6, -5, 27], ['Uzun yol', 20, -7, 28, 27], ['A alanı', 10, -29, 28, -7], ['B alanı', -28, -29, -10, -6], ['Kuzey avlusu', -20, -35, 20, -27], ['Güney avlusu', -26, 26, 28, 35]];
 export const place = p => (ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d) || [''])[0];
-export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= incelt(i, m.kutu()); SPAWNS = m.dog; ZONES = m.alan; grid = null; HALF[0] = m.yari ? m.yari[0] : 18; HALF[1] = m.yari ? m.yari[1] : 24; NX = 2 * HALF[0]; NZ = 2 * HALF[1]; }
+export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= incelt(i, m.kutu()); KANAT = [...new Set(BOXES.map(q => q.kanat).filter(Boolean))]; ISIN = [...BOXES.filter(q => !q.kanat), ...KANAT]; SPAWNS = m.dog; ZONES = m.alan; grid = null; HALF[0] = m.yari ? m.yari[0] : 18; HALF[1] = m.yari ? m.yari[1] : 24; NX = 2 * HALF[0]; NZ = 2 * HALF[1]; }
 let NX = 36, NZ = 48;   // yol ızgarası: bir metrelik kareler
 pickMap(0);
 
 // Delikli eşyanın (masa, raf, araç) yürüyüşte büyük kutusu, mermide ve görüşte ekrandaki biçimine uyan ince parçaları kullanılır
 function incelt(i, l) { for (const q of l) { const s = INCE[i] && INCE[i][q.a.map(v => +v.toFixed(2)).join()]; if (s) q.ince = s.split(',').map(k => { const [a, b, c, d, e, f] = k.split(' ').map(v => v / 100); return { a: [q.a[0] + a, q.a[1] + b, q.a[2] + c], b: [q.a[0] + d, q.a[1] + e, q.a[2] + f], m: q.m, g: q.g, ana: q }; }); } return l; }
+// Yarı açık kapı kanadı: yürüyüşte basamak basamak kutular, mermide ve görüşte gerçek eğik tahta (hx, hz: menteşe; c, s: kanadın yönü)
+const kanatAc = (hx, hz, c, s, L, H, t) => { const K = { x: hx, z: hz, c, s, a: [0, 0, -t / 2], b: [L, H, t / 2], m: 'tahta', g: 'kanat', kal: t }, n = Math.ceil(L / .13), l = []; K.kanat = K; for (let i = 0; i < n; i++) { const u = (i + .5) * L / n, w = (abs(c) * L / n + abs(s) * t) / 2, d = (abs(s) * L / n + abs(c) * t) / 2; l.push({ a: [hx + c * u - w, 0, hz + s * u - d], b: [hx + c * u + w, H, hz + s * u + d], m: 'tahta', g: 'kanat', kanat: K }); } return l; };
+const kYer = (K, p) => { const x = p[0] - K.x, z = p[2] - K.z; return [x * K.c + z * K.s, p[1], z * K.c - x * K.s]; }, kYon = (K, d) => [d[0] * K.c + d[2] * K.s, d[1], d[2] * K.c - d[0] * K.s], geri = (K, n) => [n[0] * K.c - n[2] * K.s, n[1], n[0] * K.s + n[2] * K.c];
+/** Yüzey yönünü tek sayıya çevirir ve geri açar: 0–5 eksenler, 6 ve üstü kapı kanatlarının iki yüzü */
+export const yonKod = n => { const i = n.findIndex(x => abs(x) > .999); if (i >= 0) return i * 2 + (n[i] > 0 ? 1 : 0); let en = -1, b = .99; KANAT.forEach((K, k) => { const v = dot(n, geri(K, [0, 0, 1])); if (abs(v) > b) { b = abs(v); en = 6 + k * 2 + (v > 0 ? 1 : 0); } }); return en; };
+export const yonAc = k => { if (k < 0) return null; if (k < 6) { const v = [0, 0, 0]; v[k >> 1] = k & 1 ? 1 : -1; return v; } const K = KANAT[(k - 6) >> 1]; return K ? geri(K, [0, 0, k & 1 ? 1 : -1]) : null; };
 let EKS = 0; function giris(q, o, d, t) { let lo = 0, hi = t; EKS = -1; for (let i = 0; i < 3; i++) { if (abs(d[i]) < 1e-9) { if (o[i] < q.a[i] || o[i] > q.b[i]) return -1; continue; } let x = (q.a[i] - o[i]) / d[i], y = (q.b[i] - o[i]) / d[i]; if (x > y) { const z = x; x = y; y = z; } if (x > lo) { lo = x; EKS = i; } if (y < hi) hi = y; if (lo > hi) return -1; } return lo; }
 /** Işının kutulara ilk çarptığı yer: { t, n, box } ya da null */
 export function ray(o, d, far = 200, skip = null) {
   let box = null, t = far, ax = 0;
-  for (const q of SOLID) {
-    if (q === skip) continue; const lo = giris(q, o, d, t); if (lo < 0) continue;
+  for (const q of ISIN) {
+    if (q === skip) continue; const lo = q.kanat ? giris(q, kYer(q, o), kYon(q, d), t) : giris(q, o, d, t); if (lo < 0) continue;
     if (!q.ince) { if (EKS >= 0 && lo < t) { t = lo; ax = EKS; box = q; } continue; }
     for (const k of q.ince) { if (k === skip) continue; const l = giris(k, o, d, t); if (l >= 0 && EKS >= 0 && l < t) { t = l; ax = EKS; box = k; } }
   }
-  if (!box) return null; const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? -1 : 1; return { t, n, box };
+  if (!box) return null; const n = [0, 0, 0], e = box.kanat ? kYon(box, d) : d; n[ax] = e[ax] > 0 ? -1 : 1; return { t, n: box.kanat ? geri(box, n) : n, box };
 }
 export const sees = (a, b) => { const d = sub(b, a), l = len(d); return !ray(a, unit(d), l - .01); };
 
 // Işının bir kutudan çıktığı yer
 /** Merminin girdiği eşyadan çıktığı yer; bitişik parçalar tek kalınlıktır */
 function cikis(o, d, q) { let c = leave(o, d, q); for (let k = 0; k < 60; k++) { const p = add(o, d, c.t + .004), y = q.ana && q.ana.ince.find(w => p[0] > w.a[0] - .003 && p[0] < w.b[0] + .003 && p[1] > w.a[1] - .003 && p[1] < w.b[1] + .003 && p[2] > w.a[2] - .003 && p[2] < w.b[2] + .003); if (!y) break; const n = leave(o, d, y); if (n.t <= c.t + 1e-4) break; c = n; } return c; }
-function leave(o, d, q) { let hi = 1e9, ax = 0; for (let i = 0; i < 3; i++) { if (abs(d[i]) < 1e-9) continue; const y = max((q.a[i] - o[i]) / d[i], (q.b[i] - o[i]) / d[i]); if (y < hi) { hi = y; ax = i; } } const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? 1 : -1; return { t: hi, n }; }
+function leave(o, d, q) { if (q.kanat) { const r = leave(kYer(q, o), kYon(q, d), { a: q.a, b: q.b }); r.n = geri(q, r.n); return r; } let hi = 1e9, ax = 0; for (let i = 0; i < 3; i++) { if (abs(d[i]) < 1e-9) continue; const y = max((q.a[i] - o[i]) / d[i], (q.b[i] - o[i]) / d[i]); if (y < hi) { hi = y; ax = i; } } const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? 1 : -1; return { t: hi, n }; }
 /** Bir noktadaki yüzeyin malzemesi: ayak sesi ve mermi izi buna göre seçilir */
 export function stuff(p, n = [0, 1, 0]) { const x = p[0] - n[0] * .03, y = p[1] - n[1] * .03, z = p[2] - n[2] * .03; for (let i = SOLID.length - 1; i >= 0; i--) { const q = SOLID[i]; if (x > q.a[0] && x < q.b[0] && y > q.a[1] && y < q.b[1] && z > q.a[2] && z < q.b[2]) return q.m; } return 'zemin'; }
 
@@ -302,18 +308,19 @@ export function strike(o, d, s, far) { const c = [s.p[0], s.p[1] + .9, s.p[2]], 
 // Değerler Counter-Strike 2'nin oyun dosyasından, yelek payı düşülmüş hâliyle; tabancanınki Valorant'ın Ghost'undan.
 // dmg yelekli gövdeye verilen hasar, head kafa çarpanı, mod her 12,7 metrede kalan pay (Counter-Strike 2'nin 500 birimi), run yürürken açılan saçılma,
 // hiz taşıyanın yürüyüşü, pen tahta ya da ince sacın arkasında kalan pay, raise koşudan sonra silahı doğrultma süresi
+// pen: [namlu çıkış enerjisi (J), çam tahtada santimetre başına kayıp (J), sac çelikte milimetre başına kayıp (J)]; dayanağı KARARLAR.md 21. tur
 export const GUNS = [
-  { ad: 'Tüfek', dmg: 28, head: 4, mod: .86, near: 18, rate: 600, mag: 30, reload: 2.4, auto: true, aim: .19, hip: .95, ads: .08, bloom: .16, cool: 3.2, max: 1.8, run: 2.3, kick: [.58, .3], zoom: 1.35, hiz: 1, pen: .5, raise: .15, n: 1, draw: .5 },
-  { ad: 'Pompalı', dmg: 15, head: 1.8, mod: .7, near: 7.5, rate: 76, mag: 6, reload: 0, shell: .5, auto: false, aim: .17, hip: 2.3, ads: 1.9, bloom: 0, cool: 3, max: 0, run: .8, kick: [2.8, .35], zoom: 1.15, hiz: 1.05, pen: 0, raise: .17, n: 9, draw: .6 },
-  { ad: 'Keskin', dmg: 112, head: 4, mod: .99, near: 0, rate: 41, mag: 5, reload: 3.6, auto: false, aim: .28, hip: 4.6, ads: .02, bloom: 0, cool: 3, max: 0, run: 6, kick: [3.2, .35], zoom: 4, hiz: .92, pen: .75, raise: .2, n: 1, draw: .75 },
-  { ad: 'Makineli', dmg: 25, head: 2.6, mod: .76, near: 8, rate: 850, mag: 32, reload: 1.9, auto: true, aim: .15, hip: .8, ads: .25, bloom: .1, cool: 3.4, max: 1.5, run: 1.1, kick: [.4, .32], zoom: 1.2, hiz: 1.05, pen: .3, raise: .1, n: 1, draw: .38 },
-  { ad: 'Tabanca', dmg: 30, head: 3.5, mod: .85, near: 25, rate: 380, mag: 13, reload: 1.45, auto: false, aim: .13, hip: .7, ads: .12, bloom: .55, cool: 4.5, max: 2, run: 1, kick: [1.05, .3], zoom: 1.2, hiz: 1.08, pen: .35, raise: .07, n: 1, draw: .25 },
-  { ad: 'Bıçak', dmg: 34, back: 76, stab: 55, stabBack: 153, stabRate: 60, head: 1, mod: 1, near: 9, rate: 120, mag: 1, reload: 0, auto: true, aim: .15, hip: 0, ads: 0, bloom: 0, cool: 3, max: 0, run: 0, kick: [0, 0], zoom: 1, hiz: 1.14, pen: 0, raise: 0, n: 1, draw: .3, reach: 2 }
+  { ad: 'Tüfek', dmg: 28, head: 4, mod: .86, near: 18, rate: 600, mag: 30, reload: 2.4, auto: true, aim: .19, hip: .95, ads: .08, bloom: .16, cool: 3.2, max: 1.8, run: 2.3, kick: [.58, .3], zoom: 1.35, hiz: 1, pen: [2010, 33, 315], raise: .15, n: 1, draw: .5 },
+  { ad: 'Pompalı', dmg: 15, head: 1.8, mod: .7, near: 7.5, rate: 76, mag: 6, reload: 0, shell: .5, auto: false, aim: .17, hip: 2.3, ads: 1.9, bloom: 0, cool: 3, max: 0, run: .8, kick: [2.8, .35], zoom: 1.15, hiz: 1.05, pen: [270, 20, 380], raise: .17, n: 9, draw: .6 },
+  { ad: 'Keskin', dmg: 112, head: 4, mod: .99, near: 0, rate: 41, mag: 5, reload: 3.6, auto: false, aim: .28, hip: 4.6, ads: .02, bloom: 0, cool: 3, max: 0, run: 6, kick: [3.2, .35], zoom: 4, hiz: .92, pen: [4700, 42, 330], raise: .2, n: 1, draw: .75 },
+  { ad: 'Makineli', dmg: 25, head: 2.6, mod: .76, near: 8, rate: 850, mag: 32, reload: 1.9, auto: true, aim: .15, hip: .8, ads: .25, bloom: .1, cool: 3.4, max: 1.5, run: 1.1, kick: [.4, .32], zoom: 1.2, hiz: 1.05, pen: [550, 21, 405], raise: .1, n: 1, draw: .38 },
+  { ad: 'Tabanca', dmg: 30, head: 3.5, mod: .85, near: 25, rate: 380, mag: 13, reload: 1.45, auto: false, aim: .13, hip: .7, ads: .12, bloom: .55, cool: 4.5, max: 2, run: 1, kick: [1.05, .3], zoom: 1.2, hiz: 1.08, pen: [480, 21, 405], raise: .07, n: 1, draw: .25 },
+  { ad: 'Bıçak', dmg: 34, back: 76, stab: 55, stabBack: 153, stabRate: 60, head: 1, mod: 1, near: 9, rate: 120, mag: 1, reload: 0, auto: true, aim: .15, hip: 0, ads: 0, bloom: 0, cool: 3, max: 0, run: 0, kick: [0, 0], zoom: 1, hiz: 1.14, pen: null, raise: 0, n: 1, draw: .3, reach: 2 }
   // 6 numara bombanındır (PATLAMA), burada boş kalır
 ];
-GUNS[7] = { ad: 'Menzilli', dmg: 51, head: 2.2, mod: .96, near: 32, rate: 205, mag: 12, reload: 2.6, auto: false, aim: .24, hip: 2.6, ads: .04, bloom: .5, cool: 2.4, max: 1.6, run: 3.4, kick: [1.5, .4], zoom: 2.4, hiz: .96, pen: .6, raise: .18, n: 1, draw: .6 };
-GUNS[8] = { ad: 'Ağır', dmg: 29, head: 3, mod: .88, near: 20, rate: 680, mag: 75, reload: 4.6, auto: true, aim: .33, hip: 2.1, ads: .16, bloom: .07, cool: 2.2, max: 1.2, run: 3.2, kick: [.5, .38], zoom: 1.3, hiz: .86, pen: .65, raise: .24, n: 1, draw: .85 };
-GUNS[9] = { ad: 'Magnum', dmg: 54, head: 2.4, mod: .8, near: 14, rate: 165, mag: 7, reload: 2.1, auto: false, aim: .17, hip: 1.2, ads: .1, bloom: .9, cool: 3.4, max: 2, run: 1.2, kick: [2.9, .5], zoom: 1.25, hiz: 1.03, pen: .5, raise: .1, n: 1, draw: .4 };
+GUNS[7] = { ad: 'Menzilli', dmg: 51, head: 2.2, mod: .96, near: 32, rate: 205, mag: 12, reload: 2.6, auto: false, aim: .24, hip: 2.6, ads: .04, bloom: .5, cool: 2.4, max: 1.6, run: 3.4, kick: [1.5, .4], zoom: 2.4, hiz: .96, pen: [3400, 33, 315], raise: .18, n: 1, draw: .6 };
+GUNS[8] = { ad: 'Ağır', dmg: 29, head: 3, mod: .88, near: 20, rate: 680, mag: 75, reload: 4.6, auto: true, aim: .33, hip: 2.1, ads: .16, bloom: .07, cool: 2.2, max: 1.2, run: 3.2, kick: [.5, .38], zoom: 1.3, hiz: .86, pen: [2100, 33, 315], raise: .24, n: 1, draw: .85 };
+GUNS[9] = { ad: 'Magnum', dmg: 54, head: 2.4, mod: .8, near: 14, rate: 165, mag: 7, reload: 2.1, auto: false, aim: .17, hip: 1.2, ads: .1, bloom: .9, cool: 3.4, max: 2, run: 1.2, kick: [2.9, .5], zoom: 1.25, hiz: 1.03, pen: [1450, 30, 420], raise: .1, n: 1, draw: .4 };
 /** Seçilebilen ateşli silahlar, sayfadaki sırayla. durbun: nişanda dürbün açılır, kurma: her atışta mekanizma çekilir, kisa: tek elle tutulan boy */
 export const SILAH = [0, 3, 8, 7, 2, 1, 9, 4], durbunlu = w => w === 2 || w === 7, kisaMi = w => w === 4 || w === 9;
 /** 0-1: hasarın yüzde yetmişe indiği uzaklık, 60 m ve üstü tam */
@@ -356,22 +363,45 @@ function stab(shot, foes, g) {
   const d = shot.dirs[0], r = unit(cross(d, [0, 1, 0])), wall = ray(shot.o, d, g.reach); let best = null, who = null; for (const k of [0, -.18, .18, -.36, .36]) for (const y of [0, -.3]) { const u = unit(add(add(d, r, k), [0, 1, 0], y)); for (const e of foes) { const h = strike(shot.o, u, e.s, g.reach + (k ? -.2 : 0)); if (h && (!best || h.t < best.t - .1) && sees(shot.o, add(shot.o, u, h.t - .05))) { best = { t: h.t, u }; who = e; } } }
   if (!who) return { ends: wall ? [{ p: add(shot.o, d, wall.t), n: wall.n, m: wall.box.m }] : [], hits: [] }; const f = look(who.s.yaw, 0), part = f[0] * d[0] + f[2] * d[2] > .4 ? 'sirt' : 'govde'; return { ends: [{ p: add(shot.o, best.u, best.t), n: null, m: 'et' }], hits: [{ id: who.id, dmg: part === 'sirt' ? shot.agir ? g.stabBack : g.back : shot.agir ? g.stab : g.dmg, part, dist: best.t, wall: 0 }] };
 }
-const SOFT = { sandik: 1, palet: 1, tahta: 1, metal: .8, sac: .8, varil: .7, lastik: .7 };
+// ---- Mermi delme ---- Mermi enerji taşır, engel onu yer: tahtada yol uzunluğuyla, sacda kalınlıkla orantılı. Hasar kalan enerji payıyla çarpılır.
+/** Bir engelin mermiye karşılığı: { od: giriş ve çıkıştaki tahta (cm), ce: toplam sac (mm), ic: içindeki dolgunun tahtaya oranı } ya da null (delinmez) */
+export function karsilik(q) {
+  if (q.eng !== undefined) return q.eng; const T = min(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]), ince = T <= .25; let r = null;
+  if (q.kal) r = { od: 0, ce: 0, ic: 1 };
+  else if (q.m === 'sandik' || q.m === 'palet') r = { od: 4.8, ce: 0, ic: .1 };                              // iki yanı 24 mm tahta, içi paketli mal
+  else if (q.m === 'tahta') r = q.g === 'saksi' ? null : ince ? { od: 0, ce: 0, ic: min(1, .05 / T) } : { od: 4, ce: 0, ic: .06 };   // toprak dolu saksı durdurur
+  else if (q.m === 'sac') r = q.g === 'dolu' || q.g === 'yuk' ? null : ince ? { od: 0, ce: 1.6, ic: 0 } : { od: 0, ce: 2, ic: .05 };      // konteyner sacı 1,6 mm; yüklü konteyner durdurur
+  else if (q.m === 'metal') r = ince ? { od: 0, ce: 2, ic: 0 } : { od: 0, ce: 8, ic: .05 };                       // korkuluk; makine gövdesi
+  else if (q.m === 'varil') r = { od: 0, ce: 2.4, ic: .02 }; else if (q.m === 'lastik') r = { od: 0, ce: 0, ic: .3 };
+  return q.eng = r;
+}
+const SOLUK = 270, KATMAN = 4;   // havada enerjinin 1/e'ye indiği yol (m); bir merminin geçebildiği en çok engel
+/** Engeli geçerken harcanan enerji (J); eğik girişte sac kalınlaşır. L: engelin içindeki yol (m), c: giriş açısının kosinüsü */
+const kayip = (g, e, L, c) => { const k = min(4, 1 / max(.05, c)); return g.pen[1] * (e.od * k + e.ic * L * 100) + g.pen[2] * e.ce * k; };
+/** Havadaki hız kaybından sonra elde kalan enerji (J) */
+export const enerji = (g, m) => g.pen[0] * Math.exp(-m / SOLUK);
+/** Delinen engelden çıkan mermi yolundan sapar: en çok 1,5 derece, kayıpla orantılı; yön çıkış yerinden hesaplanır, her cihazda aynıdır */
+const sap = (d, p, k) => { const h = i => { const v = sin(p[0] * 91.7 + p[1] * 37.3 + p[2] * 57.1 + i * 19.9) * 43758.5; return (v - floor(v)) * 2 - 1; }, a = .026 * (1 - k); return unit([d[0] + h(1) * a, d[1] + h(2) * a, d[2] + h(3) * a]); };
+/** a'dan b'ye atılan merminin b'ye varan enerji payı: 1 açık çizgi, 0 ulaşmaz */
+export function gecis(g, a, b) {
+  const v = sub(b, a), l = len(v), d = unit(v); let o = a, git = 0, k = 1, skip = null; for (let j = 0; j <= KATMAN; j++) { const h = ray(o, d, l - git - .01, skip); if (!h) return k; const e = g.pen && j < KATMAN && karsilik(h.box); if (!e) return 0; const c = cikis(o, d, h.box), E = enerji(g, git + h.t) * k, r = E - kayip(g, e, c.t - h.t, abs(dot(h.n, d))); if (r < E * .06 || r < 25) return 0; k *= r / E; if (git + c.t >= l) return k; git += c.t - .001; o = add(o, d, c.t - .001); skip = h.box; } return 0;
+}
 /** İsabet iddiası olabilir mi: atan ile hedefin son yerleri [x, y, z, çömelme] arasında açık bir çizgi varsa 1, yalnız delinebilir engelden geçiliyorsa kalan hasar payı, yoksa 0. Gecikme için hedefin son 0,7 saniyesindeki, atanın son dört yerine bakılır */
 export function fair(from, to, w) {
   const g = GUNS[w]; if (!g || !from.length || !to.length) return 0; let best = 0; const pick = l => l.filter((_, i) => i % 2 === (l.length - 1) % 2), A = from.slice(-4), B = pick(to.slice(-14));
   for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) { const a = A[i], b = B[j], d = hypot(a[0] - b[0], a[2] - b[2]); if (g.reach) { if (d < g.reach + 1.2 && Math.abs(a[1] - b[1]) < 2) return 1; continue; }
-    const k = d ? .26 / d : 0, sx = (b[2] - a[2]) * k, sz = (a[0] - b[0]) * k; for (const y of [lerp(1.6, 1.08, b[3]), .9, .25]) for (const q of [0, 1, -1]) { const o = [a[0], a[1] + lerp(1.63, 1.1, a[3]), a[2]], t = [b[0] + sx * q, b[1] + y, b[2] + sz * q], v = sub(t, o), l = len(v), n = unit(v), h = ray(o, n, l - .01); if (!h) return 1; if (g.pen && SOFT[h.box.m] && best < g.pen * SOFT[h.box.m]) { const x = leave(o, n, h.box); if (x.t - h.t <= 2 && (x.t >= l || !ray(add(o, n, x.t), n, l - x.t - .01, h.box))) best = g.pen * SOFT[h.box.m]; } } }
+    const k = d ? .26 / d : 0, sx = (b[2] - a[2]) * k, sz = (a[0] - b[0]) * k; for (const y of [lerp(1.6, 1.08, b[3]), .9, .25]) for (const q of [0, 1, -1]) { const o = [a[0], a[1] + lerp(1.63, 1.1, a[3]), a[2]], t = [b[0] + sx * q, b[1] + y, b[2] + sz * q], v = sub(t, o), l = len(v), n = unit(v), k2 = gecis(g, o, t); if (k2 >= 1) return 1; best = max(best, min(1, k2 * 1.2)); } }
   return best;
 }
-/** Mermileri dünyada izler; tahta, ince sac ve varil delinir, konteyner gibi kalın engel delinmez. foes: [{ id, s }]. Sonuç: uçlar ve hedef başına toplanmış isabetler */
+/** Mermileri dünyada izler. Tahta, sac ve varil enerjisi yettikçe delinir (en çok dört engel); beton, taş, toprak ve dolu konteyner durdurur. foes: [{ id, s }]. Sonuç: uçlar ve hedef başına toplanmış isabetler */
 export function shoot(shot, foes) {
-  const ends = [], sum = new Map(), g = GUNS[shot.w]; if (g.reach) return stab(shot, foes, g); for (const d of shot.dirs) {
-    let o = shot.o, gone = 0, k = 1, skip = null; for (let j = 0; j < 2; j++) {
+  const ends = [], sum = new Map(), g = GUNS[shot.w]; if (g.reach) return stab(shot, foes, g); for (const d0 of shot.dirs) {
+    let o = shot.o, d = d0, gone = 0, k = 1, skip = null; for (let j = 0; j <= KATMAN; j++) {
       const wall = ray(o, d, 120 - gone, skip); let t = wall ? wall.t : 120 - gone, who = null, part = ''; for (const e of foes) { const h = strike(o, d, e.s, t); if (h) { t = h.t; who = e; part = h.part; } }
       const end = { p: add(o, d, t), n: who ? null : wall && wall.n, m: who ? 'et' : wall ? wall.box.m : '' }; ends.push(end);
       if (who) { end.kafa = part === 'kafa'; const x = sum.get(who.id) || { id: who.id, dmg: 0, part: 'bacak', dist: gone + t, wall: j }; x.dmg += damage(shot.w, part, gone + t) * k; if (PART[part] > PART[x.part]) x.part = part; sum.set(who.id, x); break; }
-      if (j || !wall || !g.pen || !SOFT[wall.box.m]) break; const out = cikis(o, d, wall.box); if (out.t - t > 2) break; end.x = 1; ends.push({ p: add(o, d, out.t), n: out.n, m: wall.box.m, x: 1 }); o = add(o, d, out.t); gone += out.t; k = g.pen * SOFT[wall.box.m]; skip = wall.box;
+      const e = wall && j < (g.n > 1 ? 1 : KATMAN) && karsilik(wall.box); if (!e) break; const out = cikis(o, d, wall.box), E = enerji(g, gone + t) * k, r = E - kayip(g, e, out.t - t, abs(dot(wall.n, d))); if (r < E * .06 || r < 25) break;
+      end.x = 1; const p = add(o, d, out.t); ends.push({ p, n: out.n, m: wall.box.m, x: 1 }); k *= r / E; gone += out.t; o = add(o, d, out.t - .001); d = sap(d, p, r / E); skip = wall.box;
     }
   }
   return { ends, hits: [...sum.values()] };

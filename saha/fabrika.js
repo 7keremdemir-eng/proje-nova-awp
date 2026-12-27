@@ -1,10 +1,10 @@
 // Saha: Fabrika haritasının görüntüsü. Modeller ve ışık yapim/fabrika.py ile (Blender, Cycles) hazırlanır, fabrika.bin'den okunur.
 // Eşyaların ışığı köşelerde, zemin ve duvarlarınki isik3/gunes3 dokusunda durur. Marka, kişi ve gerçek üretim yerleşimi yoktur.
-const DOKU = ['yol', 'salon', 'cim', 'siva', 'sac', 'panel', 'cakil', 'cam', 'tel', 'cit', 'yaprak', 'etiket'], V = '?v=4', X = {}; let bekle = null;
+const DOKU = ['yol', 'salon', 'cim', 'siva', 'sac', 'panel', 'cakil', 'cam', 'tel', 'cit', 'yaprak', 'etiket'], V = '?v=5', NR = ['yol', 'salon', 'cim', 'siva', 'cakil'], X = {}; let bekle = null;
 /** Modeli ve dokuları indirir (bir kez) */
 export const indir = T => bekle ||= (async () => {
   const L = new T.TextureLoader(), z = typeof DecompressionStream === 'function', al = async () => { const r = await fetch(`saha/doku/fabrika.bin${z ? '.gz' : ''}${V}`); if (!r.ok) throw new Error('fabrika.bin inmedi'); return z ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer(); };
-  const [bin] = await Promise.all([al(), ...DOKU.map(k => L.loadAsync(`saha/doku/f_${k}.webp${V}`).then(t => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = k === 'yaprak' ? 2 : 8; X[k] = t; }))]); X.bin = bin;
+  const [bin] = await Promise.all([al(), ...DOKU.map(k => L.loadAsync(`saha/doku/f_${k}.webp${V}`).then(t => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = k === 'yaprak' ? 2 : 8; X[k] = t; })), ...NR.map(k => L.loadAsync(`saha/doku/f_${k}-nr.webp${V}`).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; X[k + '-nr'] = t; }))]); X.bin = bin;
 })().catch(e => { bekle = null; throw e; });
 /** Sahneyi kurar. lit: ışık dokulu malzeme, isi: seken ışığın çarpanı, gun: güneşin rengi, yon: güneşin yönü */
 export function kur({ T, scene, lit, isi, gun, yon }) {
@@ -39,7 +39,7 @@ export function kur({ T, scene, lit, isi, gun, yon }) {
     const a = al(Float32Array, k * 4 * 13), g = new T.BufferGeometry(), w = new T.InterleavedBuffer(a, 13), ix = [], yuz = new Float32Array(k * 4); if (!k) continue; for (const [s, c, o] of [['position', 3, 0], ['normal', 3, 3], ['uv', 2, 6], ['uv1', 2, 8], ['color', 3, 10]]) g.setAttribute(s, new T.InterleavedBufferAttribute(w, c, o));
     for (let i = 0; i < k * 4; i++) yuz[i] = Math.max(0, a[i * 13 + 3] * yon.x + a[i * 13 + 4] * yon.y + a[i * 13 + 5] * yon.z); for (let i = 0; i < k; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); g.setAttribute('yuz', new T.BufferAttribute(yuz, 1)); g.setIndex(ix);
     let m; if (ad === 'isik') m = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.5, 1.5, 1.5) }), m.userData.plain = m;
-    else { m = lit({ map: X[ad] || null, roughness: ad === 'cam' ? .12 : ad === 'salon' ? .42 : .9, envMapIntensity: ad === 'cam' ? 1 : .5 }); const o = ad === 'cizgi' ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : ad === 'tel' ? { transparent: true, depthWrite: false, side: T.DoubleSide } : {}; Object.assign(m, o); Object.assign(m.userData.plain, o); if (ad === 'salon') { parlat(m); parlat(m.userData.plain); } }
+    else { m = lit({ map: X[ad] || null, ...(X[ad + '-nr'] && { normalMap: X[ad + '-nr'], roughnessMap: X[ad + '-nr'] }), roughness: ad === 'cam' ? .12 : ad === 'salon' ? .8 : X[ad + '-nr'] ? 1 : .9, envMapIntensity: ad === 'cam' ? 1 : .5 }); const o = ad === 'cizgi' ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : ad === 'tel' ? { transparent: true, depthWrite: false, side: T.DoubleSide } : {}; Object.assign(m, o); Object.assign(m.userData.plain, o); if (ad === 'salon') { parlat(m); parlat(m.userData.plain); } }
     duzler.push([g, m, ad]);
     const e = new T.Mesh(g, m); e.receiveShadow = ad !== 'isik'; e.castShadow = ad === 'siva' || ad === 'sac' || ad === 'panel' || ad === 'cit'; e.renderOrder = ad === 'cizgi' ? 4 : ad === 'yol' || ad === 'salon' || ad === 'cim' || ad === 'cakil' ? 3 : 1; scene.add(e);
   }
