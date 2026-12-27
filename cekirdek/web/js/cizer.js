@@ -1,4 +1,6 @@
 export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, kumas: 0, olcek: 0.75, dpr: 1.25 }, orta: { ornek: 1, golge: 1536, sac: true, kumas: 2, olcek: 0.85, dpr: 1.75 }, yuksek: { ornek: 4, golge: 2048, sac: true, kumas: 6, olcek: 1, dpr: 2 } };
+/** Ayrıntı eşikleri: bir metre ekranda kaç piksel. SIRA: önce kendi beden, sonra yakından uzağa. */
+const ESIK = [420, 200, 100, 45], SIRA = [5, 0, 1, 2, 3, 4];
 const F = 'rgba16float', DR = 'depth24plus', SY = 'depth32float', YUVA = 6;
 export function carp(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++)
     for (let r = 0; r < 4; r++) {
@@ -14,6 +16,7 @@ export class Cizer {
     m;
     /** Ekran kartı sıfırlanınca sayfanın ne yapacağı (ana.ts bir kez yeniler). */
     koptu = () => undefined;
+    /** Ekran kartının adı (tarayıcı veriyorsa). */ kart = '';
     d;
     bag;
     fmt;
@@ -78,6 +81,7 @@ export class Cizer {
         if (ht.length)
             throw new Error('WGSL: ' + ht.map(x => `${x.lineNum}:${x.linePos} ${x.message}`).join('\n'));
         const c = new Cizer(cv, d, m, modul, v, r, ayar, zaman);
+        c.kart = [a.info?.vendor, a.info?.architecture, a.info?.description].filter(Boolean).join(' ');
         const e = await d.popErrorScope();
         if (e)
             throw new Error('WebGPU: ' + e.message);
@@ -102,8 +106,8 @@ export class Cizer {
         const yap = (n, u) => d.createBuffer({ size: Math.max(16, Math.ceil(n / 4) * 4), usage: u | U.COPY_DST });
         const koy = (n, u) => { const b = yap(n, u); d.queue.writeBuffer(b, 0, v, o, n); o += n; return b; };
         this.vb = koy(H.kose * H.kosebayt, U.VERTEX);
-        const it = H.kademe[0] + H.kademe[1] + H.kademe[2];
-        this.ibas = [0, H.kademe[0], H.kademe[0] + H.kademe[1]];
+        let it = 0;
+        this.ibas = H.kademe.map(x => { const b = it; it += x; return b; });
         this.ib = koy(it * 4, U.INDEX);
         const mor = koy(H.morbayt, U.STORAGE);
         const nok = koy(H.kumbayt, U.STORAGE);
@@ -180,23 +184,37 @@ export class Cizer {
             }
         d.queue.submit([e.finish()]);
     }
-    boruKur() {
-        const d = this.d, M = this.modul, n = this.ayar.ornek;
+    tarif(n) {
+        const d = this.d, M = this.modul;
         const yer = (...l) => d.createPipelineLayout({ bindGroupLayouts: l.map(x => this.L[x]) });
         const vb = { arrayStride: this.bas.kosebayt, attributes: [[0, 0, 'float32x3'], [1, 12, 'snorm8x4'], [2, 16, 'unorm16x2'], [3, 20, 'uint8x4'], [4, 24, 'unorm8x4'], [5, 28, 'uint8x4'], [6, 32, 'uint32'], [7, 36, 'sint32']].map(([l, o, f]) => ({ shaderLocation: l, offset: o, format: f })) };
         const iki = [{ format: F }, { format: F }];
         const ek = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } };
-        const ana = (l, v, f, k, ds, t = iki, cull = 'none', yum = 0) => d.createRenderPipeline({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, fragment: { module: M, entryPoint: f, targets: t, constants: { KENAR: n > 1 ? 0 : 1, YUMUSAK: yum } }, primitive: { cullMode: cull }, depthStencil: { format: DR, depthWriteEnabled: true, depthCompare: 'less', ...ds }, multisample: { count: n } });
-        const golge = (l, v, k) => d.createRenderPipeline({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, primitive: { cullMode: 'none' }, depthStencil: { format: SY, depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2.2 } });
-        const tam = (f, fm, constants) => d.createRenderPipeline({ layout: yer('son'), vertex: { module: M, entryPoint: 'vs_tam' }, fragment: { module: M, entryPoint: f, targets: [{ format: fm }], ...(constants ? { constants } : {}) } });
-        this.p = { kisi: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}), kisiI: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}, iki, 'none', n > 1 ? 1 : 0), kutu: ana(yer('sahne', 'doku'), 'vs_kutu', 'fs_kutu', [], {}), gok: ana(yer('sahne', 'doku'), 'vs_gok', 'fs_gok', [], { depthWriteEnabled: false, depthCompare: 'less-equal' }), alev: ana(yer('sahne', 'doku'), 'vs_alev', 'fs_alev', [], { depthWriteEnabled: false }, [{ format: F, blend: ek }, { format: F, blend: ek }]), kisiG: golge(yer('kisi'), 'vs_golge', [vb]), kutuG: golge(yer('sahne'), 'vs_kutu_golge', []), sx: tam('fs_sacx', F), sy: tam('fs_sacy', F), son: tam('fs_son', 'rgba8unorm'), ekran: tam('fs_ekran', this.fmt, { KENAR: n > 1 ? 0 : 1 }) };
+        const ana = (l, v, f, k, ds, t = iki, cull = 'none', yum = 0) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, fragment: { module: M, entryPoint: f, targets: t, constants: { KENAR: n > 1 ? 0 : 1, YUMUSAK: yum } }, primitive: { cullMode: cull }, depthStencil: { format: DR, depthWriteEnabled: true, depthCompare: 'less', ...ds }, multisample: { count: n } });
+        const golge = (l, v, k) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, primitive: { cullMode: 'none' }, depthStencil: { format: SY, depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2.2 } });
+        const tam = (f, fm, constants) => ({ layout: yer('son'), vertex: { module: M, entryPoint: 'vs_tam' }, fragment: { module: M, entryPoint: f, targets: [{ format: fm }], ...(constants ? { constants } : {}) } });
+        return { kisi: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}), kisiI: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}, iki, 'none', n > 1 ? 1 : 0), kutu: ana(yer('sahne', 'doku'), 'vs_kutu', 'fs_kutu', [], {}), gok: ana(yer('sahne', 'doku'), 'vs_gok', 'fs_gok', [], { depthWriteEnabled: false, depthCompare: 'less-equal' }), alev: ana(yer('sahne', 'doku'), 'vs_alev', 'fs_alev', [], { depthWriteEnabled: false }, [{ format: F, blend: ek }, { format: F, blend: ek }]), kisiG: golge(yer('kisi'), 'vs_golge', [vb]), kutuG: golge(yer('sahne'), 'vs_kutu_golge', []), sx: tam('fs_sacx', F), sy: tam('fs_sacy', F), son: tam('fs_son', 'rgba8unorm'), ekran: tam('fs_ekran', this.fmt, { KENAR: n > 1 ? 0 : 1 }) };
+    }
+    boruKur() { const t = this.tarif(this.ayar.ornek); this.p = {}; for (const k of Object.keys(t))
+        this.p[k] = this.d.createRenderPipeline(t[k]); this.baglar(); }
+    baglar() {
+        const d = this.d;
         this.golgeT?.destroy();
         this.golgeT = d.createTexture({ size: [this.ayar.golge, this.ayar.golge], format: SY, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
         const s = d.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 8 });
         this.g['doku'] = d.createBindGroup({ layout: this.L['doku'], entries: [{ binding: 0, resource: s }, ...this.dokular.map((t, i) => ({ binding: [1, 2, 3, 8, 6, 7][i], resource: t.createView() })), { binding: 4, resource: this.golgeT.createView() }, { binding: 5, resource: d.createSampler({ compare: 'less', minFilter: 'linear', magFilter: 'linear' }) }] });
         this.en = 0;
     }
-    ayarla(a) { this.ayar = a; this.gpuMs.hepsi = 0; this.boruKur(); }
+    /** Kademe değişimi: programlar arka planda derlenir, hazır olunca tek karede geçilir; o ana dek eski kademe çizer. */
+    async ayarla(a) { const no = ++this.gecis; const t = this.tarif(a.ornek), p = {}; try {
+        await Promise.all(Object.keys(t).map(async (k) => { p[k] = await this.d.createRenderPipelineAsync(t[k]); }));
+    }
+    catch {
+        for (const k of Object.keys(t))
+            p[k] = this.d.createRenderPipeline(t[k]); /* arka planda olmadıysa hemen kur */
+    } if (no !== this.gecis)
+        return; this.ayar = a; this.p = p; this.gpuMs.hepsi = 0; this.baglar(); }
+    gecis = 0;
     boyut() {
         const z = Math.min(devicePixelRatio, this.ayar.dpr), k = this.ayar.olcek * this.olcek;
         const ew = Math.max(16, Math.round(this.cv.clientWidth * z)), eh = Math.max(16, Math.round(this.cv.clientHeight * z));
@@ -272,9 +290,7 @@ export class Cizer {
         const tg = 1 / izd;
         q.writeBuffer(this.gokB, 0, new Float32Array([sag[0] * tg * or, sag[1] * tg * or, sag[2] * tg * or, 0, yuk[0] * tg, yuk[1] * tg, yuk[2] * tg, 0, ...ile, 0]));
         // kademeler: görünmeyenler elenir, her kademe tek çizim çağrısı
-        const K = m.kisiler(), sat = m.kisiB / 4, li0 = [[], [], []], hep = [[], [], []];
-        const yari = Math.atan(Math.hypot(tg, tg * or));
-        const yuva = new Int32Array(YUVA).fill(-1);
+        const K = m.kisiler(), sat = m.kisiB / 4, yari = Math.atan(Math.hypot(tg, tg * or)), yuva = new Int32Array(YUVA).fill(-1), gor = [], gol = [], pk = izd * this.boy / 2;
         for (let i = 0; i < n; i++) {
             const o = i * sat, y = [K[o] - b.goz[0], K[o + 1] + 0.95 - b.goz[1], K[o + 2] - b.goz[2]], u = Math.hypot(...y);
             if (!isFinite(u) || K[o + 35] < 0)
@@ -282,11 +298,16 @@ export class Cizer {
             const s = K[o + 3];
             if (s >= 0 && s < this.ayar.kumas)
                 yuva[s] = i;
-            const L = u * izd < 0 ? 0 : u / izd < 2.6 ? 0 : u / izd < 9 ? 1 : 2;
-            hep[L].push(i);
+            const mp = pk / Math.max(u - 0.3, 0.05), kendi = K[o + 35] > 0.5, L = kendi ? 5 : mp > ESIK[0] ? 0 : mp > ESIK[1] ? 1 : mp > ESIK[2] ? 2 : mp > ESIK[3] ? 3 : 4; // mp: bir metre kaç piksel
+            const gx = K[o] - c0[0], gz = K[o + 2] - c0[2], g = [gx, K[o + 1] + 0.95 - c0[1], gz];
+            if (Math.abs(ic(g, gs)) < r + 1.25 && Math.abs(ic(g, gy)) < r + 1.25)
+                gol.push([i, b.stil ? Math.max(L, r < 1 ? 0 : 1) : Math.max(kendi ? 0 : L, kendi || u < 2.5 ? 2 : 3), u]);
             if (u < 2.2 || Math.acos(Math.min(1, ic(y, ile) / u)) < yari + Math.asin(Math.min(1, 1.15 / u)))
-                li0[L].push(i);
+                gor.push([i, L, kendi ? 0 : u]);
         }
+        // yakından uzağa: arkada kalan piksel boyanmadan elenir
+        const ayir = (l) => { const c = this.bas.kademe.map(() => []); l.sort((x, y) => x[2] - y[2]).forEach(([i, L]) => c[L].push(i)); return c; };
+        const li0 = ayir(gor), hep = ayir(gol);
         const ls = new Uint32Array(m.EN * 2);
         let p = 0;
         const dl = (l) => l.map(x => { const o = p; ls.set(x, p); p += x.length; return [o, x.length]; });
@@ -315,29 +336,36 @@ export class Cizer {
             }
             this.yuvalar = yuva;
             q.writeBuffer(this.parB, 0, pb);
-            const X = Math.ceil(this.bas.kumas / 64);
+            const X = Math.ceil(this.bas.kumas / 64), kd = Math.max(1, yuva.findLastIndex(x => x >= 0) + 1); // boş yuvalar hesaplanmaz
             cp_.setBindGroup(0, this.g['h0']);
             cp_.setPipeline(this.hes['ilerlet']);
-            cp_.dispatchWorkgroups(X, ka);
+            cp_.dispatchWorkgroups(X, kd);
             cp_.setPipeline(this.hes['coz']);
             for (let i = 0; i < 8; i++) {
                 cp_.setBindGroup(0, this.g[i & 1 ? 'h1' : 'h0']);
-                cp_.dispatchWorkgroups(X, ka);
+                cp_.dispatchWorkgroups(X, kd);
             }
             cp_.setPipeline(this.hes['normal']);
             cp_.setBindGroup(0, this.g['nor']);
-            cp_.dispatchWorkgroups(X, ka);
+            cp_.dispatchWorkgroups(X, kd);
         }
         cp_.end();
         this.cizilen = { kisi: 0, ucgen: 0, cagri: 0 };
-        const kisi = (r, l, alt) => { r.setVertexBuffer(0, this.vb); r.setIndexBuffer(this.ib, 'uint32'); l.forEach(([o, c], k) => { if (!c)
-            return; const L = Math.min(2, k + alt); r.drawIndexed(this.bas.kademe[L], c, this.ibas[L], 0, o); this.cizilen.cagri++; this.cizilen.ucgen += this.bas.kademe[L] / 3 * c; if (!alt)
-            this.cizilen.kisi += c; }); };
+        const kisi = (r, l, ana) => { r.setVertexBuffer(0, this.vb); r.setIndexBuffer(this.ib, 'uint32'); for (const L of SIRA) {
+            const [o, c] = l[L];
+            if (!c)
+                continue;
+            r.drawIndexed(this.bas.kademe[L], c, this.ibas[L], 0, o);
+            this.cizilen.cagri++;
+            this.cizilen.ucgen += this.bas.kademe[L] / 3 * c;
+            if (ana)
+                this.cizilen.kisi += c;
+        } };
         {
             const r = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: this.golgeT.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...zd(2) });
             r.setPipeline(this.p['kisiG']);
             r.setBindGroup(0, this.g['kisi']);
-            kisi(r, gc, b.golgeYari < 3 ? 0 : 1);
+            kisi(r, gc, false);
             if (!b.stil) {
                 r.setPipeline(this.p['kutuG']);
                 r.setBindGroup(0, this.g['sahne']);
@@ -350,18 +378,18 @@ export class Cizer {
             const renk = (t) => M ? { view: this.gor[t + 'M'], resolveTarget: this.gor[t], loadOp: 'clear', storeOp: 'discard', clearValue: [0, 0, 0, 0] } : { view: this.gor[t], loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] };
             const r = e.beginRenderPass({ colorAttachments: [renk('yay'), renk('oz')], depthStencilAttachment: { view: this.gor['z'], depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }, ...zd(4) });
             r.setBindGroup(1, this.g['doku']);
-            r.setPipeline(this.p[b.stil ? 'kisiI' : 'kisi']);
-            r.setBindGroup(0, this.g['kisi']);
-            this.cizilen = { kisi: 0, ucgen: 0, cagri: 0 };
-            kisi(r, cz, 0);
-            r.setBindGroup(0, this.g['sahne']);
             if (!b.stil) {
+                r.setBindGroup(0, this.g['sahne']);
                 r.setPipeline(this.p['kutu']);
                 r.draw(36, this.kutuN + 1);
             }
+            r.setPipeline(this.p[b.stil ? 'kisiI' : 'kisi']);
+            r.setBindGroup(0, this.g['kisi']);
+            kisi(r, cz, true);
+            r.setBindGroup(0, this.g['sahne']);
             r.setPipeline(this.p['gok']);
             r.draw(3);
-            const av = cz[0][1] + cz[1][1] + cz[2][1];
+            const av = cz.reduce((t, x) => t + x[1], 0);
             if (av) {
                 r.setPipeline(this.p['alev']);
                 r.draw(6, av, 0, cz[0][0]);

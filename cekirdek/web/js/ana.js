@@ -15,7 +15,7 @@ async function basla() {
     const cek = Math.max(0, Math.min(3, (navigator.hardwareConcurrency || 2) - 2));
     const m = await Motor.ac(kok, q.has('tek') ? 0 : +(q.get('isci') ?? cek), +(q.get('kalabalik') ?? 0));
     const tel = matchMedia('(pointer: coarse)').matches;
-    const kad = q.get('kademe') ?? (tel ? 'orta' : 'yuksek');
+    const kad = q.get('kademe') ?? 'orta';
     const r = await Cizer.ac(cv, m, kok, { ...(KADEME[kad] ?? KADEME['yuksek']) }, o => { $('dolu').style.width = `${(o * 100).toFixed(0)}%`; });
     r.koptu = () => { if (!sessionStorage.getItem('gpu')) {
         sessionStorage.setItem('gpu', '1');
@@ -24,8 +24,11 @@ async function basla() {
     $('yukle').remove();
     document.body.classList.add('hazir');
     $('kademe').value = kad;
-    let elle = q.has('kademe'), bekle = 0;
-    $('kademe').onchange = e => { elle = true; r.ayarla({ ...KADEME[e.target.value] }); };
+    let elle = q.has('kademe'), bekle = 0, bol = 0, yukseldi = tel;
+    const olcum = [];
+    let olc = 0;
+    $('hizolc').onclick = () => { olcum.length = 0; olc = performance.now(); $('hizolc').disabled = true; };
+    $('kademe').onchange = e => { elle = true; void r.ayarla({ ...KADEME[e.target.value] }); };
     let kip = q.get('kip') === 'oyna' ? 'oyna' : 'incele';
     let tas = null;
     const deg = (i) => +$(i).value;
@@ -354,6 +357,18 @@ async function basla() {
         cpu += (hc - cpu) * 0.08;
         r.ciz(n, b, dt);
         sure.push(gdt * 1000);
+        if (olc) {
+            olcum.push(gdt * 1000);
+            $('hizsonuc').textContent = `Ölçülüyor, ${Math.max(0, Math.ceil(10 - (t - olc) / 1000))} sn`;
+            if (t - olc > 10000) {
+                olc = 0;
+                $('hizolc').disabled = false;
+                const l = [...olcum].sort((a, c) => a - c), top = l.reduce((a, c) => a + c, 0), gm = r.gpuMs;
+                const y = `${kip === 'oyna' ? 'Oyna' : 'İncele'}, ${(l.length / top * 1000).toFixed(0)} kare/s; ortanca ${l[l.length >> 1].toFixed(1)} ms, en yavaş %1 ${l[Math.floor(l.length * 0.99)].toFixed(1)} ms; işlemci ${cpu.toFixed(2)} ms; ekran kartı ${gm.hepsi ? `${gm.hepsi.toFixed(2)} ms (kumaş ${gm.kumas.toFixed(2)}, gölge ${gm.golge.toFixed(2)}, çizim ${gm.ana.toFixed(2)}, son ${gm.son.toFixed(2)})` : 'süresi verilmiyor'}; ${r.en}×${r.boy}, ${$('kademe').value}, ${r.cizilen.kisi} kişi, ${(r.cizilen.ucgen / 1000).toFixed(0)} bin üçgen; ${r.kart || 'kart adı yok'}`;
+                $('hizsonuc').textContent = y;
+                void navigator.clipboard?.writeText(y).catch(() => undefined);
+            }
+        }
         if (sure.length > 240)
             sure.shift();
         say++;
@@ -407,13 +422,22 @@ async function basla() {
                         r.olcek = Math.max(0.5, r.olcek - (yuk_ > h * 1.5 ? 0.12 : 0.05));
                     else {
                         sec.value = alt;
-                        r.ayarla({ ...KADEME[alt] });
+                        void r.ayarla({ ...KADEME[alt] });
                         r.olcek = 1;
                         bekle = 6;
                     }
                 }
-                else if (yuk_ < h * 0.72)
+                else if (yuk_ < h * 0.72 && r.olcek < 1)
                     r.olcek = Math.min(1, r.olcek + 0.05);
+                // akıcı başla, güç artıyorsa bir kez yükselt: 3 saniye boyunca bütçenin üçte birinden azı harcanmalı
+                bol = yuk_ < h * 0.33 && r.olcek === 1 ? bol + 1 : 0;
+                if (bol >= 12 && sec.value === 'orta' && !elle && !yukseldi) {
+                    yukseldi = true;
+                    bol = 0;
+                    bekle = 8;
+                    sec.value = 'yuksek';
+                    void r.ayarla({ ...KADEME['yuksek'] });
+                }
             }
             else if (!$('oto').checked)
                 r.olcek = 1;

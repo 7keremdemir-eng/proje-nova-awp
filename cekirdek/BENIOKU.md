@@ -78,6 +78,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - Vuruşta gövdenin dönme miktarı 4 kat büyütülmüştür (ürkme refleksi payı, varsayım); merminin gerçek itmesi 5,6 N s.
 - Yumuşak gölge yalnız yüksek kademede ve İncele sahnesindedir; oyunda ve diğer kademelerde kodu derlenmez.
 - Saç geçişi yüksek kademede örnek maskesiyle, diğerlerinde pikselin atılmasıyla yapılır. Yazılımla çizimde orta kademe eskisiyle eşit (İncele 695 / 697 ms, oyun 1016 / 1021 ms), yüksek kademede oyun ~%3 yavaş (2917 / 3014 ms, ölçüm oynaması ±%3).
+- Hız kıyası (yazılımla çizim, aynı sahne, eski sürüm `e2aa25d`, süreler yalnız oran için anlamlıdır): orta kademe 1360 × 765 oyunda kare 1570 -> 1305 ms (%17), aşamaların toplamı 2619 -> 1899 ms (%27). Sayfanın açıldığı kademe yüksekten ortaya indiği için ilk kareler 2074 -> 674 ms.
+- Gerçek ekran kartında ölçüm: Ayarlar, Hız, "Hızı ölç (10 sn)". Sonuç ekrana yazılır ve panoya kopyalanır; hiçbir yere gönderilmez.
 - Kas şişmesi ölçülerden değil, göz kararı seçilmiş milimetrelerdendir (varsayım).
 - Maç süresi ve bot uyumu yalnız yerel maçta çalışır; sunucu maçı sürekli akar.
 - Dokunmatik denetim yalnız taklit telefon ekranında denendi.

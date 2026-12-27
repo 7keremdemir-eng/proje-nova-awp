@@ -35,5 +35,10 @@
 | Saç dibi maskeyle seyrelir, saydam karışım yok | Saydam çizim sıralama ister ve hızı düşürür | Orta kademede süre farkı %0,5'in altında |
 | Gömleğin içi yalnız yaka, etek ve manşet ağzında çizilir | Göğüsteki siyah üçgenler iç tişört değil, katlanan gömleğin arka yüzü ve sert gölgeydi | Katmanları ayrı renge boyayan deneme |
 | Yumuşak gölge yalnız yüksek kademede, İncele sahnesinde | Orta kademede çizimi yavaşlatıyordu | Kapatınca süre eski sürümle eşitlendi |
+| Beş ayrıntı kademesi, ekrandaki piksele göre; kendi beden ayrı ve başsız liste | Kendi bedenin görünmeyen 170 bin saç üçgeni de çiziliyordu | Kendi beden 268 -> 60 bin üçgen |
+| Üçgenler köşe önbelleğine göre dizilir | Aynı köşe yeniden hesaplanıyordu | Üçgen başına köşe hesabı 1,49 -> 1,04 (yakın), 1,87 -> 0,71 (uzak) |
+| Kumaş kırışığının eğimi çözümlü türevle | Alan piksel başına dört kez hesaplanıyordu | Komşu piksel türevi denendi, kat boyunca noktalı çizgi yaptığı için bırakıldı |
+| Oyun orta kademede açılır, güç yeterse bir kez yükselir | Yüksekte açılıp düşmek ilk saniyelerde takılma yaratır | İlk kareler 3 kat kısa (yazılımla çizim) |
+| Kademe değişince programlar arka planda derlenir | Eşzamanlı derleme oyunu dondurabilir | Arka plan başarısız olursa hemen kurulur; iki yol da denendi |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).
