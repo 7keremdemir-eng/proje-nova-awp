@@ -3,10 +3,12 @@ import * as G from './oyun.js?v=27';
 const { hypot, min, max, floor, random, abs } = Math, { sees, route, nav, spot, yon } = G;
 
 /** Süreler (saniye), alanın yarıçapı, imha uzaklığı. devre: taraflar bu kadar turdan sonra değişir */
-export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11, bos: 15, perde: 8 };
+export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11, bos: 15, final: 6 };
 /** Kurulu bombanın bip anları, patlamaya kalan saniye olarak: ara 1 saniyeden 0,1 saniyeye iner. Herkes aynı listeyi kullanır; ses, bombanın ışığı ve ekrandaki süre birlikte atar */
 export const BIPLER = (() => { const l = []; for (let t = KS.bomba - 1; t > .92; t -= .1 + .9 * t / KS.bomba) l.push(t); return l; })();
 export const asama = left => left > 20 ? 0 : left > 10 ? 1 : left > KS.imha ? 2 : 3;
+/** Aşamanın neresinde: 0 başı, 1 sonu */
+export const basamak = left => { const [a, b] = [[KS.bomba, 20], [20, 10], [10, KS.imha], [KS.imha, 0]][asama(left)]; return min(1, max(0, (a - left) / (a - b))); };
 export const HARF = ['A', 'B'], BOYLAR = [3, 5], siteler = () => G.MAPS[G.MAP].site;
 /** Hangi alanın içinde: 0, 1 ya da -1 */
 export const alanda = p => siteler().findIndex(([x, z, y = 0]) => hypot(p[0] - x, p[2] - z) < KS.r && abs(p[1] - y) < .6);
@@ -15,17 +17,15 @@ const gorur = (p, b) => sees([p[0], p[1] + 1, p[2]], [b[0], b[1] + .35, b[2]]);
 /** Bu kişi şu anda ne yapabilir: 'kur', 'imha' ya da null. d: durum */
 export const yapar = (d, id, team, p) => !d || !p ? null : d.faz === 'oyna' && d.tas === id && team === d.sal && alanda(p) >= 0 ? 'kur' : d.faz === 'kurulu' && team !== d.sal && d.yer && hypot(p[0] - d.yer[0], p[2] - d.yer[2]) < KS.yakin && abs(p[1] - d.yer[1]) < 1.2 && gorur(p, d.yer) ? 'imha' : null;
 
-/** Yerleşimi bunu gerektirmeyen haritada (perde: false) duman yoktur. Tur başında orta hattı kapatan dumanın kalan süresi: iki taraf birbirini uzun koridorlardan vurmadan yerleşir */
-export const perde = (d, left = d && d.left) => !d || G.MAPS[G.MAP].perde === false ? 0 : d.faz === 'hazir' ? left + KS.perde : d.faz === 'oyna' ? max(0, KS.perde - (KS.tur - left)) : 0;
 /** Savunana giden durumda bombanın kimde olduğu yazmaz */
 export const gizle = (d, team) => d && d.tas && team !== d.sal ? { ...d, tas: null } : d;
 export class BombaMaci extends G.Match {
   constructor(size, emit) { super(size, emit, 'kur'); this.goal = KS.kaz; this.no = 0; this.faz = 'ara'; this.left = 0; this.sal = 0; this.tas = null; this.yer = null; this.alan = -1; this.is = null; this.son = null; }
   join(...a) { const m = super.join(...a); m.gec = true; return m; }
   /** Herkese giden tur durumu; her olayda bütünü gider, kaçan bir olay sonrakiyle düzelir */
-  durum() { return { no: this.no, sal: this.sal, faz: this.faz, left: Math.round(this.left * 10) / 10, tas: this.tas, yer: this.yer && this.yer.map(x => Math.round(x * 100) / 100), alan: this.alan, is: this.is && { id: this.is.id, k: this.is.k, t: Math.round(this.is.t * 100) / 100 }, son: this.son }; }
+  durum() { return { no: this.no, sal: this.sal, faz: this.faz, left: Math.round(this.left * 10) / 10, tas: this.tas, yer: this.yer && this.yer.map(x => Math.round(x * 100) / 100), alan: this.alan, is: this.is && { id: this.is.id, k: this.is.k, t: Math.round(this.is.t * 100) / 100 }, son: this.son, kesin: !!this.kesin }; }
   /** Kuran değişince: yeni kuran son bilinen durumdan sürdürür */
-  surdur(d, left = d && d.left) { if (!d) return; Object.assign(this, { no: d.no, sal: d.sal, faz: d.faz, left: max(1, left), tas: d.tas, yer: d.yer, alan: d.alan, son: d.son, is: null }); this.kayip = !d.tas && !d.yer && (d.faz === 'hazir' || d.faz === 'oyna') ? 4 : 0; }
+  surdur(d, left = d && d.left) { if (!d) return; Object.assign(this, { no: d.no, sal: d.sal, faz: d.faz, left: max(1, left), tas: d.tas, yer: d.yer, alan: d.alan, son: d.son, kesin: !!d.kesin, is: null }); this.kayip = !d.tas && !d.yer && (d.faz === 'hazir' || d.faz === 'oyna') ? 4 : 0; }
   /** Savunan kuran bombanın kimde olduğunu bilmez; saldıranlardan biri söyler, söyleyen olmazsa bir saldırana verilir */
   bilgi(kim, id) { const m = this.men.get(id), k = this.men.get(kim); if (this.kayip > 0 && m && k && k.team === this.sal && m.team === this.sal && !m.dead) { this.kayip = 0; this.tas = id; this.duyur('al'); } }
   ver() { for (const m of this.men.values()) if (!m.dead && !m.away && m.team === this.sal) { this.tas = m.id; this.duyur('al'); return; } }
@@ -40,7 +40,7 @@ export class BombaMaci extends G.Match {
   /** Araya giren oyuncunun yerini tuttuğu bot çıkar; bomba ondaysa ortada kalmaz */
   buda() { for (const t of [0, 1]) for (const m of [...this.men.values()]) if (m.bot && m.team === t && [...this.men.values()].filter(x => x.team === t).length > this.size) { this.men.delete(m.id); if (this.tas === m.id) this.tas = null; this.emit({ e: 'cikti', id: m.id }); } }
   turBas() {
-    this.no++; this.sal = this.no > KS.devre * 2 ? floor(random() * 2) : this.no > KS.devre ? 1 : 0; this.faz = 'hazir'; this.left = KS.hazir; this.yer = this.is = this.son = null; this.alan = -1; this.tas = null;
+    this.no++; this.sal = this.no > KS.devre * 2 ? floor(random() * 2) : this.no > KS.devre ? 1 : 0; this.faz = 'hazir'; this.left = KS.hazir; this.yer = this.is = this.son = null; this.alan = -1; this.tas = null; this.kesin = false;
     this.buda();
     const n = [0, 0], bas = [floor(random() * 6), floor(random() * 6)]; const l = [];
     for (const m of this.men.values()) { m.kul = false; if (m.away || m.yuk) { m.dead = true; m.wait = 1e9; m.gec = true; } else { this.dogur(m, bas[m.team] + n[m.team]++); if (m.team === this.sal) l.push(m); } }
@@ -49,8 +49,8 @@ export class BombaMaci extends G.Match {
   }
   dus(m) { const p = m.p || [0, 0, 0]; this.tas = null; this.yer = [p[0], max(0, p[1] - max(0, min(8, G.bosluk(p)))), p[2]]; this.duyur('dus'); }
   bit(kaz, neden) { this.score[kaz]++; this.is = null; this.son = { kaz, neden }; this.faz = 'ara'; this.left = this.score[kaz] >= this.goal ? 3 : KS.ara; this.duyur('bitti'); }
-  /** Bir taraf tükendi mi */
-  bak() { if (this.over) return; if (this.faz === 'oyna') { if (!this.sag(1 - this.sal)) this.bit(this.sal, 'hepsi'); else if (!this.sag(this.sal)) this.bit(1 - this.sal, 'hepsi'); } else if (this.faz === 'kurulu' && !this.sag(1 - this.sal)) this.bit(this.sal, 'hepsi'); }
+  /** Bir taraf tükendi mi. Bomba kuruluyken savunan tükenirse tur kesinleşir: bomba son saniyelere atlar ve patlar */
+  bak() { if (this.over) return; if (this.faz === 'oyna') { if (!this.sag(1 - this.sal)) this.bit(this.sal, 'hepsi'); else if (!this.sag(this.sal)) this.bit(1 - this.sal, 'hepsi'); } else if (this.faz === 'kurulu' && !this.sag(1 - this.sal) && !this.kesin) { this.kesin = true; this.is = null; this.left = min(this.left, KS.final); this.duyur('kesin'); } }
   hit(from, to, w, part, dmg) { if (this.faz === 'hazir') return false; const y = super.hit(from, to, w, part, dmg), b = this.men.get(to); if (y && b.dead) this.oldu(b); return y; }
   oldu(b) { b.wait = 1e9; b.kul = false; if (this.is && this.is.id === b.id) this.birak(); if (this.tas === b.id) this.dus(b); this.bak(); }
   birak() { this.is = null; this.duyur('birak'); }
@@ -80,8 +80,8 @@ export class BombaMaci extends G.Match {
     for (const m of this.men.values()) { if (!m.kul || m.dead || m.away || !m.p) continue; const k = yapar(d, m.id, m.team, m.p); if (k) { this.is = { id: m.id, k, t: 0, p: m.p.slice() }; this.duyur('is'); return; } }
   }
   patla() {
-    const p = this.yer; this.bit(this.sal, 'patladi'); const o = [p[0], p[1] + .4, p[2]];
-    for (const m of this.men.values()) { if (m.dead || !m.p) continue; const u = hypot(m.p[0] - p[0], m.p[2] - p[2]); if (u > KS.etki || u > 5 && !sees(o, [m.p[0], m.p[1] + 1.2, m.p[2]])) continue; m.hp = 0; m.dead = true; m.deadT = this.t; m.d++; m.run = 0; m.wait = 1e9; this.emit({ e: 'olum', id: m.id, by: m.id, w: G.PATLAMA, part: 'govde', dmg: 100, score: this.score.slice(), hp: 0, al: 0, ver: 0, far: Math.round(u), ast: null, oc: 0, seri: 0, adim: [0, 0], c4: 1 }); }
+    const p = this.yer, kesin = this.kesin; this.bit(this.sal, kesin ? 'hepsi' : 'patladi'); const o = [p[0], p[1] + .4, p[2]];
+    for (const m of this.men.values()) { if (m.dead || !m.p) continue; const u = hypot(m.p[0] - p[0], m.p[2] - p[2]); if (u > KS.etki || u > 5 && !sees(o, [m.p[0], m.p[1] + 1.2, m.p[2]])) continue; m.hp = 0; m.dead = true; m.deadT = this.t; if (!kesin) m.d++; m.run = 0; m.wait = 1e9; this.emit({ e: 'olum', id: m.id, by: m.id, w: G.PATLAMA, part: 'govde', dmg: 100, score: this.score.slice(), hp: 0, al: 0, ver: 0, far: Math.round(u), ast: null, oc: 0, seri: 0, adim: [0, 0], c4: 1 }); }
   }
 }
 
@@ -102,6 +102,7 @@ function tut(yol, S, dolu, oteki) {
 }
 const DUY = 16, BEK = 6;   // koşu sesinin duyulduğu uzaklık (m), yardıma gelenlerin birbirini en çok bekleyeceği süre (sn)
 export class Plan {
+  static bas = 25;   // geri alma en geç bu kadar saniye kala başlar
   constructor() { this.no = -1; }
   /** Saldıranın hücumu beklediği yer: kendi yarısında, karşı yarıdan en az görünen köşe */
   topla(dolu, h) {
@@ -144,8 +145,8 @@ export class Plan {
     } else {
       const b = mac.yer, sav = bot.filter(m => m.team !== mac.sal), insan = men.some(m => !m.bot && m.alive && mac.is && mac.is.id === m.id), yak = insan ? null : sav.slice().sort((x, y) => (mac.is && mac.is.id === x.id ? -9 : 0) - (mac.is && mac.is.id === y.id ? -9 : 0) || uz(P(x), b) - uz(P(y), b))[0];
       // geri alma birlikte yapılır: savunanlar yaklaşınca birbirini bekler, vakit azalınca beklemeden girer
-      if (!this.bas) { const u = sav.map(m => uz(P(m), b)); this.bas = mac.left < 25 || sav.some(m => m.ai.vis) || u.every(x => x < 17); }
-      for (const m of bot) { m.kul = false; const y = this.yer.get(m.id) || { p: b }; if (m.team === mac.sal) { gorev(m, mac.left < 6 && uz(P(m), b) < KS.etki ? [G.SPAWNS[0][0][0], 0, G.SPAWNS[0][0][1]] : y.p, y.bak); continue; }
+      if (!this.bas) { const u = sav.map(m => uz(P(m), b)); this.bas = mac.left < Plan.bas || sav.some(m => m.ai.vis) || u.every(x => x < 17); }
+      for (const m of bot) { m.kul = false; const y = this.yer.get(m.id) || { p: b }; if (m.team === mac.sal) { gorev(m, mac.left < KS.final + .5 && uz(P(m), b) < KS.etki + 2 ? [G.SPAWNS[0][0][0], 0, G.SPAWNS[0][0][1]] : y.p, y.bak); continue; }
         const gec = !(mac.is && mac.is.id === m.id) && mac.left < KS.imha - .5; if (gec) { gorev(m, [G.SPAWNS[1][0][0], 0, G.SPAWNS[1][0][1]]); continue; } if (!this.bas && uz(P(m), b) < 14) { gorev(m, P(m).slice(), b); continue; } if (m === yak) { const ok = uz(P(m), b) < KS.yakin - .3 && gorur(P(m), b); gorev(m, b, null, ok ? 1.1 : .5); m.kul = ok && (!m.ai.vis || mac.left < KS.imha + 1.5 || mac.is && mac.is.t > KS.imha - 1.5); } else gorev(m, y.p); } }
     for (const m of bot) mac.kullan(m.id, m.kul);
   }

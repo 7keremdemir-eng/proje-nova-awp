@@ -206,3 +206,27 @@ Kaynak uyarısı: aşağıdaki sayfaların kendisi bu ortamdan açılamadı, say
 - **Yol hesabı.** Kervan'da 1.040 ms'den 155 ms'ye, öteki haritalarda 240–580'den 75–100'e indi; sonuç bire bir aynı. Maç başındaki takılmayı azaltır.
 - **Damlara çıkılamaz.** “Ay yürüyüşü” kuralında sandıktan dama atlanabiliyordu, test yakaladı. Mermi ve bomba damın üstünden geçer.
 - **Bağlantı sürümü 19:** eski sayfa bu haritayı tanımaz, yenilenmeden odaya giremez.
+
+## 19. tur: bombanın sesi
+
+Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ışık ile bip ayrı hesaplandığı için birbirini tutmuyordu.
+
+- **Aciliyeti sıklık taşır, perde destekler.** Uyarı sesi araştırmalarında aciliyet hissini en verimli artıran şey vuruş sıklığıdır, ardından perde gelir ([Hellier, Edworthy ve Dennis 1993](https://researchportal.plymouth.ac.uk/en/publications/improving-auditory-warning-design-quantifying-and-predicting-the-/), [Edworthy ve ark. 1991](https://researchportal.plymouth.ac.uk/en/publications/improving-auditory-warning-design-relationship-between-warning-so/); sayfalar açılamadı, arama özetinden). **Karar:** bip arası 1 saniyeden 0,1 saniyeye iner; perde 20, 10 ve 7 saniye kala basamak atlar.
+- **Basamaklar bilgi taşır.** Yedi saniyenin altında imha yetişmez: bip o anda gerilimli çift sese döner, savunana “İmhaya süre yetmez, uzaklaşın” yazar. CS2'de de son on saniyenin ayrı sesi var ([strafe](https://www.strafe.com/news/read/counter-strike-c4-guide-placement-defusal-and-tactics/) ve sürüm notu özetleri). CS2'nin bip aralıkları yayımlanmış değil, bizimkiler kendi kararımız (varsayım).
+- **Tek zaman listesi (`BIPLER`).** Ses, bombanın ışığı ve üstteki sürenin yanıp sönmesi aynı listeden gelir; bip kareye değil ses saatine göre dizilir, düşük kare hızında tempo bozulmaz. Işığı görmek duymayan oyuncuya da aynı bilgiyi verir.
+- **Kurma 12, imha 17 adımdan oluşur.** Cırt, kapak, yedi tuş, şalter; kapak, vida, kablo çekme, pense, tel kesme, kıvılcım. Her adım kendi anında ve yapanın o andaki yerinden çalar. Bırakılan işin kalanı duyulmaz, onun yerine kapak sesi gelir: sahte imha işe yarar.
+- **Gerilim katmanı.** Kalp 74'ten 164'e hızlanır, altında pes bir ses açılır, son on saniyede yaylılar sıkışır, patlamadan hemen önce her şey susar. Müzik ayarına bağlıdır, sıfırda yalnız bomba duyulur.
+- **Patlama** kendi kaydını aldı; 26 metreden yakındaysan kulağın 2–4 saniye boğuk duyar.
+
+| Ölçüt (`yapim/bomba-olc.cjs`, oyunun kendi motoru) | Hedef | Sonuç |
+|---|---|---|
+| Düzey her evrede artar | evet | −30, −28, −23, −21 dB |
+| Patlamadan önceki sessizlik | en az 6 dB düşüş | 8 dB |
+| Patlama son evreden yüksek | en az 6 dB | 7 dB |
+| Müzik, adım bandında (300–4000 Hz) rakip adımının altında | en az 5 dB | 6 dB |
+
+- **Denenip bırakılan:** ilk ayarda pes ses baştan en yüksek düzeydeydi (−14 dB): gerilim tırmanmıyor, patlama öne çıkmıyordu.
+- **Bomba modeli:** kalan saniyeyi gösteren ekran, tuş takımı, kablolar, anten.
+- **Bomba modu yalnız Kervan'da (kullanıcı kararı).** Moda geçilince harita kendiliğinden Kervan olur, başkası seçilemez; tek harita olduğu için maç sonunda harita oylaması çıkmaz. Öteki haritalarda tur başında orta hattı kapatan duman kodla birlikte kaldırıldı (duman bombası duruyor). Eski haritaların alan noktaları yalnız kural testlerinde kullanılır.
+- **Gar 3v3** 750 turda %55 (±3,6): önceki %60, 250 turluk örneğin oynamasıydı. Haritaya dokunulmadı.
+- **Boyut:** 309 KB, yalnız bomba modunda iner. Kulakla değerlendirme yapılamadı; ölçüldü (varsayım: iyi duyulur).

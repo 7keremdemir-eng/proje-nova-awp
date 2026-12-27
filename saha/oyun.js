@@ -171,7 +171,7 @@ export const MAPS = [
   { ad: 'Fabrika', not: 'Bahçe, cephe yolu, galerili lobi, yemekhane ve üretim.', kutu: fabrika, ic: .8, site: [[13.5, -7.5], [-8.5, -14]], dog: ayna([[-15.6, 21.5], [-10.6, 21.8], [-2.2, 21.8], [.6, 21.8], [10.4, 21.6], [14.6, 21.4]]), alan: [[-.5, 0, 0], [15.9, 0, 2.15], [-12.2, 0, 0], [7.6, 0, 0]], hedef: [[-16.6, 9.6, 1], [-6.6, 8.6, 2], [-13, -4.5, 1], [-6.6, -9, 2], [-1.4, 13.6, 2]], lamba: [] },
   { ad: 'Kasaba', not: 'Çeşmeli meydan, dar sokaklar, içine girilen evler. Yakın çatışma.', kutu: kasaba, site: [[16, -13], [-16, -12]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-14, 6.5, 0], [0, 0, .6], [14, -6.5, 0]], hedef: [[-16, 5, 1], [-3.2, 11, 2], [4.5, -3, 1], [-2, -11, 2], [5.4, 9, 2]], lamba: [[10.5, 2.7, 8.5], [-10.5, 2.7, -8.5]] },
   { ad: 'Gar', not: 'Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.', kutu: gar, site: [[15.5, -13], [-16.5, -1.5]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-6.7, 1.5, 0], [0, 0, .6], [6.7, -1.5, 0]], hedef: [[-15, 3, 1], [-3.2, 11.6, 2], [-6.6, -2, 1], [-2, -13, 2], [6.4, 7.6, 2]], lamba: [[2.4, 3.4, 0], [-2.4, 3.4, 0], [-10, 2.7, 1.3], [-10, 2.7, 7], [10, 2.7, -1.3], [10, 2.7, -7]] },
-  { ad: 'Kervan', not: 'Bomba moduna özel büyük harita: uzun yol, han kapısı, mahzen ve iki alan.', kutu: kervan, yari: [32, 36], isik: 15, tur: 'kur', perde: false, site: [[15, -18.6, .6], [-16, -21]],
+  { ad: 'Kervan', not: 'Bomba moduna özel büyük harita: uzun yol, han kapısı, mahzen ve iki alan.', kutu: kervan, yari: [32, 36], isik: 15, tur: 'kur', site: [[15, -18.6, .6], [-16, -21]],
     dog: [[[-9, 32.5], [-5.4, 33.6], [-1.8, 32.5], [1.8, 33.6], [5.4, 32.5], [9, 33.6]], [[-8, -32.5], [-4.8, -33.6], [-1.6, -32.5], [1.6, -33.6], [4.8, -32.5], [8, -33.6]]],
     // her alanın girişleri: botlar hücumdan önce burada toplanır, savunan buraya bakar
     yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -17, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-24.8, 3, 9.4], [-24.8, 3, 17], [-17.4, 3, 9.6], [-17.2, 3, 17], [-24.5, 3, -4], [-24.5, 3, 4], [-13.4, 3, 11], [-6.6, 3, 11], [-17, 3, 21], [-17, 3, 25.8]] }
@@ -382,8 +382,8 @@ export function fly(b) { let m = null; for (let k = 0; k < 2; k++) { b.v[1] -= 1
 export function blast(p, at, low = 0) { const o = [p[0], p[1] + .15, p[2]], d = hypot(at[0] - p[0], at[1] + .8 - p[1], at[2] - p[2]); if (d > BLAST) return 0; const seen = [1.5 - .5 * low, .9 - .3 * low, .3].filter(y => sees(o, [at[0], at[1] + y, at[2]])).length; return seen ? 135 * Math.pow(1 - d / BLAST, 1.25) * (.55 + .15 * seen) : 0; }
 /** Flaşın bir göze etkisi, 0..1: uzaklık ve bakış yönü */
 export function dazzle(p, s) { const e = eye(s), o = [p[0], p[1] + .15, p[2]], v = sub(o, e), d = len(v); if (d > 24 || !clear(e, o)) return 0; const c = dot(unit(v), look(s.yaw, s.pitch)); return clamp((c > .5 ? 1 : c > 0 ? .6 : .2) * (1.25 - d / 24), 0, 1); }
-export const fogs = [];   // { p, r }: sis bulutları, görüş çizgisini keser; { perde }: orta hattı boydan boya kapatan duman
-export const hazy = (a, b) => fogs.some(f => { if (f.perde) return a[2] * b[2] < 0; const d = sub(b, a), l = len(d) || 1, u = unit(d), t = clamp(dot(sub(f.p, a), u), 0, l), q = len(sub(add(a, u, t), f.p)); return q < f.r * .8; });
+export const fogs = [];   // { p, r }: sis bulutları, görüş çizgisini keser
+export const hazy = (a, b) => fogs.some(f => { const d = sub(b, a), l = len(d) || 1, u = unit(d), t = clamp(dot(sub(f.p, a), u), 0, l), q = len(sub(add(a, u, t), f.p)); return q < f.r * .8; });
 export const clear = (a, b) => sees(a, b) && !hazy(a, b);
 
 // ---- Yol bulma ---- bir metrelik kareler, her karede basılabilen en yüksek yüzey

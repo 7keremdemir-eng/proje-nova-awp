@@ -58,13 +58,13 @@ Hepsi CC0; lisans indirme sırasında her kaydın kendi sayfasından okundu. Bip
 
 | Kayıt | Sayfa |
 |---|---|
-| ? by ? | https://freesound.org/s/389707/ |
+| Pressing Buttons on Keypad.wav | https://freesound.org/s/389707/ |
 | Case open SFX by RiceWitch | https://freesound.org/s/682729/ |
 | MECHLtch-Int_Plastic Latch Open_JvZ_OwSFX by Joshua_van_Zyl | https://freesound.org/s/764896/ |
 | MECHLtch-Int_Plastic Latch Close_JvZ_OwSFX by Joshua_van_Zyl | https://freesound.org/s/764895/ |
 | Servo 9 by JoontheFloof | https://freesound.org/s/740247/ |
 | Korean_digital_door_lock_keypad by cristyaria | https://freesound.org/s/867650/ |
-| ? by ? | https://freesound.org/s/371791/ |
+| pliers.wav | https://freesound.org/s/371791/ |
 | Pulling Out the Plug from Electrical Socket by _MC5_ | https://freesound.org/s/594300/ |
 | Unplug by Maajora | https://freesound.org/s/432906/ |
 | TOOLHand-Int_Scissor Snip Hard_JvZ_OwSFX by Joshua_van_Zyl | https://freesound.org/s/764897/ |
