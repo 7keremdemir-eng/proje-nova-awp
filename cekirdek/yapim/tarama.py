@@ -74,7 +74,7 @@ def isin(P, T, x, y, yon=2):   # önden (yon 2) bakışta (x, y) noktasındaki e
 # aynı yer iki kafada: taramada (x, y) kendi biriminde, bizim ağda metre. Ön görünüşten okunur.
 NOKTA = [((-.40, 1.692), (-.0181, 1.6869)), ((.25, 1.70), (.0181, 1.6869)), ((-1.017, 1.667), (-.0446, 1.6877)), ((.825, 1.683), (.0446, 1.6877)), ((-.10, 1.10), (0., 1.6500)), ((-.117, .90), (0., 1.6392)), ((-.417, .99), (-.0170, 1.6480)), ((.183, .99), (.0170, 1.6480)), ((-.492, .392), (-.0238, 1.6165)), ((.333, .425), (.0238, 1.6165)), ((-.108, .583), (0., 1.6250)), ((-.100, .283), (0., 1.6058)), ((-.10, -.30), (0., 1.5850)), ((-.10, 2.02), (0., 1.7030))]
 
-GOZENEK = .005   # yükseklik haritasının tam ölçeği (m); dosya ölçü vermez, 0,05-0,1 mm gözenek derinliğine göre ayarlandı (varsayım)
+GOZENEK = .0075   # yükseklik haritasının tam ölçeği (m); dosya ölçü vermez, 0,05-0,1 mm gözenek derinliğine göre ayarlandı (varsayım)
 HARMAN, ESLIK = .62, .55   # taramanın biçim payı; sağ sol eşitleme payı (kişinin kendisi değil, kurgusal bir yüz)
 def giydir(V, F, kok, yaz=print):
     """Tüm ağa uygular. Dönen: yeni V, doku eşlemesi için tam oturmuş V, tarama."""

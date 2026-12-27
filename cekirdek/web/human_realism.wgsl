@@ -119,6 +119,8 @@ fn bagla(g: KG, no: u32) -> Son {
     let mer = select(vec3f(-0.03057, 1.68886, 0.12951), vec3f(0.03057, 1.68886, 0.12951), g.p.x > 0.0);
     let b = sakkad(k); let y = vec4f(0.0, sin(b.x * 0.5), 0.0, cos(b.x * 0.5)); let x = vec4f(-sin(b.y * 0.5), 0.0, 0.0, cos(b.y * 0.5)); let d = qmul(y, x); p = mer + qdon(d, p - mer); n = qdon(d, n); o.q = qmul(q.r, d);
   }
+  // boğum derisi: eklem büküldükçe elin sırtı gerilir (kırışık açılır), avuç yanı büzülür (çizgi derinleşir)
+  if (mal == 0u && g.p.y < 1.4 && g.w.y > 0.02) { let t = no * KEMIK; o.ger += 0.9 * g.w.x * g.w.y * dirsek(palet[(t + g.b.x) * 2u], palet[(t + g.b.y) * 2u]) * clamp((0.747 * sign(g.p.x) * g.n.x + 0.665 * g.n.y) * 2.0, -1.0, 1.0); }
   o.p = dqNokta(q, p); o.n = qdon(q.r, n); if (mal == 2u && g.m.w == 0u) { let u = f32(1.0) * g.uv.y * g.uv.y * 2.6; o.p += (k.sac.xyz + vec3f(sin(K.t * 5.3 + g.p.x * 60.0), 0.3 * sin(K.t * 7.9 + g.p.z * 70.0), cos(K.t * 4.1 + g.p.z * 50.0)) * 0.0011 * (1.0 - K.stil * 0.6)) * min(u, 1.0); }
   if (mal == 2u) { o.q = vec4f(qdon(q.r, sekizYon(vec2f(g.m.yz) / 255.0)), 1.0); } o.gizle = k.kavrama.w > 0.5 && g.b.x >= BAS0 && g.b.x < BAS1 && mal != 3u;
   if (mal == 3u && g.kum >= 0 && k.kumas >= 0.0) { let i = u32(k.kumas) * u32(K.kumasN) + u32(g.kum); o.p = kumasP[i].xyz; o.n = kumasNor[i].xyz; }
@@ -238,7 +240,7 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
   var s = golge(v.p, n, v.c.xy);   // atılacak pikseller elendikten sonra
   if (mal == 0u) { // ---------------- deri
     let tara = v.renk > 0.5; let td = select(textureSample(tDeri, orn, v.uv).rgb, vec3f(0.12, 0.13, 0.0), tara); let tn = select(textureSample(tDeriN, orn, v.uv).rgb, vec3f(0.50196, 0.50196, 0.3), tara); let gz = textureSample(tGozenek, orn, v.uv * 9.0).rgb; let gz2 = textureSample(tGozenek, orn, v.uv * 23.0 + 0.37).rgb; let kr = select(textureSample(tKiris, orn, v.uv).rgb, vec3f(0.50196, 0.50196, 0.0), tara);
-    let yakin = smoothstep(5.0, 0.8, uzak); let gn = n; let el = step(v.yerel.y, 1.4); let e = (tn.xy - 0.50196) * 1.15 + ((gz.xy - 0.50196) * mix(0.16, 0.85, el) * (1.0 - 0.45 * tn.z) + (gz2.xy - 0.50196) * 0.22) * yakin + (kr.xy - 0.50196) * clamp(0.22 - v.ger * 3.2, 0.0, 1.35) * 1.15;
+    let yakin = smoothstep(5.0, 0.8, uzak); let gn = n; let el = step(v.yerel.y, 1.4); let e = (tn.xy - 0.50196) * 1.15 + ((gz.xy - 0.50196) * mix(0.20, 0.55, el) * (1.0 - 0.45 * tn.z) + (gz2.xy - 0.50196) * 0.22) * yakin + (kr.xy - 0.50196) * clamp(mix(0.34, 0.75, el) - v.ger * 3.2, 0.08 * el, 1.45) * 1.25;
     // kısa sakal fotoğrafın içinde; ayrıca çizilmez
     let kil = td.b; let bon = 1.0 - smoothstep(0.02, 0.35, td.b); n = egil(n, dp1, dp2, du1, du2, -e * mix(0.4, 1.0, bon));
     // ter: damlacıklar, eşiği terle inen hücreler
@@ -255,7 +257,7 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
     var yay = alb * (K.gunesR * dif * gs / PI + yayilan(mix(n, gn, 0.4)) * aoR);
     // ince yerlerden (kulak, burun kanadı, parmak arası) geçen ışık
     let ger = f32(on) * kare(smoothstep(0.35, 0.95, v.ek.z)) * (max(-nlg, 0.0) * 0.75 + 0.25 * pow(max(dot(V, -normalize(L + gn * 0.35)), 0.0), 3.0)); yay += K.gunesR * ger * vec3f(0.62, 0.115, 0.045) * exp(-mel * 1.2) * 0.42;
-    let yag = tn.z; let islak = clamp(k.ter * 0.75 + damla, 0.0, 1.0); var r = 0.36 + 0.16 * (0.45 - yag); r = mix(r, 0.22, islak * 0.75) + el * 0.08; let r2 = 0.68; let f0 = mix(0.028, 0.022, islak); let F = fres(f0, vh);
+    let yag = tn.z; let islak = clamp(k.ter * 0.75 + damla, 0.0, 1.0); var r = 0.36 + 0.16 * (0.45 - yag); r = mix(r, 0.22, islak * 0.75) + el * 0.05 * (1.0 - smoothstep(0.62, 0.72, yag)) - el * 0.12 * smoothstep(0.66, 0.74, yag); let r2 = 0.68; let f0 = mix(0.028, 0.022, islak); let F = fres(f0, vh);
     var nd = n; if (damla > 0.0) { nd = normalize(n + (vec3f(gurultu(v.yerel * 900.0 + 1.3), gurultu(v.yerel * 900.0 + 5.1), gurultu(v.yerel * 900.0 + 9.7)) - 0.5) * damla * 0.9); }
     let nlp = max(dot(nd, L), 0.0); let nhd = max(dot(nd, H), 0.0); let oyuk = mix(1.0, gz.z, 0.55 * yakin); var sp = K.gunesR * s * nlp * F * (0.45 * ggx(nhd, nv, nlp + 1e-4, r) + 0.55 * ggx(nhd, nv, nlp + 1e-4, r2));
     let R = reflect(-V, nd); sp += mix(ortam(R, r2), ortam(R, r), 0.45) * ortamCarpan(vec3f(f0), 0.55, nv) * mix(1.0, ao, 0.85) * clamp(ao * 1.4 - 0.15, 0.0, 1.0); sp *= oyuk * mix(1.0, 0.35, kil);

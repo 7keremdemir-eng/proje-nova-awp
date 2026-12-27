@@ -8,6 +8,12 @@ from mathutils import Vector
 from PIL import Image
 K, SIL, SILAO, OUT = sys.argv[1:5]; rs = np.random.RandomState(11)
 
+def sakla(is_, *g):   # ağır adımlar girdisi değişmedikçe yeniden hesaplanmaz (<çıktı>/onbellek)
+    import hashlib, os, pickle; h = hashlib.sha1(is_.__name__.encode() + is_.__code__.co_code)
+    for a in g: h.update(np.ascontiguousarray(a).tobytes())
+    os.makedirs(OUT + '/onbellek', exist_ok=True); y = f'{OUT}/onbellek/{h.hexdigest()}.npz'
+    if os.path.exists(y): return [v for v in np.load(y).values()]
+    r = is_(); np.savez(y, *r); return list(r)
 # ---- kaynak ağ ----
 V = []; T = []; F = {}; g = None
 for l in open(K + '/base.obj'):
@@ -88,16 +94,22 @@ fbm = lambda p, s, o=4: sum(gurultu(p + 7.3 * i, s * 2 ** i) / 2 ** i for i in r
 el = np.array([ix[k] for k in KE if k.startswith(('wrist', 'meta', 'finger'))]); bas = np.array([ix[k] for k in ('neck01', 'neck02', 'neck03', 'head', 'jaw', 'eye.L', 'eye.R')]); fb = F['body']; vi = fb[:, :, 0]
 m = (W[vi][:, :, bas].sum(2).mean(1) > .3) & (V[vi][:, :, 1].mean(1) > 1.44) | (V[vi][:, :, 1].mean(1) > 1.462) & (abs(V[vi][:, :, 0]).mean(1) < .13) | (W[vi][:, :, el].sum(2).mean(1) > .25)
 fs = fb[m]; u, q0 = sik(fs[:, :, 0]); tu, tq = sik(fs[:, :, 1]); M1, q1 = bol(q0, len(u)); Mt, tq1 = boluv(tq, len(tu)); SV = M1 @ V[u]; ST = M1 @ VT[u]; SW = M1 @ W[u]; SD = np.array([M1 @ d[u] for d in D]); SN = normal(SV, q1)
-t = T[tu]; o = np.zeros_like(t); X, Y = t[:, 0], 1 - t[:, 1]   # adaları (bağlı parçalar) iki boyutlu dokuya yeniden yerleştir
+t = T[tu]; o = np.zeros_like(t); X, Y = t[:, 0].copy(), 1 - t[:, 1]; EL_ADA = (.355, .795, .535, .545, 2.28)   # adaları (bağlı parçalar) iki boyutlu dokuya yeniden yerleştir
 from scipy.sparse.csgraph import connected_components
 _, ada = connected_components(sp.csr_matrix((np.ones(tq.size), (tq.ravel(), np.roll(tq, -1, 1).ravel())), (len(t), len(t))), directed=False)
-KUTU = [((.63, 1, .17, .858), (.005, .005, 1.43)), ((.35, .775, .795, 1), (.545, .01, 1.05)), ((.2, .56, 0, .15), (.545, .24, 1.22)), ((0, .16, .35, .47), (.55, .45, 1.2)), ((.75, .935, .858, 1), (.76, .45, 1.1)), ((0, .8, .15, .24), (.545, .7, .5))]
+KUTU = [((.63, 1, .17, .858), (.005, .005, 1.43)), ((.355, .575, .795, 1), (EL_ADA[2], EL_ADA[3], EL_ADA[4])), ((.222, .56, 0, .15), (.545, -.02, 1.42)), ((0, .16, .35, .47), (.55, .25, 1.2)), ((.75, .935, .858, 1), (.76, .25, 1.1)), ((0, .8, .15, .24), (.545, .40, .5))]
 for c in range(ada.max() + 1):
-    s_ = ada == c; mx, my_ = (X[s_].min() + X[s_].max()) / 2, (Y[s_].min() + Y[s_].max()) / 2
+    s_ = ada == c
+    if X[s_].min() > .56 and X[s_].max() < .775 and Y[s_].min() > .795: X[s_] = 1.1238 - X[s_]   # sol el, sağ elin adasına aynalanır
+    mx, my_ = (X[s_].min() + X[s_].max()) / 2, (Y[s_].min() + Y[s_].max()) / 2
     for (x0, x1, y0, y1), (ax, ay, s) in KUTU:
         if x0 <= mx <= x1 and y0 <= my_ <= y1: o[s_] = np.stack([ax + (X[s_] - x0) * s, ay + (Y[s_] - y0) * s], 1); break
     else: print('ada yersiz', c, mx, my_, s_.sum())
-SU = Mt @ o; print('deri', len(SV), len(q1), 'uv dışı', int((o[:, 0] == 0).sum()))
+SU = Mt @ o
+# eller bir kez daha bölünür: boğum, kiriş ve tırnak kenarı için ~1 mm'lik ağ
+eq_ = (M1 @ V[u])[q1][:, :, 1].mean(1) < 1.4; ue_, qe_ = sik(q1[eq_]); Me_, qe2 = bol(qe_, len(ue_)); q1 = np.concatenate([q1[~eq_], qe2 + M1.shape[0]]); M1 = sp.vstack([M1, Me_ @ M1[ue_]]).tocsr()
+uu_, tq_ = sik(tq1[eq_]); Mu_, tq2 = boluv(tq_, len(uu_)); tq1 = np.concatenate([tq1[~eq_], tq2 + len(SU)]); SU = np.concatenate([SU, Mu_ @ SU[uu_]])
+SV = M1 @ V[u]; ST = M1 @ VT[u]; SW = M1 @ W[u]; SD = np.array([M1 @ d[u] for d in D]); SN = normal(SV, q1); assert SU[np.unique(tq1)].min() > 0 and SU[np.unique(tq1)].max() < 1, 'doku adası taşıyor'; print('deri', len(SV), len(q1), 'uv dışı', int((o[:, 0] == 0).sum()))
 eL, eR = P('eye.L'), P('eye.R'); ex, ey, ez = eL
 yari = {}
 for s in 'lr': k = np.unique(F[f'helper-{s}-eye'][:, :, 0]); c = V[k].mean(0); yari[s] = (c, np.linalg.norm(V[k] - c, axis=1).mean())
@@ -140,6 +152,33 @@ def kose_(P_):   # dış köşe sivrilir: kapaklar köşeye doğru birbirine yak
 V = it(kose_(V)); SV = it(kose_(SV)); SV0 = SV; SAC = 0 * SAC; ka_ = np.linspace(0, .34, 13); ko_ = []
 for a in ka_: SV = it(kaldir(SV0, a)); ko_.append(ortme(0))
 kal_ = float(np.interp(-.18, -np.array(ko_), ka_)); SV = it(kaldir(SV0, kal_)); V = it(kaldir(V, kal_)); SD = np.array([it(SV + d_) - SV if n_.startswith('eye-') else d_ for n_, d_ in zip(MO, SD)]); print('kapak kaldırma', np.round(ko_, 2).tolist(), 'açı', round(kal_, 3), 'örtme', round(ortme(0), 3)); SN = normal(SV, q1)
+# ---- heykel: el sırtı kirişleri, boğumlar, parmak yastıkları, bilek çıkıntısı, ayalar; boyunda sternokleidomastoid ve gırtlak (ölçüler: metre)
+def heykel(P_, N_):
+    k_ = np.zeros(len(P_)); bump = lambda r2, s: np.exp(-r2 / s ** 2); el_ = P_[:, 1] < 1.4
+    for d in 'LR':
+        s_ = np.nonzero(el_ & ((P_[:, 0] > 0) == (d == 'L')))[0]; p = P_[s_]; n = N_[s_]; bil = P('wrist.' + d); M = [P(f'finger{i}-1.{d}') for i in range(1, 6)]; av = bir0(np.cross(M[1] - bil, M[4] - bil)); av = av if av[1] > 0 else -av; f_ = bir0(M[2] - bil); yn = bir0(np.cross(av, f_)); yn = yn if (M[4] - M[1]) @ yn > 0 else -yn   # sırt, ileri, küçük parmak yanı
+        srt = np.clip(n @ av * 1.4 - .15, 0, 1); avc = np.clip(-(n @ av) * 1.4 - .15, 0, 1); h_ = np.zeros(len(p))
+        for i in range(1, 5):
+            m = M[i]; e = bir0(m - bil); r = p - m; s = r @ e; y_ = r @ bir0(np.cross(av, e)); h_ += srt * .0017 * bump((s - .001) ** 2 + (y_ * 1.25) ** 2, .0085)                                         # metakarp başı
+            if i < 4: o_ = (M[i] + M[i + 1]) / 2 - p; h_ -= srt * .0013 * bump((o_ @ e) ** 2 * .7 + (o_ @ yn) ** 2 * 1.6, .0080)                                                           # boğum araları
+            b2 = bil + yn * .004 * (i - 2.5) + e * .010; L = np.linalg.norm(m - b2); e2 = (m - b2) / L; r = p - b2; s = r @ e2 / L; y_ = r @ bir0(np.cross(av, e2)); h_ += srt * .00085 * bump(y_ ** 2, .0023) * np.clip(s / .25, 0, 1) * np.clip((1.02 - s) / .15, 0, 1)   # parmak açan kas kirişi
+        for i in range(0, 5):
+            ek = [M[i]] + [P(f'finger{i + 1}-{j}.{d}') for j in (2, 3)] + [JT[ix[f'finger{i + 1}-3.{d}']]]
+            for j in (1, 2):
+                if i == 0 and j == 1: continue
+                e = bir0(ek[j + 1] - ek[j - 1]); r = p - ek[j]; s = r @ e; R = np.linalg.norm(r - np.outer(s, e), axis=1); ic = R < .0155; h_ += ic * (srt * .00065 * bump(s ** 2, .0055) - avc * .0007 * bump(s ** 2, .0020))                       # eklem sırtı, avuç yanında büküm çizgisi
+            for j in range(3):
+                if i == 0 and j == 0: continue
+                c = (ek[j] + ek[j + 1]) / 2 + (ek[j + 1] - ek[j]) * (.12 if j == 2 else 0); e = bir0(ek[j + 1] - ek[j]); r = p - c; s = r @ e; R = np.linalg.norm(r - np.outer(s, e), axis=1); h_ += (R < .0155) * avc * (.0010 if j == 2 else .0006) * bump(s ** 2, .0075)   # parmak yastığı
+        c = bil + yn * .021 + av * .010 - f_ * .012; h_ += .0022 * bump(((p - c) ** 2).sum(1), .0095) * np.clip(n @ (av + yn * .8), 0, 1)                                                                                     # ulna başı
+        c = bil - yn * .017 + av * .004 - f_ * .004; h_ += .0010 * bump(((p - c) ** 2).sum(1), .0090) * np.clip(n @ (av - yn), 0, 1)                                                                                          # radius çıkıntısı
+        c = (M[0] + P('finger1-2.' + d)) / 2 - av * .012; h_ += avc * .0016 * bump(((p - c) ** 2).sum(1), .019); c = bil + yn * .024 + f_ * .035 - av * .012; h_ += avc * .0011 * bump(((p - c) ** 2).sum(1), .020)                # başparmak ve küçük parmak ayası
+        k_[s_] += h_
+    s_ = np.nonzero(~el_ & (P_[:, 1] < 1.64) & (P_[:, 1] > 1.44))[0]; p = P_[s_]; n = N_[s_]; h_ = np.zeros(len(p)); ax_ = abs(p[:, 0]); alt_ = np.array([.014, 1.462]); ust_ = np.array([.062, ey - .050])
+    yz = np.array([p[np.argmin(((np.stack([ax_, p[:, 1]], 1) - q_) ** 2).sum(1) + (p[:, 2] < z_) * 9), 2] for q_, z_ in ((alt_, 0.), (ust_, -.06))]); A3 = np.array([alt_[0], alt_[1], yz[0]]); B3 = np.array([ust_[0], ust_[1], yz[1]]); e = B3 - A3; L = np.linalg.norm(e); e /= L; q_ = np.stack([ax_, p[:, 1], p[:, 2]], 1); r = q_ - A3; s = r @ e; nm = bir0(np.array([.45, 0, .9])); y_ = r @ bir0(np.cross(nm, e)); on_ = np.clip(n[:, 2] * .9 + abs(n[:, 0]) * .8, 0, 1) * (p[:, 2] > -.045)
+    h_ += on_ * np.clip(s / .02, 0, 1) * np.clip((L * .95 - s) / .03, 0, 1) * (.0026 * bump(y_ ** 2, .0085) - .0012 * bump((abs(y_) - .015) ** 2, .0055)); h_ += .0022 * bump(ax_ ** 2 * 1.3 + (p[:, 1] - (ey - .152)) ** 2 * .6, .0095) * (n[:, 2] > .3); k_[s_] += h_
+    return P_ + N_ * k_[:, None]
+bir0 = lambda a: a / (np.linalg.norm(a) + 1e-12); SV = heykel(SV, SN); SN = normal(SV, q1)
 # ---- doku: konum haritası üstünde anatomi boyası (melanin, kan, kıl gölgesi) ----
 N = 2048; PM = np.zeros((N, N, 3), np.float32); NMAP = np.zeros((N, N, 3), np.float32); MK = np.zeros((N, N), bool)
 def boya(uv, tri, vi_):
@@ -150,7 +189,7 @@ def boya(uv, tri, vi_):
         if abs(d) < 1e-9: continue
         l0 = ((p[1, 1] - p[2, 1]) * (xs - p[2, 0]) + (p[2, 0] - p[1, 0]) * (ys - p[2, 1])) / d; l1 = ((p[2, 1] - p[0, 1]) * (xs - p[2, 0]) + (p[0, 0] - p[2, 0]) * (ys - p[2, 1])) / d; l2 = 1 - l0 - l1; ku = np.minimum(np.minimum(l0, l1), l2); w = 1.2 / max(np.sqrt(abs(d)), 1); s = (ku > -w) & ((ku >= -1e-6) | ~MK[y0:y1, x0:x1])
         L = np.stack([l0, l1, l2], -1)[s]; PM[y0:y1, x0:x1][s] = L @ SV[b]; NMAP[y0:y1, x0:x1][s] = L @ SN[b]; MK[y0:y1, x0:x1][s] = True
-boya(SU, uc(tq1), uc(q1)); p = PM[MK].astype(float); nn = NMAP[MK].astype(float); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
+PM, NMAP, MK = sakla(lambda: (boya(SU, uc(tq1), uc(q1)), (PM, NMAP, MK))[1], SU, tq1, q1, SV.round(7)); p = PM[MK].astype(float); nn = NMAP[MK].astype(float); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
 x, y, z = p.T; ax = abs(x); yuz = y > 1.4; G = lambda a, b, r, r2=None: np.exp(-((ax - a) / r) ** 2 - ((y - b) / (r2 or r)) ** 2) * (z > ez - .05) * yuz
 du = np.unique(F['body'][:, :, 0]); agizY = V[du][np.argmin(abs(V[du, 0]) + (V[du, 2] < ez) * 9 + abs(V[du, 1] - (ey - .068)) * .5)][1]
 ud = np.array([J('oris05', 'tail'), J('oris01', 'tail'), J('oris03.L', 'tail'), J('oris07.L', 'tail')]); my = (ud[0][1] + ud[1][1]) / 2; mw = .0265; print('ağız', my, ud.round(3).tolist(), 'göz y', ey)
@@ -158,7 +197,7 @@ zb = np.zeros_like(x); burunU = z[(ax < .004) & (y > my) & (y < ey)].max(); by_ 
 kav = .0085 * np.clip(1 - (ax / mw) ** 2, 0, 1) ** .5; ust = my + kav * (1 - .28 * np.exp(-(ax / .0035) ** 2)); alt = my - kav * 1.22
 dudak = np.clip((ust - y) / .0016 + .5, 0, 1) * np.clip((y - alt) / .002 + .5, 0, 1) * (ax < mw) * (z > ez - .03) * yuz
 g1 = fbm(p, 45, 4); g2 = fbm(p + 3, 260, 3); g3 = fbm(p + 9, 900, 2)
-yum_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); N4 = 4096; F4, H4, O4 = tarama.pisir(ST, normal(ST, q1), q1, SU, tq1, TAR, KAY, N4); kucult = lambda a: a.reshape(N, 2, N, 2, *a.shape[2:]).mean((1, 3)); kiz_ = F4[..., 2] / np.maximum(F4[..., 1], 1e-3); F4[..., 2] = np.where(kiz_ > .86, F4[..., 1] * (.86 + .25 * (kiz_ - .86)), F4[..., 2])   # stüdyo flaşının sakal altına verdiği mor kayma
+yum_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); N4 = 4096; F4, H4, O4 = sakla(lambda: tarama.pisir(ST, normal(ST, q1), q1, SU, tq1, TAR, KAY, N4), ST.round(7), q1, SU, tq1); kucult = lambda a: a.reshape(N, 2, N, 2, *a.shape[2:]).mean((1, 3)); kiz_ = F4[..., 2] / np.maximum(F4[..., 1], 1e-3); F4[..., 2] = np.where(kiz_ > .86, F4[..., 1] * (.86 + .25 * (kiz_ - .86)), F4[..., 2])   # stüdyo flaşının sakal altına verdiği mor kayma
 F2, O2 = kucult(F4), kucult(O4)
 # fotoğraftaki kirpik ve kapak gölgesi lekesi: göz çevresinde komşusundan koyu kalan yer, komşu tonuna çekilir (kirpiği zaten teller çiziyor)
 from scipy.ndimage import gaussian_filter as gf_
@@ -184,12 +223,12 @@ def kasli(q):   # kaşın yeri fotoğraftan okunur
 def kasli0(p): x, y, z = p.T; ax = abs(x); return np.clip(1.35 - abs(y - kasy(ax)) / np.interp(ax, [.011, .03, .055], [.0066, .0060, .0026]), 0, 1) * np.clip((ax - .0100) / .010, 0, 1) ** .8 * np.clip((ex + .030 - ax) / .010, 0, 1) * (z > ez - .03)
 def sakalli(p):
     x, y, z = p.T; ax = abs(x); yan = np.clip((my + .012 + 1.15 * np.maximum(0, ax - .036) - y) / .026, 0, 1) * np.clip((y - (my - .078)) / .022, 0, 1) * np.clip((z - ez + .098) / .02, 0, 1); biy = np.exp(-((y - my - .013) / .0062) ** 2) * np.clip((.034 - ax) / .010, 0, 1) * (z > ez - .02); f = np.exp(-((y - my + .014) / .004) ** 2) * (ax < .012); return np.clip(np.maximum(yan * (1 - .35 * np.exp(-((ax - .031) / .010) ** 2) * (y > my - .02)), np.maximum(biy, f)), 0, 1) * (y > 1.4)
-kil = .70 * sacli(p) ** 1.4 +   .46 * kasli(p) ** 1.3 * 0
+kil = .78 * sacli(p) ** 1.15 +   .46 * kasli(p) ** 1.3 * 0
 # yükseklik: dudak çizgisi, alın, göz kenarı, boyun kırışığı, el eklemleri, tırnak
 h = .00007 * g2 + .00005 * g3; h -= .00016 * dudak * np.clip(np.sin(x * 2600 + 5 * g2), -.2, 1); aln = np.exp(-((y - ey - .055) / .016) ** 2) * np.exp(-(ax / .038) ** 2) * (z > ez); hk = -.00034 * aln * np.clip(np.sin((y + .004 * np.cos(x * 55) + .0015 * g1) * 760), .3, 1)
 kaz = np.exp(-((ax - ex - .025) / .009) ** 2 - ((y - ey) / .011) ** 2) * (z > ez - .04) * yuz; hk -= .00030 * kaz * np.clip(np.sin(np.arctan2(y - ey, ax - ex - .008) * 17), .1, 1); by = (y < my - .075) & yuz; hk -= .00016 * by * np.clip(np.sin((y + .010 * np.cos(x * 22)) * 420 + 1.5 * g1), .55, 1)
 gl = np.exp(-((ax - .0085) / .0022) ** 2 - ((y - ey - .026) / .012) ** 2) * (z > ez - .02) * yuz; nas = np.exp(-((ax - .026 - .55 * np.clip(by_ - y, 0, .05)) / .0022) ** 2) * np.clip((by_ + .006 - y) / .008, 0, 1) * np.clip((y - my + .012) / .012, 0, 1) * (z > ez - .05) * yuz; hk -= .00036 * gl + .00034 * nas   # kaş arası dikey çizgiler, burun kanadı çizgisi
-tir = np.zeros(len(p)); pc = p[~yuz]; nc = nn[~yuz]; hh = np.zeros(len(pc)); tt = np.zeros(len(pc)); mm = np.zeros(len(pc))
+tir = np.zeros(len(p)); pc = p[~yuz]; nc = nn[~yuz]; hh = np.zeros(len(pc)); tt = np.zeros(len(pc)); mm = np.zeros(len(pc)); hke = np.zeros(len(pc)); tkn = np.zeros(len(pc)); ayca = np.zeros(len(pc)); ucb = np.zeros(len(pc))
 for d in 'LR':
     av = np.cross(P('finger2-1.' + d) - P('wrist.' + d), P('finger5-1.' + d) - P('wrist.' + d)); av /= np.linalg.norm(av); av *= 1 if d == 'L' else -1   # el sırtı yönü
     if av[1] < 0: av = -av
@@ -197,23 +236,49 @@ for d in 'LR':
         ek_ = [P(f'finger{i}-{j}.{d}') for j in (1, 2, 3)] + [JT[ix[f'finger{i}-3.{d}']]]; dr = av if i > 1 else av * .35 + np.cross(ek_[3] - ek_[2], av) * 0 + np.array([(-1 if d == 'L' else 1) * .4, .2, .75])
         dr = dr / np.linalg.norm(dr)
         for j in (1, 2):   # boğum çizgileri
-            e_ = (ek_[j + 1] - ek_[j - 1]); e_ /= np.linalg.norm(e_); r = pc - ek_[j]; s = r @ e_; R = np.linalg.norm(r - np.outer(s, e_), axis=1); k = np.exp(-(s / .0065) ** 2) * (R < .016); hh -= .00026 * k * np.clip(np.sin(s * 2700 + 2 * gurultu(pc, 300)), .15, 1); mm += .05 * k * (nc @ dr > .1)
-        e_ = ek_[3] - ek_[2]; L = np.linalg.norm(e_); e_ /= L; r = pc - ek_[2]; s = r @ e_ / L; ya = np.cross(e_, dr); yn = r @ ya; R = np.linalg.norm(r - np.outer(s * L, e_), axis=1); tt = np.maximum(tt, np.clip((s - .48) / .06, 0, 1) * np.clip((.0068 - abs(yn)) / .0012, 0, 1) * (nc @ dr > .45) * (R < .02) * (s < 1.25))
-tir[~yuz] = tt; h[~yuz] += hh; mel[~yuz] += mm; mel *= 1 - .6 * tir; hb = hb * (1 - tir) + .30 * tir
-damar = np.clip(1 - abs(gurultu(p * [1, 1, 1] + 4, 62)) * 16, 0, 1) * ~yuz * (nn[:, 1] > .2); h += .00012 * damar * (1 - tir); mel += .012 * damar * (1 - tir)
+            e_ = (ek_[j + 1] - ek_[j - 1]); e_ /= np.linalg.norm(e_); r = pc - ek_[j]; s = r @ e_; R = np.linalg.norm(r - np.outer(s, e_), axis=1); k = np.exp(-(s / .0065) ** 2) * (R < .016); dl = np.clip(np.sin(s * 2350 + 2.2 * gurultu(pc, 260) + .8 * np.sin(pc @ np.cross(e_, dr) * 420)), 0, 1) ** 1.5 * (nc @ dr > -.1) + 1.3 * np.exp(-(s / .0011) ** 2) * (nc @ dr <= -.1); hh -= .00010 * k * dl; hke -= .00034 * k * dl; mm += .05 * k * (nc @ dr > .1)
+        e_ = ek_[3] - ek_[2]; L = np.linalg.norm(e_); e_ /= L; r = pc - ek_[2]; s = r @ e_ / L; ya = np.cross(e_, dr); yn = r @ ya; R = np.linalg.norm(r - np.outer(s * L, e_), axis=1); tt = np.maximum(tt, np.clip((s - .48) / .06, 0, 1) * np.clip((.0068 - abs(yn)) / .0012, 0, 1) * (nc @ dr > .45) * (R < .02) * (s < 1.25)); ta_ = (nc @ dr > .25) * (R < .02) * (s < 1.3); kn_ = np.maximum(abs(yn) - .0066, (.50 - s) * L); tkn = np.maximum(tkn, np.exp(-(kn_ / .0006) ** 2) * ta_ * (s > .42)); ayca = np.maximum(ayca, np.clip((.60 - s - (yn / .011) ** 2 * .35) / .035, 0, 1) * ta_ * (s > .5)); ucb = np.maximum(ucb, np.clip((s - 1.02) / .05, 0, 1) * ta_)
+tir[~yuz] = tt; h[~yuz] += hh - .00030 * tkn + .00012 * tt; hk[~yuz] += hke; mel[~yuz] += mm; mel *= 1 - .6 * tir; hb = hb * (1 - tir) + .30 * tir
+dv_ = np.clip(1 - abs(gurultu(p + 4 + .003 * np.sin(p[:, [1, 2, 0]] * 210), 52)) * 7, 0, 1); damar = dv_ * dv_ * (3 - 2 * dv_) * ~yuz * np.clip((nn[:, 1] - .15) / .3, 0, 1) ; h += .00030 * damar * (1 - tir); mel += .010 * damar * (1 - tir)
 kapi = lambda v: np.clip(v * 255 + rs.uniform(-.5, .5, len(v)), 0, 255).astype(np.uint8); im = np.zeros((N, N, 3), np.uint8); im[..., 0] = 40; im[..., 1] = 60; im[MK] = np.stack([kapi(mel), kapi(hb), kapi(kil)], 1); Image.fromarray(im).save(OUT + '/deri.webp', quality=90, method=6)
+# renk: fotoğraf; elde ve taramanın bittiği yerde aynı tona ayarlanmış melanin/kan modeli
+mod = np.array([.80, .665, .60]) * np.exp(-(mel * (.55 + .1 * 8))[:, None] * 1.55 * np.array([1., 1.5, 2.35])) * np.exp(-hb[:, None] * np.array([.36, 1.95, 1.72])); sc = (ok_ > .9) & yuz & (sacli(p) < .1) & (abs(y - my) > .03) & (y > my); oran = np.median(fo[sc], 0) / np.median(mod[sc], 0); print('foto/model tonu', oran.round(3)); M2 = np.zeros((N, N, 3)); mo2 = mod * oran
+# boyun ve kulak arkası: taramanın bittiği yerdeki fotoğraf tonu yüzey boyunca yumuşak yayılır, üstünde yalnız modelin ince oynaması kalır (dikiş yok)
+kay_ = np.nonzero((ok_ > .97) & yuz & (sacli(p) < .02) & (abs(lum / np.median(lum[sc]) - 1) < .35) & ((y < my - .05) | (ax > .06)))[0]; kay_ = kay_[rs.choice(len(kay_), 30000, replace=len(kay_) < 30000)]; hd_ = np.nonzero(yuz & (ok_ < .995))[0]; dd_, ii_ = cKDTree(p[kay_]).query(p[hd_], k=160, workers=-1); w_ = np.exp(-(dd_ / (.012 + dd_[:, :1] * .6)) ** 2); alc = (np.log(fo[kay_])[ii_] * w_[..., None]).sum(1) / w_.sum(1, keepdims=True); yer_ = np.log(mod); ort_m = np.median(yer_[sc], 0); mo2[hd_] = np.exp(alc + (yer_[hd_] - ort_m) * .55)
+# eller: renk oynaması CC0 el fotoğrafından (kaynak/el-*.png: el sırtı, avuç çizgileri, boğum kızarması), ton yüzle aynı kan/melanin düzeyinde
+from scipy.ndimage import map_coordinates as mc_
+iy_, ix_ = np.nonzero(MK); eh_ = np.nonzero(~yuz)[0]; ex_ = (((ix_[eh_] + .5) / N - EL_ADA[2]) / EL_ADA[4] + EL_ADA[0]) * 2048 - 720 - .5; ey_ = (((iy_[eh_] + .5) / N - EL_ADA[3]) / EL_ADA[4] + EL_ADA[1]) * 2048 - 1630 - .5; or_ = 0
+for ad_, pay_ in (('yasli', .60), ('genc', .55)):
+    im_ = np.log(np.maximum((np.asarray(Image.open(KAY + f'/el-{ad_}.png').convert('RGB')) / 255.) ** 2.2, .01)); dg_ = np.stack([mc_(im_[..., k], [ey_, ex_], order=3, mode='nearest') for k in range(3)], 1); gn_ = np.stack([mc_(gf_(im_[..., k], 26), [ey_, ex_], order=1, mode='nearest') for k in range(3)], 1); or_ = or_ + pay_ * ((dg_ - gn_) + .55 * (gn_ - np.median(gn_, 0)))
+elt = np.log(mod[eh_]) - np.median(np.log(mod[eh_]), 0); eld = np.median(np.log(fo[sc]), 0) + np.array([-.10, -.13, -.17]); te_ = tir[eh_][:, None]; mo2[eh_] = np.exp(eld + elt * .5 * (1 - te_) + np.clip(or_, -1.1, .55) * (1 - .8 * te_) + te_ * np.array([.10, .02, .06]) + (ayca[:, None] * [.10, .22, .24] + ucb[:, None] * [.25, .42, .42]) * te_ - .35 * tkn[:, None] * [.5, 1, 1])
+h[eh_] += np.clip(or_ @ [.3, .4, .3], -.5, .25) * .00042 * (1 - tir[eh_]); print('el rengi', np.median(mo2[eh_], 0).round(3), 'yüz', np.median(fo[sc], 0).round(3), 'boyun', np.median(mo2[hd_], 0).round(3)); M2[MK] = mo2
 # normal: yüksekliğin doku eğimi, gerçek texel boyuna bölünür
 H = np.zeros((N, N)); H[MK] = h; tx = np.maximum(np.linalg.norm(np.gradient(PM, axis=1), axis=2), 5e-5); ty = np.maximum(np.linalg.norm(np.gradient(PM, axis=0), axis=2), 5e-5); gx = np.gradient(H, axis=1) / tx; gy = np.gradient(H, axis=0) / ty; ic = MK & np.roll(MK, 2, 0) & np.roll(MK, -2, 0) & np.roll(MK, 2, 1) & np.roll(MK, -2, 1); gx[~ic] = 0; gy[~ic] = 0
 # gerçek gözenek: 4096'lık yükseklik haritası, fotoğraf rengiyle birlikte
-buyut = lambda a: np.kron(a, np.ones((2, 2), np.float32)); mm4 = buyut(np.minimum(tx, 6e-4).astype(np.float32)) / 2; my4 = buyut(np.minimum(ty, 6e-4).astype(np.float32)) / 2; h4 = H4 * O4 * tarama.GOZENEK; gx4 = np.gradient(h4, axis=1) / mm4; gy4 = np.gradient(h4, axis=0) / my4; k4 = O4 > .98; gx4[~k4] = 0; gy4[~k4] = 0; print('gözenek eğimi', np.percentile(abs(gx4[k4]), [50, 95, 99]).round(3))
+buyut = lambda a: np.kron(a, np.ones((2, 2), np.float32)); mm4 = buyut(np.minimum(tx, 6e-4).astype(np.float32)) / 2; my4 = buyut(np.minimum(ty, 6e-4).astype(np.float32)) / 2; 
+# deri ince dokusu yaması: fotoğrafın tüysüz, düz bir yerinden (alın) kesilen 47 mm'lik kare; taramanın görmediği boyun ve ellere aynı gerçek gözenek ve ton oynaması döşenir
+Kb = lambda a, s: gf_(a * O4, s) / np.maximum(gf_(O4, s), 1e-3); ince_ = np.stack([np.where(O4 > .5, np.log(np.maximum(F4[..., k], .004) / np.maximum(Kb(F4[..., k], 11), .004)), 0) for k in range(3)], 2).astype(np.float32); by4 = Kb(F4[..., 1], 60); YA = 320; en_ = (9e9, 0, 0); SK = np.zeros((N, N), np.float32); SK[MK] = np.maximum(np.maximum(sacli(p), kasli(p)), sakalli(p)) + dudak
+for yy_ in range(0, N4 - YA, 40):
+    for xx_ in range(0, N4 - YA, 40):
+        w_ = np.s_[yy_:yy_ + YA, xx_:xx_ + YA]
+        if O4[w_][::8, ::8].min() < .98 or SK[yy_ // 2:(yy_ + YA) // 2:6, xx_ // 2:(xx_ + YA) // 2:6].max() > .02: continue
+        q_ = np.ptp(np.log(by4[w_][::16, ::16])) + abs(ince_[w_][::3, ::3, 1]).max() * .5
+        if q_ < en_[0]: en_ = (q_, yy_, xx_)
+print('gözenek yaması', en_); w_ = np.s_[en_[1]:en_[1] + YA, en_[2]:en_[2] + YA]
+def dose(a):   # yarım kaydırılmış kopyayla karıştırıp kenarsız döşenir yapar (dağılım korunur)
+    u_ = np.abs(np.linspace(-1, 1, YA)); k_ = np.clip((np.maximum(u_[:, None], u_[None]) - .55) / .35, 0, 1); k_ = k_ * k_ * (3 - 2 * k_); b_ = np.roll(a, (YA // 2, YA // 2), (0, 1)); return (a * (1 - k_) + b_ * k_) / np.sqrt(k_ ** 2 + (1 - k_) ** 2)
+yR = [dose(ince_[w_][..., k] - ince_[w_][..., k].mean()) for k in range(3)]; yH = dose(H4[w_] - gf_(H4[w_], 14)); MK4 = np.kron(MK, np.ones((2, 2), bool)); jy, jx = np.nonzero(MK4 & (O4 < .995)); ol_ = np.where(PM[jy // 2, jx // 2, 1] < 1.4, .198, .245) / .147; kd_ = [(jy * ol_) % YA, (jx * ol_) % YA]; ek_h = np.zeros((N4, N4), np.float32); ek_h[jy, jx] = mc_(yH, kd_, order=1, mode='wrap') * (1 - O4[jy, jx]); IN4 = np.zeros((N4, N4, 3), np.float32)
+for k in range(3): IN4[jy, jx, k] = mc_(yR[k], kd_, order=1, mode='wrap') * 1.25
+h4 = (H4 * O4 + ek_h * 1.3) * tarama.GOZENEK; gx4 = np.gradient(h4, axis=1) / mm4; gy4 = np.gradient(h4, axis=0) / my4; k4 = MK4 & (np.minimum(np.roll(MK4, 3, 0) & np.roll(MK4, -3, 0), np.roll(MK4, 3, 1) & np.roll(MK4, -3, 1))); gx4[~k4] = 0; gy4[~k4] = 0; print('gözenek eğimi', np.percentile(abs(gx4[k4]), [50, 95, 99]).round(3))
 yag = np.full((N, N), .30); pz = np.full(len(p), .30); pz += .30 * G(0, by_, .016) + .22 * G(0, ey + .045, .035, .025) + .12 * G(.03, ey - .025, .02) + .28 * dudak + .45 * tir - .1 * ~yuz; yag[MK] = pz
 im = np.stack([np.clip(128 - gx * 118, 0, 255), np.clip(128 - gy * 118, 0, 255), np.clip(yag * 255, 0, 255)], 2).astype(np.uint8); Image.fromarray(im).save(OUT + '/deri-n.webp', quality=92, method=6)
 im4 = np.stack([np.clip(128 - (buyut(gx) + gx4) * 118, 0, 255), np.clip(128 - (buyut(gy) + gy4) * 118, 0, 255), np.kron(im[..., 2], np.ones((2, 2)))], 2).astype(np.uint8); Image.fromarray(im4).save(OUT + '/deri-n4.webp', quality=88, method=6); Image.fromarray(im4).resize((N, N), Image.BOX).save(OUT + '/deri-n.webp', quality=90, method=6)
-# renk: fotoğraf; elde ve taramanın bittiği yerde aynı tona ayarlanmış melanin/kan modeli
-mod = np.array([.80, .665, .60]) * np.exp(-(mel * (.55 + .1 * 8))[:, None] * 1.55 * np.array([1., 1.5, 2.35])) * np.exp(-hb[:, None] * np.array([.36, 1.95, 1.72])); sc = (ok_ > .9) & yuz & (sacli(p) < .1) & (abs(y - my) > .03) & (y > my); oran = np.median(fo[sc], 0) / np.median(mod[sc], 0); print('foto/model tonu', oran.round(3)); M2 = np.zeros((N, N, 3)); M2[MK] = mod * oran * (1 - .25 * tir[:, None] * 0)
-R4 = F4 * O4[..., None] + np.stack([np.asarray(Image.fromarray(M2[..., k].astype(np.float32)).resize((N4, N4), Image.BILINEAR)) for k in range(3)], 2) * (1 - O4[..., None]); R4 = (np.clip(R4, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8); Image.fromarray(R4).save(OUT + '/renk4.webp', quality=88, method=6); Image.fromarray(R4).resize((N, N), Image.LANCZOS).save(OUT + '/renk.webp', quality=90, method=6)
+# yakın bakış karşıtlığı: gözenek ve leke tonu iki ölçekte güçlenir (ortalama renk değişmez); sakal bölgesinde kıl kökü noktaları
+geri_ = np.stack([np.where(O4 > .5, np.log(np.maximum(Kb(F4[..., k], 11), .004) / np.maximum(Kb(F4[..., k], 46), .004)), 0) for k in range(3)], 2); F4 = (F4 * np.exp(np.clip(ince_ * .75 + geri_ * .22, -.7, .5))).astype(np.float32)
+nk_ = np.zeros((N4, N4), np.float32); sk4 = np.kron(SM_ := (lambda a: (a.__setitem__(MK, sakalli(p) * (1 - dudak)), a)[1])(np.zeros((N, N), np.float32)), np.ones((2, 2), np.float32)); nk_[rs.rand(N4, N4) < .0125 * sk4] = 1; nk_ = np.clip(gf_(nk_, .75) * 3.4, 0, 1) * sk4; F4 = F4 * (1 - nk_[..., None] * np.array([.46, .44, .40], np.float32)); print('kıl kökü', int((nk_ > .5).sum()))
+R4 = F4 * O4[..., None] + np.exp(IN4) * np.stack([np.asarray(Image.fromarray(M2[..., k].astype(np.float32)).resize((N4, N4), Image.BILINEAR)) for k in range(3)], 2) * (1 - O4[..., None]); R4 = (np.clip(R4, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8); Image.fromarray(R4).save(OUT + '/renk4.webp', quality=88, method=6); Image.fromarray(R4).resize((N, N), Image.LANCZOS).save(OUT + '/renk.webp', quality=90, method=6)
 HK = np.zeros((N, N)); HK[MK] = hk; kx = np.gradient(HK, axis=1) / tx; ky = np.gradient(HK, axis=0) / ty; kx[~ic] = 0; ky[~ic] = 0; SM = np.zeros((N, N)); SM[MK] = sakalli(p) * (1 - dudak)
-Image.fromarray(np.stack([np.clip(128 - kx * 118, 0, 255), np.clip(128 - ky * 118, 0, 255), SM * 255], 2).astype(np.uint8)).resize((1024, 1024), Image.BOX).save(OUT + '/kiris.webp', quality=92, method=6)   # xy: kırışık eğimi (şiddeti gerinimden gelir), z: sakal bölgesi
+Image.fromarray(np.stack([np.clip(128 - kx * 118, 0, 255), np.clip(128 - ky * 118, 0, 255), SM * 255], 2).astype(np.uint8)).save(OUT + '/kiris.webp', quality=90, method=6)   # xy: kırışık eğimi (şiddeti gerinimden gelir), z: sakal bölgesi
 # gözenek: 512'lik döşenen hücre dokusu (xy eğim, z oyuk)
 n = 512; c = rs.uniform(0, n, (2600, 2)); r = rs.uniform(1.6, 3.6, 2600); gy_, gx_ = np.mgrid[0:n, 0:n] + .5; kt = cKDTree(c, boxsize=n); d_, i_ = kt.query(np.stack([gx_.ravel(), gy_.ravel()], 1), k=2); po = np.exp(-(d_[:, 0] / r[i_[:, 0]]) ** 2).reshape(n, n); cz = np.clip(1 - (d_[:, 1] - d_[:, 0]) / 1.6, 0, 1).reshape(n, n); hg = -po * 1. - cz * .42; gx = (np.roll(hg, -1, 1) - np.roll(hg, 1, 1)) / 2; gy = (np.roll(hg, -1, 0) - np.roll(hg, 1, 0)) / 2
 Image.fromarray(np.stack([np.clip(128 - gx * 300, 0, 255), np.clip(128 - gy * 300, 0, 255), np.clip(255 + hg * 150, 0, 255)], 2).astype(np.uint8)).save(OUT + '/gozenek.webp', quality=92, method=6); print('doku tamam')
@@ -222,8 +287,9 @@ Image.fromarray(np.stack([np.clip(128 - gx * 300, 0, 255), np.clip(128 - gy * 30
 PA = []
 def ekle(v, n, tri, uv, w, mal, ao=1., kizar=0., ince=0., mor=None, kumas=None, renk=0., sinif=0, tp=0):
     c = len(v); f = lambda a: np.broadcast_to(np.asarray(a, float), (c,)).copy(); PA.append(dict(v=v, n=n, t=np.asarray(tri), uv=uv if uv is not None else np.zeros((c, 2)), w=w, mal=f(mal), ao=f(ao), k=f(kizar), i=f(ince), m=mor, ku=np.full(c, -1) if kumas is None else kumas, r=f(renk), s=sinif, tp=tp))
-def isin(v, n, bvh, uz, k=28, ice=False):
-    q = rs.normal(size=(k, 3)); q /= np.linalg.norm(q, axis=1, keepdims=True); o = np.zeros(len(v)); s = -1 if ice else 1
+def isin(v, n, bvh, uz, k=28, ice=False): return sakla(lambda: (isin_(v, n, bvh, uz, k, ice),), v.round(6), n.round(4), np.array([uz, k, ice, 1.]))[0]
+def isin_(v, n, bvh, uz, k=28, ice=False):
+    q = np.random.RandomState(5).normal(size=(k, 3)); q /= np.linalg.norm(q, axis=1, keepdims=True); o = np.zeros(len(v)); s = -1 if ice else 1
     for i in range(len(v)):
         d = q * (.45 if ice else 1) + s * n[i] * 1.03; b = Vector(v[i] + s * n[i] * .0012); t_ = 0
         for e in d:
@@ -236,7 +302,8 @@ Mn = q1.max() + 1; aoS = isin(SV, SN, bvh0, .09); inS = np.clip(isin(SV, SN, bvh
 ax = abs(SV[:, 0]); y = SV[:, 1]; z = SV[:, 2]; ys = y > 1.4; kz = np.clip(np.exp(-((ax - .042) / .024) ** 2 - ((y - ey + .042) / .026) ** 2) * (z > ez - .06) + .8 * np.exp(-(ax / .014) ** 2 - ((y - by_) / .016) ** 2) + .9 * (ax > .07) * (abs(y - ey) < .04) + .7 * (y < my - .07) * (y > 1.4), 0, 1) * ys + .35 * ~ys
 # (köşe, doku) çiftleri
 pr = np.stack([q1.ravel(), tq1.ravel()], 1); pu, pi = np.unique(pr, axis=0, return_inverse=True); qs = pi.reshape(-1, 4); a = pu[:, 0]
-ekle(SV[a], SN[a], uc(qs), SU[pu[:, 1]], SW[a], 0, aoS[a], kz[a], 1 - inS[a], SD[:, a])
+for ele in (False, True):   # baş/boyun ve eller ayrı grup: el ağı sık, uzakta daha çabuk sadeleşir
+    qb, qi = sik(qs[(SV[a[qs[:, 0]], 1] < 1.4) == ele]); b_ = a[qb]; ekle(SV[b_], SN[b_], uc(qi), SU[pu[qb, 1]], SW[b_], 0, aoS[b_], kz[b_], 1 - inS[b_], SD[:, b_] if not ele else None, sinif=3 if ele else 0)
 bir = lambda k, n: np.eye(NK)[np.full(n, ix[k])]
 # göz: kornea çıkıntılı yuvar; iris derinliği gölgelendiricide
 for s, D_ in zip('lr', 'LR'):
@@ -296,11 +363,13 @@ def sac(adet, tutam, mask, seg, en, sinif):
     serit(P_, en * rs.uniform(.75, 1.25, adet) * (.22 + .78 * yog), w0, None, 0, .30 + .30 * yum(ez - .035, ez - .005, p0[:, 2]) + .35 * (1 - yog) * (1 - .0), np.clip(.5 + .30 * rs.normal(0, 1, tutam)[ki] * .5 + rs.normal(0, .10, adet), 0, 1), bir_(n0), sinif)
 sac(9500, 420, lambda p: sacli(p) * (ustluk(p) > .35), 6, .00024, 1)
 sac(9900, 900, lambda p: sacli(p) * (ustluk(p) <= .5), 3, .00013, 1)
+ince_kil = lambda p: (sacli(p) > .015) * (1 - yum(.30, .85, sacli(p))); sac(3400, 700, ince_kil, 3, .000085, 1)   # saç çizgisindeki ince, kısa ayva tüyleri: sınır birden başlamaz
 # iç dolgu: saçın yarı yüksekliğinde kapalı bir yüzey; tellerin arasından deri görünmez, uzak kademelerde saçın hacmi budur
 ortu = lambda p: yum(.10, .95, sacli(p)) * yum(.007, .016, uzunluk(p)); qm = ortu(SV)[q1].max(1) > .02; ku_, kq = sik(q1[qm]); kv = SV[ku_]; ke_ = np.sort(np.stack([kq, np.roll(kq, -1, 1)], 2).reshape(-1, 2), 1); kE, kc = np.unique(ke_, axis=0, return_counts=True); kn_y = np.unique(kE[kc == 1]); uz_ = cKDTree(kv[kn_y]).query(kv)[0]
 KH = yukseklik(kv) * .60 * np.clip(uz_ / .026, 0, 1) ** 1.1 + .0003; kv2, kn2 = kv + SN[ku_] * KH[:, None], None; kn2 = normal(kv2, kq); ot = okt(bir_(teg(tarak(kv), SN[ku_])))
 ekle(kv2, kn2, uc(kq), np.stack([ortu(kv), np.clip(uzunluk(kv) * .4 / .09, 0, 1)], 1), SW[ku_], 2, np.clip(.30 + KH * 12, 0, .75), ot[:, 0], ot[:, 1], None, None, .5, 2)
 def kasyon(p, n): s = np.sign(p[:, :1]); a = np.abs(p[:, 0]); y_ = np.interp(a, [.012, .022, .05], [.80, .12, -.34]); return teg(np.stack([s[:, 0] * np.interp(a, [.012, .022], [.35, 1]), y_ + (kasy(a) - p[:, 1]) * 90, 0 * a], 1), n) + n * .16
+tel(lambda p: sakalli(p) * yum(my + .03, my - .02, p[:, 1]) ** .3 * .9, 5600, lambda p: np.full(len(p), .0011), .000036, lambda p, n: teg(np.stack([0 * p[:, 0], np.full(len(p), -1.), np.full(len(p), .1)], 1), n) + n * .55, 2, 1, .0)   # kirli sakal: çene, boğaz ve üst dudakta aşağı yatan kısa kıllar
 tel(lambda p: kasli(p) ** 1.6, 1500, lambda p: np.full(len(p), .0066), .000058, kasyon, 3, 1, .1)
 bvhS = BVHTree.FromPolygons([tuple(a) for a in SV], [tuple(int(i) for i in f) for f in q1])
 for s, D_ in zip('lr', 'LR'):   # kirpik
