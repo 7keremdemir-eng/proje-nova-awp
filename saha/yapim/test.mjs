@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Saha: kural testleri. node saha/yapim/test.mjs   (tarayıcı gerekmez, birkaç saniye sürer; hata varsa çıkış kodu 1)
 import assert from 'node:assert/strict'; import * as G from '../oyun.js?v=29'; import * as K from '../kosu.js?v=2';
 let n = 0, kotu = 0; const dene = (ad, f) => { try { f(); n++; } catch (e) { kotu++; console.log('OLMADI', ad, '|', e.message.split('\n')[0]); } finally { G.kural(0); G.pickMap(0); } };
@@ -74,5 +75,6 @@ dene('Han kapısı: yüzey yönü ağdan aynı gelir', () => { G.pickMap(4); con
   dene('beden: şarjörde aşağı bakar, nişanda sol göz kısılır', () => { const c = git(yeni(), 3); git(c, .5, dur({ dol: true })); assert(c.bakis[1] < -.25); git(c, 1.5, dur({ ads: 1 })); assert(c.yuz[0] > .5 && c.bakis[1] > -.2); });
   dene('beden: zıplama, iniş ve çökme güç yüzü yapar', () => { const s = dur(), c = git(yeni(), 2, s); s.ground = false; s.p[1] = .1; c.adim(1 / 60, s); assert(c.yuk > .6); git(c, 2, s); s.low = .3; c.adim(1 / 60, s); assert(c.yuk > .25); });
   dene('beden: göz bebeği ışıkta küçülür, karanlıkta büyür; ölünce açılır, soluk durur', () => { assert(bebekCapi(3000) < 2.7 && bebekCapi(.1) > 5.5); const c = git(yeni(), 5, dur(), 100, true, 60, 3000), b = c.bebek; git(c, 5, dur(), 0, false); assert(c.bebek > b + 2 && c.soluk < .05 && c.nabiz < 15); git(c, .1); assert(c.nabiz > 50 && c.solgun < .05); });
+  dene('beden: el titremesi silaha yansımaz', () => { const g = readFileSync(new URL('../gorunum.js', import.meta.url), 'utf8'); assert(!/\.titre\b/.test(g)); });
   dene('beden: 30 ve 240 karede aynı sonuç, sayı hep sonlu', () => { const s = dur({ v: [6, 0, 0] }), a = git(yeni(), 20, s, 60, true, 30), b = git(yeni(), 20, s, 60, true, 240); assert(Math.abs(a.nabiz - b.nabiz) < 1 && Math.abs(a.solgun - b.solgun) < .02); const c = yeni(); c.adim(9, dur({ v: [30, 0, 30] }), 0, true, 0); c.vurul(9); c.irkil(9); c.adim(.0001, dur(), -5, true, 1e9); for (const x of [...c.yuz, c.nabiz, c.bebek, c.soluk]) assert(Number.isFinite(x)); }); }
 console.log(kotu ? `${kotu} test geçmedi, ${n} geçti` : `${n} testin hepsi geçti`); process.exit(kotu ? 1 : 0);
