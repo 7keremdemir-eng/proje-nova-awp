@@ -176,3 +176,33 @@ Eski kararlar ve kaynakları [NOTLAR.md](NOTLAR.md) içinde (1–100). Burada ya
 - **Taşıyanın sırtında bomba görünür** (yalnız takımına), kurarken silah iner.
 - **Bağlantı sürümü 18:** alan yerleri ve kurallar değişti, eski sayfa yenilenmeden odaya giremez.
 - **Duman iki katmandır.** Üç katman kareyi %15 yavaşlatıyordu; iki katman yaklaşık %10, yalnız 8 saniye (ekran kartsız ölçüm).
+
+## 18. tur: Kervan, bomba moduna özel büyük harita
+
+Kaynak uyarısı: aşağıdaki sayfaların kendisi bu ortamdan açılamadı, sayılar arama sonuçlarındaki özetlerden alındı.
+
+- **Yeni harita, eskilere dokunulmadı.** 64 × 72 metre (ötekiler 36 × 48). Üç yol: doğuda Uzun yol, ortada Han kapısı, batıda üstü örtülü Mahzen. Dust 2'den alınan yalnız iskelettir (üç yol, iki alan, ortadan ikisine geçiş); yerleşim, ad ve görünüm bizimdir.
+- **Yalnız bomba modunda seçilir.** O moda geçince kendiliğinden gelir, moddan çıkınca önceki harita döner. Koşu, atış alanı, rozetler ve öteki modlar dört genel haritada kalır.
+- **Süreler oranlandı, kopyalanmadı.** Dust 2'de saldıran A'ya yaklaşık 16 sn, savunan 3,4 sn, A'dan B'ye 10,7 sn ([csbepro](https://csbepro.com/counter-strike-2/dust-2/)). Bizde koşu daha hızlı, tur daha kısa; 0,65–0,78 ile çarpıldı. Harita yapımcılarının kuralı da savunanın yarı sürede varmasıdır ([mapcore](https://www.mapcore.org/topic/17880-de_summer-wip/)).
+
+| Ölçüt (`yapim/kervan.mjs`) | Hedef | Sonuç |
+|---|---|---|
+| Savunan alana varış | 2,6–5,5 sn | iki alan da 3,4 |
+| Saldıran alana varış, yol başına | 8–13 sn | 8,8–11,4 |
+| İki alanın en kısa yolu farkı | en çok 1,2 sn | 1,0 |
+| A–B geçişi | 4,5–8 sn | 5,0 (ilk hedef 6–10 idi, tutmadı; savunanın arka geçidi bilerek kısa bırakıldı ve hedef değiştirildi) |
+| En erken temas | 3–8 sn | 3,4 |
+| En uzun bakış | 30–48 m | 42 |
+| En yakın siper, karelerin %95'i | en çok 4 m | 3,5 |
+| Rakip doğma yerini 4 sn içinde gören yer | 0 | 0 |
+
+- **Denge botlarla ölçüldü.** Saldıranın payı: 5v5 %55,0 (1.000 tur), 3v3 %53–54 (2.000 tur), hata payı ±%2–3. Hedef %45–55. A ve B hemen hemen eşit. Taraflar maçta değiştiği için takımlar zaten eşit koşulda oynar. İnsanla doğrulanmadı (varsayım).
+- **Dengeyi bozan iki şey bulundu.** Alan girişlerindeki siper saldıranı kolluyordu; söküldü (B'de %62'den %54'e). Savunan bot koşanları duymuyor ve yardıma tek tek geliyordu; artık iki kişinin koşusunu 16 metreden duyar, yardımcılar arkada buluşup birlikte girer. Bomba ve kurma süresini değiştirmenin belirgin etkisi olmadı, süreler aynı kaldı.
+- **Yayındaki hata:** bomba modu her haritada Liman'ın doğma yerlerini kullanıyordu. Düzeltildi. Eski haritalar yeniden ölçüldü (250 tur, ±%6, saldıranın payı 5v5 / 3v3): Liman 54/51, Fabrika 52/47, Kasaba 47/48, Gar 46/60. Gar 3v3 hedefin dışında; iki kişi sayısında da 250 turun 14'ünde ilk ölüm 5 saniyeden erken.
+- **Rakip görünümü.** 2017'de Dust 2 de oyuncu seçilsin diye aydınlatılıp sadeleştirildi ([gamedeveloper](https://www.gamedeveloper.com)). Göz hizasında düz ve açık taş var, süs 2,7 metrenin üstünde. Renk farkı (`yapim/secilme.cjs`, 40'ar örnek, ΔE ortancası): Kervan 42,5, Liman 39,3, Kasaba 38,7, Gar 38,6; 10'un altında örnek yok. Turuncu asker (38,9) maviden (49,0) zor seçilir; taraf değişimi bunu gidermez, çünkü renk takımındır.
+- **Mahzen aydınlatıldı.** İlk ışık hesabında karanlıktı; dört ışık bacası açıldı, lambalar güçlendirildi.
+- **Yön bulma.** A tarafında üst kuşak yeşil çini, B tarafında tuğla kırmızısı; duvarda ve yerde harf, kuzeyde kule, güneyde kale.
+- **Akıcılık.** Ekran kartsız, aynı ölçüm: Kervan 224 ms, Liman 206, Kasaba 215, Gar 250. En düşük kademede 84 (79–89). Ek indirme 121 KB; dokular ve ortam sesi Kasaba'nınkidir.
+- **Yol hesabı.** Kervan'da 1.040 ms'den 155 ms'ye, öteki haritalarda 240–580'den 75–100'e indi; sonuç bire bir aynı. Maç başındaki takılmayı azaltır.
+- **Damlara çıkılamaz.** “Ay yürüyüşü” kuralında sandıktan dama atlanabiliyordu, test yakaladı. Mermi ve bomba damın üstünden geçer.
+- **Bağlantı sürümü 19:** eski sayfa bu haritayı tanımaz, yenilenmeden odaya giremez.

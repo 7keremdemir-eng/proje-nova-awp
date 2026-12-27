@@ -230,3 +230,11 @@ Puan değişmedi (önceki 8,1). Alanlar: haritalar 8,3; karakter ve silah 7,8; v
 | Bomba bırakma, duvardan imha, gizli bilgi | yok / olabiliyor / sızıyor | var / olmuyor / sızmıyor | geçti |
 
 Kalan: rakip konumları savunana da gidiyor; botlar kurma ve imhayı tur başına birkaç kez bölebiliyor; gerçek telefonda ve insanlarla denenmedi.
+
+## 18. tur: Kervan
+
+Bomba moduna özel, 64 × 72 metrelik yeni harita. Ölçütler, sonuçlar ve kaynaklar KARARLAR.md 18. turda.
+
+Denendi: 80 kural testi, 3.000 turluk son denge ölçümü, on kişilik gerçek bağlantılı 5v5 (Kervan ve Liman), 8 oda 80 kişi, geç gelen, ayrılan ve kuran devri (3v3, 5v5), harita ve mod değişimi, üç ekran boyu, Derbi odası.
+
+Kalan: gerçek telefonda ve insanlarla denenmedi; Gar 3v3'te saldıran %60; turuncu takım Kervan'da maviden biraz zor seçilir; bağımsız eleştirmen bu haritayı puanlamadı.

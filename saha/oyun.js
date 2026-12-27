@@ -174,7 +174,7 @@ export const MAPS = [
   { ad: 'Kervan', not: 'Bomba moduna özel büyük harita: uzun yol, han kapısı, mahzen ve iki alan.', kutu: kervan, yari: [32, 36], isik: 15, tur: 'kur', perde: false, site: [[15, -18.6, .6], [-16, -21]],
     dog: [[[-9, 32.5], [-5.4, 33.6], [-1.8, 32.5], [1.8, 33.6], [5.4, 32.5], [9, 33.6]], [[-8, -32.5], [-4.8, -33.6], [-1.6, -32.5], [1.6, -33.6], [4.8, -32.5], [8, -33.6]]],
     // her alanın girişleri: botlar hücumdan önce burada toplanır, savunan buraya bakar
-    yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -8, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-24.8, 3, 9.4], [-24.8, 3, 17], [-17.4, 3, 9.6], [-17.2, 3, 17], [-24.5, 3, -4], [-24.5, 3, 4], [-13.4, 3, 11], [-6.6, 3, 11], [-17, 3, 21], [-17, 3, 25.8]] }
+    yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -17, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-24.8, 3, 9.4], [-24.8, 3, 17], [-17.4, 3, 9.6], [-17.2, 3, 17], [-24.5, 3, -4], [-24.5, 3, 4], [-13.4, 3, 11], [-6.6, 3, 11], [-17, 3, 21], [-17, 3, 25.8]] }
 ];
 export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, grid = null; const hazir = [];
 /** Haritayı değiştirir: bütün hesaplar bundan sonra yeni kutularla yürür */
@@ -206,7 +206,8 @@ export function stuff(p, n = [0, 1, 0]) { const x = p[0] - n[0] * .03, y = p[1] 
 export const BODY = { r: .3, h: 1.8, low: 1.2, step: .42, vault: .36 }, RUN = { walk: 5, sprint: 7, crouch: 2.5, ads: 3.2, slide: 9.4, jump: 6.95, g: 19 };
 const tall = s => lerp(BODY.h, BODY.low, s.low);
 // çakışan kutuların en yükseği: ince tabanla duvar birlikteyken duvar kazanır
-function hits(x, y, z, h) { let k = null; for (const q of SOLID) if (x + BODY.r > q.a[0] && x - BODY.r < q.b[0] && z + BODY.r > q.a[2] && z - BODY.r < q.b[2] && y + h > q.a[1] + 1e-5 && y < q.b[1] - 1e-5 && (!k || q.b[1] > k.b[1])) k = q; return k; }
+// 'bina' kutusunun damına hiçbir kuralda çıkılamaz; mermi ve bomba üstünden geçer
+function hits(x, y, z, h) { let k = null; for (const q of SOLID) if (x + BODY.r > q.a[0] && x - BODY.r < q.b[0] && z + BODY.r > q.a[2] && z - BODY.r < q.b[2] && y + h > q.a[1] + 1e-5 && (y < q.b[1] - 1e-5 || q.g === 'bina') && (!k || q.b[1] > k.b[1])) k = q; return k; }
 export const fresh = (x, z, yaw) => ({ p: [x, 0, z], v: [0, 0, 0], yaw, pitch: 0, low: 0, ground: true, air: 0, want: 0, slide: 0, rest: 0, step: 0, ads: 0, dip: 0, tag: 0, vur: null });
 /** Vurulan yavaşlar: ani fren ve kısa süren ağırlık */
 export function stagger(s, k = 1) { s.tag = max(s.tag, k); s.v[0] *= 1 - .45 * k; s.v[2] *= 1 - .45 * k; }
