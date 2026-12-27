@@ -278,7 +278,7 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
   }
   if (mal == 2u) { // ---------------- saç, kaş, kirpik: çift parlamalı lif
     let T = normalize(v.yerel); let ton = fract(k.ten * 5.1); let C = mix(mix(vec3f(0.060, 0.036, 0.022), vec3f(0.098, 0.060, 0.035), ton * step(k.ten, 0.4)), vec3f(0.056, 0.038, 0.026), step(0.75, v.renk) * 0.8) * (0.62 + 0.76 * select(v.uv.x, 0.5, abs(v.renk - 0.5) < 0.1)) * (0.80 + 0.45 * v.uv.y);
-    let dip = mix(ao, 1.0, 0.15); let sg = mix(0.18, 1.0, s) * dip; let nl = dot(n, L); let sar = clamp((nl + 0.45) / 1.45, 0.0, 1.0); var c = K.gunesR * sg * marschner(L, V, T, C) * clamp(nl * 2.0 + 1.0, 0.0, 1.0);
+    let dip = mix(ao, 1.0, 0.15); let sg = mix(0.18, 1.0, s) * dip; let nl = dot(n, L); let sar = clamp((nl + 0.45) / 1.45, 0.0, 1.0); var c = K.gunesR * sg * min(marschner(L, V, T, C), C * 2.2 + mix(0.035, 0.12, K.stil)) * clamp(nl * 2.0 + 1.0, 0.0, 1.0);
     // çoklu saçılma: teller arasında gezen ışık saçın rengini doyurur
     c += sqrt(C) * C * 1.5 * K.gunesR * sar * sg / PI + C * yayilan(n) * dip * 1.5; let Lo = normalize(T * dot(T, V) * -1.0 + (n + V * 0.4) - T * dot(T, n + V * 0.4)); c += (ortam(Lo, 0.55) * 0.05 + K.yanGuc * 0.30 * marschner(K.yan, V, T, C)) * dip; return cik(vec3f(0.0), 0.0, c, v.p);
   }

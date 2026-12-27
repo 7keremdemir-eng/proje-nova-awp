@@ -30,8 +30,8 @@
 | Vuruş onayı çatışma gürültüsünün üstünde, 1,9-3,1 kHz kısa tık; ölümde alçalan iki tık | Silah ve adım sesinin altında kaybolmasın, bakmadan anlaşılsın | Varsayım |
 | Başa isabet ve ölümde 1,5° görüş daralması, Hareketi azalt açıksa yok | İstenen vurgu; rahatsız olan kapatabilsin | |
 | Botların becerisi oyuncuya uyar, ekranda yazar, kapatılabilir | Mücadele yarı yarıya yaklaşınca akış sürer; gizli yapılırsa aldatma olur | Ürün ilkesi |
-| Maç 5 dakika, sonunda kendi sonucun ve "Bitir" düğmesi | Doğal durma noktası. Bağımlılık yaratmaya yönelik mekanik (kayıp korkusu, rastgele ödül, seri baskısı) eklenmedi | Ürün ilkesi |
-| Göz küresi 3,5 mm geride, kapak derisi göz yüzeyinin dışına itilir | Kornea kapaktan taşıyordu, "patlak göz" görünüyordu | Kapak irisin %20,1'ini örter; ışın taramasıyla ölçülür |
+| Maç 5 tur (yaklaşık 6,5 dakika), sonunda kendi sonucun ve "Bitir" düğmesi | Doğal durma noktası. Bağımlılık yaratmaya yönelik mekanik (kayıp korkusu, rastgele ödül, seri baskısı) eklenmedi | Ürün ilkesi |
+| Göz küresi 3,5 mm geride, kapak derisi göz yüzeyinin dışına itilir | Kornea kapaktan taşıyordu, "patlak göz" görünüyordu | Kapak irisin %18,1'ini örter; ışın taramasıyla ölçülür |
 | Saç dibi maskeyle seyrelir, saydam karışım yok | Saydam çizim sıralama ister ve hızı düşürür | Orta kademede süre farkı %0,5'in altında |
 | Gömleğin içi yalnız yaka, etek ve manşet ağzında çizilir | Göğüsteki siyah üçgenler iç tişört değil, katlanan gömleğin arka yüzü ve sert gölgeydi | Katmanları ayrı renge boyayan deneme |
 | Yumuşak gölge yalnız yüksek kademede, İncele sahnesinde | Orta kademede çizimi yavaşlatıyordu | Kapatınca süre eski sürümle eşitlendi |
@@ -41,5 +41,12 @@
 | Oyun orta kademede açılır, güç yeterse bir kez yükselir | Yüksekte açılıp düşmek ilk saniyelerde takılma yaratır | İlk kareler 3 kat kısa (yazılımla çizim) |
 | Kademe değişince programlar arka planda derlenir | Eşzamanlı derleme oyunu dondurabilir | Arka plan başarısız olursa hemen kurulur; iki yol da denendi |
 | Kumaş kaynakları 20'den numaralanır, genel adlar yerel adlarla çakışmaz | iPhone'da Safari sayfayı açmadı: `C` adlı yerel değişkeni aynı adlı genel ayar sanıp reddetti | Safari'nin derleyicisi (WebKit `wgslc`) eskide aynı hatayı verir, yenide 21 giriş noktası geçer; `deneme/safari.py` hatayı önceden yakalar |
+| Yüz gerçek taramadan, ama harmanlanmış | Üretilmiş yüz yapay duruyordu; olduğu gibi kullanmak gerçek bir kişinin benzerini oyuna koyardı | Lisans CC BY 3.0, ticari kullanıma açık; sapma ve kapak ölçümü i.log |
+| Deri rengi ışık saçılmasından sonra çarpılır | Saçılma, fotoğraftaki gözenek ve lekeleri de bulanıklaştırıyordu | Aynı kare önce ve sonra |
+| Temas gölgesi yalnız arenada, kısa mesafe | İncele'de gerçek yumuşak gölge var; ikisi üst üste boyunda leke yaptı | Kapatıp açarak ayrıldı |
+| Parmaklar silahın gerçek kesitine göre kapanır, bilek duruşu aramayla bulunur | El kundağı 37 mm'lik çubuk sayılıyordu, gerçekte 26 x 66 mm; parmaklar havada kalıyordu | `parmaklar_kavrar`, `eller_silahta` |
+| Nişan almazken işaret parmağı tetik korkuluğunun dışında | Gerçek silah güvenliği kuralı; ayrıca parmak korkuluğa girmiyor | `parmaklar_kavrar`: 5,5 mm pay |
+| 75 saniyelik 5 tur, arada 1,2 s | İstenen tempo; maç 5 turda biter, sonsuza uzamaz | `deneme/oyun.cjs` |
+| Draco yok, meshopt var | Draco çözücüsü 200 KB'den büyük; meshopt 29 KB ve daha hızlı açılır | Dosya boyu ölçüldü; Draco boyu varsayım |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).
