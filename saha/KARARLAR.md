@@ -295,3 +295,15 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 - **İndirme:** 909 KB yerine 1.432 KB. Yeni dosyalardan biri inmezse ya da tarayıcı gzip açamazsa eski asker (kisi.bin) yüklenir; bu yüzden o dosya silinmez.
 - **Üretim sırası** (yapim/insan): yuzler.py, techizat.py, doku.py, kivrim.py, donustur.mjs. Kaynak: cekirdek/yapim/insan.py'nin ara dosyaları. Hız kıyası: hiz.cjs.
 - **Vagon zemini siyah görünüyordu** (oyuncu bildirdi): şasi kutusunun üstü döşemeyle aynı yükseklikteydi (0,30 m), ekran kartı ikisini karıştırıyordu. Şasi 4 cm indi, tekerleğin döşemeden taşan üstü kesildi. `yapim/cakisik.cjs` beş haritanın zemininde bu hatayı arar: vagonlarda 180 nokta → 0.
+
+## 23. tur: beden oyuna tepki verir
+
+| Karar | Neden | Ölçü |
+|---|---|---|
+| Çekirdek'teki beden denklemleri `biyo.js` olarak Saha'ya geldi; koşma, çömelme, zıplama, iniş, ateş, şarjör, nişan, vurulma, yakın mermi, patlama, göz bombası, bomba atma ve ölüm tetikler | Yüzler donuktu; oyuncu ayar değil, tepki görmeli | 7 yeni test; 38 sn 3v3 maçta 123 atış, 103 irkilme, 34 vurulma tepkisi, bozuk sayı yok |
+| Yalnız görüntü ve kişinin kendi sesi; nişan, hız, hasar ve isabet bölgesi değişmez | Rastgele titreyen nişan haksızlık hissi verir. Silahın soluk ve titreme payı nişan alınca söner (soluk %10'a iner, titreme sıfır) | Omuz en çok 2,2 cm, baş en çok 1,4 cm oynar |
+| Ağdan ek veri gitmez, herkes gördüğü olaydan hesaplar | Bant genişliği ve hile yüzeyi büyümesin | 10 beden kare başına 0,02 ms |
+| Yüz kasları on kanal, ayrı dosyada (`mimik.bin.gz`, 37 KB); inmezse yüz donuk kalır, oyun açılır | İki yakın düzeyde oynar (14 m'ye kadar), uzakta yük yok | Yazılımsal çizimde kare farkı 3 m'de 280 → 299 ms, 20 m'de değişmedi |
+| Kapak göz küresinin üstünden kayar, kapak bölgesi seyreltilmez, kirpik dibindeki deriyle iner; ağızda diş ve dil var | Kapak küreye giriyor, açık ağızda ten görünüyordu | Yakın görüntüyle denetlendi |
+
+Varsayım: can kaybının kan kaybına oranı (%30), acı ve irkilme sürelerinin eğrisi, güç yüzü. Gerçek ekran kartında ve telefonda hız ölçülmedi. Ses kulakla dinlenmedi.

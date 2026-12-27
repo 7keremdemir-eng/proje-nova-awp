@@ -93,6 +93,10 @@ export function flesh(p, head) { if (!ok()) return; const { g, d, t } = place(p,
 export function hurt(head) { if (!ok()) return; const { g, t } = place(); play('etAgir', g, t, .9); tone(g, t, .16, 'sine', 140, 52, .5); aci(g, t, .38, .9); if (head) { play('migfer', g, t, .7, .8); tone(g, t + .02, .9, 'sine', 3100, 3000, .035); } }
 export function shell(p, w) { if (!ok()) return; const { g, t } = place(p, 5); const kar = harita === 3; if (kar) return; play('kovan', g, t, w === 1 ? .3 : .42, w === 1 ? .62 : w === 4 ? 1.1 + rand() * .15 : .92 + rand() * .16); }
 // Doldurma: her silahın kendi kaydı vardır; tıkın en güçlü anı elin hareketine oturur (gorunum.js'teki oranlar). Silah değişirse yarıda susar
+/** Kendi soluğun: koşudan sonra duyulur, adım seslerinin altında kalır. al: soluk alma mı, k: 0-1, hiz: soluk/dakika */
+export function nefes(al, k, hiz) { if (!ok()) return; const t = A.currentTime, u = 60 / hiz * (al ? .38 : .46), g = A.createGain(); g.connect(out); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime((al ? .040 : .055) * k, t + u * (al ? .55 : .22)); g.gain.linearRampToValueAtTime(.0001, t + u); for (const [f, q, v] of al ? [[1500, 1.1, 1], [3100, 1.6, .5]] : [[720, 1.2, 1], [1650, 1.5, .55]]) { const s = A.createBufferSource(), b = A.createBiquadFilter(), h = A.createGain(); s.buffer = noise; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f * (al ? .85 : 1.12), t); b.frequency.linearRampToValueAtTime(f * (al ? 1.15 : .8), t + u); h.gain.value = v; s.connect(b); b.connect(h); h.connect(g); s.loop = true; s.start(t, rand() * .5); s.stop(t + u + .02); } }
+/** Kendi kalbin: çok yüksek nabızda ya da ağır yaralıyken. Bomba geriliminin kalbi çalıyorsa susar */
+export function nabiz(k) { if (!ok() || ger) return; const t = A.currentTime; tone(out, t, .12, 'sine', 78, 44, .16 * k); tone(out, t + .15, .09, 'sine', 66, 40, .10 * k); }
 let work = []; export function hush() { for (const n of work) try { n.s.stop(); } catch {} work = []; }
 const TAKIM = { 0: ['A', 1], 3: ['S', 1.04], 7: ['S', .92], 8: ['M', .94], 4: ['T', 1], 9: ['G', 1], 2: ['M', 1.05] };
 export function reload(w, all) {
