@@ -34,7 +34,7 @@ async function basla() {
     let tas = null;
     const deg = (i) => +$(i).value;
     // ---- incele
-    const ONCE = { yuz: [[0, 1.665, 0.03], 0.62, 24], goz: [[0.03, 1.688, 0.12], 0.17, 24], agiz: [[0, 1.62, 0.13], 0.2, 24], el: [[-0.03, 1.42, 0.36], 0.55, 26], beden: [[0, 0.93, 0], 3.3, 34], ust: [[0, 1.38, 0.1], 1.35, 32] };
+    const ONCE = { yuz: [[0, 1.665, 0.03], 0.62, 24], goz: [[0.03, 1.688, 0.12], 0.17, 24], agiz: [[0, 1.62, 0.13], 0.2, 24], el: [[-0.03, 1.42, 0.36], 0.55, 26], beden: [[0, 0.93, 0], 3.3, 34], ayak: [[0, 0.16, 0.05], 1.15, 28], kol: [[0.1, 1.3, 0.2], 0.9, 28], ust: [[0, 1.38, 0.1], 1.35, 32] };
     let once = q.get('bak') ?? 'yuz';
     let acY = +(q.get('ay') ?? 0.42), acP = +(q.get('ap') ?? 0.03), uz = 1;
     let ates = 0, atesT = 0, dolum = -1, olum = -1, faz = 0;
@@ -302,7 +302,7 @@ async function basla() {
             const c = Math.cos(acP);
             const ya = [Math.sin(acY) * c, Math.sin(acP), Math.cos(acY) * c];
             const mz = [D[C.YER] + mrk[0] * Math.cos(0), mrk[1] - 0.36 * deg('s_comel') * (once === 'beden' ? 0.4 : 1), D[C.YER + 2] + mrk[2]];
-            if (once !== 'beden' && D[C.GOZ + 1] > 0.2) {
+            if (once !== 'beden' && once !== 'ayak' && once !== 'kol' && D[C.GOZ + 1] > 0.2) {
                 const y0 = once === 'el' ? 1.42 : once === 'ust' ? 1.38 : 1.665;
                 if (once === 'agiz') {
                     mz[0] = D[C.GOZ];
@@ -323,7 +323,7 @@ async function basla() {
             m.x.durus(deg('s_egil'), deg('s_kayis'));
             m.x.inceleme_karesi(dt, ates, olum, deg('s_kanama'));
             m.kisiler()[10] = deg('s_ten');
-            b = { goz: [mz[0] + ya[0] * uzk, mz[1] + ya[1] * uzk, mz[2] + ya[2] * uzk], yaw: Math.atan2(-ya[0], -ya[2]), pitch: -acP, roll: 0, fov: fv * Math.PI / 180 * (innerWidth < innerHeight ? 1.5 : 1), golgeMerkez: [D[C.YER], 0.95, D[C.YER + 2]], golgeYari: uzk < 1 ? 0.62 : 1.3, stil: 1, pozlama: 1.18, isik: li };
+            b = { goz: [mz[0] + ya[0] * uzk, mz[1] + ya[1] * uzk, mz[2] + ya[2] * uzk], yaw: Math.atan2(-ya[0], -ya[2]), pitch: -acP, roll: 0, fov: fv * Math.PI / 180 * (innerWidth < innerHeight ? 1.5 : 1), golgeMerkez: [D[C.YER], 0.95, D[C.YER + 2]], golgeYari: uzk < 1 ? 0.62 : 1.3, stil: 1, pozlama: once === 'beden' || once === 'ayak' || once === 'kol' ? 1.75 : 1.18, isik: li };
             if (uzk < 1)
                 b.golgeMerkez = [mz[0], mz[1] - 0.1, mz[2]];
         }
