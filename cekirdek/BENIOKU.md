@@ -62,7 +62,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Koşarken kayma | | 0,75 s, 3,5 m |
 | Merminin çıktığı nokta ile çizilen göz | aynı yer | yana en çok 2 cm, yukarı aşağı 6 cm |
 | 15 m'de duran hedefin göğsü, nişanlı | baktığın yeri vurur | tek tek 51/51 (dik, sola, sağa eğik); seri atışta geri tepme telafi edilirse 123/123, edilmezse 9/123 |
-| Üst kapağın irisi örtmesi | %18 | %18,1 |
+| Üst kapağın irisi örtmesi | %20 | %20,1 (model); son görüntüde 208 pikselin 42'si |
+| Göz küresinin geriye alınması | 3,5 mm | 3,5 mm; kapak derisi göz yüzeyinin en az 0,6 mm önünde |
 | Basan ayağın kayması | 0 | 0,000 mm |
 | Görünen beden ile vurulan beden farkı | küçük | 14 mm (bacak 26 mm) |
 
@@ -75,6 +76,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - Son hızlandırma, yazılımla çizimde aynı karede 870 ms'den 760 ms'ye indi (%13). Gerçek karttaki kazanç bilinmiyor.
 - Yüz yakından hâlâ bilgisayar yapımı olduğunu belli eder: tarama değil, üretilmiş dokudur.
 - Vuruşta gövdenin dönme miktarı 4 kat büyütülmüştür (ürkme refleksi payı, varsayım); merminin gerçek itmesi 5,6 N s.
+- Yumuşak gölge yalnız yüksek kademede ve İncele sahnesindedir; oyunda ve diğer kademelerde kodu derlenmez.
+- Saç geçişi yüksek kademede örnek maskesiyle, diğerlerinde pikselin atılmasıyla yapılır. Yazılımla çizimde orta kademe eskisiyle eşit (İncele 695 / 697 ms, oyun 1016 / 1021 ms), yüksek kademede oyun ~%3 yavaş (2917 / 3014 ms, ölçüm oynaması ±%3).
 - Kas şişmesi ölçülerden değil, göz kararı seçilmiş milimetrelerdendir (varsayım).
 - Maç süresi ve bot uyumu yalnız yerel maçta çalışır; sunucu maçı sürekli akar.
 - Dokunmatik denetim yalnız taklit telefon ekranında denendi.

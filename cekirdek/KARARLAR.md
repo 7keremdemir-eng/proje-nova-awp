@@ -31,5 +31,9 @@
 | Başa isabet ve ölümde 1,5° görüş daralması, Hareketi azalt açıksa yok | İstenen vurgu; rahatsız olan kapatabilsin | |
 | Botların becerisi oyuncuya uyar, ekranda yazar, kapatılabilir | Mücadele yarı yarıya yaklaşınca akış sürer; gizli yapılırsa aldatma olur | Ürün ilkesi |
 | Maç 5 dakika, sonunda kendi sonucun ve "Bitir" düğmesi | Doğal durma noktası. Bağımlılık yaratmaya yönelik mekanik (kayıp korkusu, rastgele ödül, seri baskısı) eklenmedi | Ürün ilkesi |
+| Göz küresi 3,5 mm geride, kapak derisi göz yüzeyinin dışına itilir | Kornea kapaktan taşıyordu, "patlak göz" görünüyordu | Kapak irisin %20,1'ini örter; ışın taramasıyla ölçülür |
+| Saç dibi maskeyle seyrelir, saydam karışım yok | Saydam çizim sıralama ister ve hızı düşürür | Orta kademede süre farkı %0,5'in altında |
+| Gömleğin içi yalnız yaka, etek ve manşet ağzında çizilir | Göğüsteki siyah üçgenler iç tişört değil, katlanan gömleğin arka yüzü ve sert gölgeydi | Katmanları ayrı renge boyayan deneme |
+| Yumuşak gölge yalnız yüksek kademede, İncele sahnesinde | Orta kademede çizimi yavaşlatıyordu | Kapatınca süre eski sürümle eşitlendi |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).
