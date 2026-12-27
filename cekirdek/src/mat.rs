@@ -57,7 +57,7 @@ impl Neg for V3 { type Output = V3; #[inline(always)] fn neg(self) -> V3 { v3(-s
 impl Mul<f32> for V3 { type Output = V3; #[inline(always)] fn mul(self, k: f32) -> V3 { v3(self.x * k, self.y * k, self.z * k) } }
 impl V3 {
     pub const SIFIR: V3 = v3(0.0, 0.0, 0.0);
-    pub const Y: V3 = v3(0.0, 1.0, 0.0);
+    pub const Y: V3 = v3(0.0, 1.0, 0.0); pub const X: V3 = v3(1.0, 0.0, 0.0); pub const Z: V3 = v3(0.0, 0.0, 1.0);
     #[inline(always)] pub const fn d(a: [f32; 3]) -> V3 { v3(a[0], a[1], a[2]) }
     #[inline(always)] pub fn ic(self, b: V3) -> f32 { self.x * b.x + self.y * b.y + self.z * b.z }
     #[inline(always)] pub fn cap(self, b: V3) -> V3 { v3(self.y * b.z - self.z * b.y, self.z * b.x - self.x * b.z, self.x * b.y - self.y * b.x) }

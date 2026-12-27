@@ -25,6 +25,9 @@ def hedef(ad):
         if len(w) == 4 and w[0] != '#': d[int(w[0])] = [float(x) for x in w[1:]]
     return d
 V = V + hedef('caucasian-male-young') + .45 * hedef('universal-male-young-maxmuscle-averageweight') + .55 * hedef('universal-male-young-averagemuscle-averageweight')
+YUZ = {'head-rectangular': .30, 'head-square': .22, 'head-fat-decr': .30, 'chin-width-incr': .30, 'chin-bones-incr': .30, 'chin-prominent-incr': .22, 'nose-scale-vert-incr': .18, 'nose-width2-decr': .25, 'nose-point-up': .12, 'nose-hump-incr': .15, 'mouth-lowerlip-volume-incr': .15, 'mouth-philtrum-volume-incr': .25, 'eyebrows-trans-down': .30, 'eyebrows-trans-forward': .35, 'neck-scale-horiz-incr': .20,
+       **{f'{s}-{k}': a for s in 'lr' for k, a in {'cheek-bones-incr': .45, 'cheek-volume-decr': .55, 'cheek-inner-decr': .20, 'eye-scale-incr': .30, 'eye-height2-incr': .30, 'eye-push1-in': .15, 'ear-wing-decr': .20, 'ear-scale-incr': .35}.items()}}   # özgün yüz: köşeli çene, çıkık elmacık, çökük yanak, öne gelen kaş kemiği
+for a_, k_ in YUZ.items(): V = V + k_ * hedef(a_)
 bv = np.unique(F['body'][:, :, 0]); lo = V[bv, 1].min(); OL = 1.80 / (V[bv, 1].max() - lo); V = (V - [0, lo, 0]) * OL
 
 # ---- iskelet: 163 kemik -> 77 + silah, şarjör, tetik ----
@@ -97,6 +100,15 @@ yari = {}
 for s in 'lr': k = np.unique(F[f'helper-{s}-eye'][:, :, 0]); c = V[k].mean(0); yari[s] = (c, np.linalg.norm(V[k] - c, axis=1).mean())
 print('göz', eL, yari['l'])
 
+# dinlenmede üst kapak irisin %18'ini örtsün: göz açma hedefinin payı ağ üstünde ışınla ölçülür
+AC = sum(hedef(f'eye-{a}-opened-up') for a in ('left', 'right')); SAC = M1 @ AC[u]
+def ortme(k_):
+    b_ = BVHTree.FromPolygons([tuple(a) for a in SV + k_ * SAC], [tuple(int(i) for i in f) for f in q1]); c, r = yari['l']; R_ = .475 * r
+    for yy in np.linspace(R_, -R_, 200):
+        t_ = b_.ray_cast((float(c[0]), float(c[1] + yy), float(c[2] + .05)), (0, 0, -1), 1.)[3]
+        if t_ is None or t_ > .05 - np.sqrt(r * r - yy * yy) + .001: return (R_ - yy) / (2 * R_)
+    return 1.
+ka_ = np.linspace(0, 1.4, 15); ko_ = np.array([ortme(a) for a in ka_]); acik = float(np.interp(-.18, -ko_, ka_)); print('kapak', ko_.round(2).tolist(), 'açma payı', round(acik, 3), 'örtme', round(ortme(acik), 3)); V = V + acik * AC; SV = SV + acik * SAC; SN = normal(SV, q1)
 # ---- doku: konum haritası üstünde anatomi boyası (melanin, kan, kıl gölgesi) ----
 N = 2048; PM = np.zeros((N, N, 3), np.float32); NMAP = np.zeros((N, N, 3), np.float32); MK = np.zeros((N, N), bool)
 def boya(uv, tri, vi_):
@@ -115,26 +127,27 @@ zb = np.zeros_like(x); burunU = z[(ax < .004) & (y > my) & (y < ey)].max(); by_ 
 kav = .0085 * np.clip(1 - (ax / mw) ** 2, 0, 1) ** .5; ust = my + kav * (1 - .28 * np.exp(-(ax / .0035) ** 2)); alt = my - kav * 1.22
 dudak = np.clip((ust - y) / .0016 + .5, 0, 1) * np.clip((y - alt) / .002 + .5, 0, 1) * (ax < mw) * (z > ez - .03) * yuz
 g1 = fbm(p, 45, 4); g2 = fbm(p + 3, 260, 3); g3 = fbm(p + 9, 900, 2)
-mel = .115 + .018 * g1 + .012 * g2; hb = .175 + .018 * fbm(p + 5, 60, 3) + .035 * g2
-hb += .075 * G(.043, ey - .04, .021) + .11 * G(0, by_, .014) + .02 * G(0, ey + .055, .05, .02) + .035 * G(ex, ey - .002, .022, .012) + .14 * np.exp(-((ax - .078) / .014) ** 2) * (z < ez - .05) * yuz; mel += .022 * G(ex, ey - .012, .017, .007) + .012 * G(ex, ey + .006, .02, .008)
+mel = .150 + .018 * g1 + .012 * g2; hb = .150 + .026 * fbm(p + 5, 60, 3) + .040 * g2 + .020 * fbm(p + 8, 140, 3)
+hb += .045 * G(.043, ey - .04, .021) + .065 * G(0, by_, .014) + .02 * G(0, ey + .055, .05, .02) + .035 * G(ex, ey - .002, .022, .012) + .09 * np.exp(-((ax - .078) / .014) ** 2) * (z < ez - .05) * yuz; mel += .022 * G(ex, ey - .012, .017, .007) + .012 * G(ex, ey + .006, .02, .008)
 cil = np.zeros(len(p))   # çil ve ben: yalnız yanak, burun, el sırtı
 from scipy.spatial import cKDTree
 A = cKDTree(p); aday = p[(z > ez - .06) & yuz & (ax < .07) | ~yuz]
 for c, r, k in zip(aday[rs.choice(len(aday), 420)], rs.uniform(.0004, .0011, 420), rs.uniform(.02, .11, 420)):
     i = A.query_ball_point(c, r * 2.2); cil[i] = np.maximum(cil[i], k * np.exp(-(np.linalg.norm(p[i] - c, axis=1) / r) ** 2))
-mel += cil; mel = mel * (1 - .45 * dudak) + .03 * dudak; hb = hb * (1 - dudak) + (.47 + .08 * g3) * dudak
+mel += cil; mel = mel * (1 - .45 * dudak) + .03 * dudak; hb = hb * (1 - dudak) + (.40 + .06 * g3) * dudak
 # kıl alanları
 cizgi = ey + .074 - .036 * np.clip((ax - .042) / .03, 0, 1); kulak = (ax > .066) & (abs(y - ey + .008) < .036) & (z < ez - .055) & (z > ez - .13)
 def sacli(p):
-    x, y, z = p.T; ax = abs(x); c = ey + .072 - .030 * np.clip((ax - .046) / .026, 0, 1) - .004 * np.cos(x * 70); on = np.clip((y - c) / .009, 0, 1) * (z > ez - .055); yan = (z <= ez - .055) * np.clip((y - (ey - .006 + .045 * np.clip((z - ez + .095) / .04, 0, 1))) / .008, 0, 1); ar = (z < ez - .125) * np.clip((y - (ey - .06)) / .012, 0, 1); k = (ax > .0665) & (abs(y - ey + .012) < .04) & (z < ez - .05) & (z > ez - .132); return np.maximum(np.maximum(on, yan), ar) * ~k * (y > 1.45)
+    x, y, z = p.T; ax = abs(x); c = ey + .068 - .022 * np.clip((ax - .046) / .020, 0, 1) - .034 * np.clip((ax - .063) / .007, 0, 1) - .003 * np.cos(x * 70) - .0016 * np.sin(x * 390 + 1); on = np.clip((y - c) / .009, 0, 1) * (z > ez - .055); yan = (z <= ez - .055) * np.clip((y - (ey - .006 + .016 * np.clip((z - ez + .095) / .04, 0, 1))) / .008, 0, 1); ar = (z < ez - .125) * np.clip((y - (ey - .06)) / .012, 0, 1); k = (ax > .0665) & (abs(y - ey + .012) < .04) & (z < ez - .05) & (z > ez - .132); fav = np.clip((.0095 - abs(z - ez + .044)) / .002, 0, 1) * np.clip((y - ey + .030) / .010, 0, 1) * (ax > .056) * (y < ey + .05); return np.maximum(np.maximum(np.maximum(on, yan), ar) * ~k, fav * (ax < .0745)) * (y > 1.45)
 kasy = lambda ax: ey + .0235 + .0046 * np.clip((ax - ex + .012) / .024, 0, 1) - .19 * np.maximum(0, ax - ex - .011)
-def kasli(p): x, y, z = p.T; ax = abs(x); return np.clip(1.35 - abs(y - kasy(ax)) / np.interp(ax, [.011, .03, .055], [.0052, .0044, .0022]), 0, 1) * np.clip((ax - .0115) / .003, 0, 1) * np.clip((ex + .026 - ax) / .004, 0, 1) * (z > ez - .03)
+def kasli(p): x, y, z = p.T; ax = abs(x); return np.clip(1.35 - abs(y - kasy(ax)) / np.interp(ax, [.011, .03, .055], [.0066, .0060, .0026]), 0, 1) * np.clip((ax - .0115) / .003, 0, 1) * np.clip((ex + .030 - ax) / .004, 0, 1) * (z > ez - .03)
 def sakalli(p):
-    x, y, z = p.T; ax = abs(x); yan = np.clip((my + .008 + .35 * np.maximum(0, ax - .035) - y) / .012, 0, 1) * np.clip((y - (my - .075)) / .02, 0, 1) * (z > ez - .10); biy = np.exp(-((y - my - .013) / .0052) ** 2) * (ax < .027) * (z > ez - .02); f = np.exp(-((y - my + .014) / .004) ** 2) * (ax < .012); return np.clip(np.maximum(yan * (1 - .8 * np.exp(-((ax - .031) / .008) ** 2) * (y > my - .02)), np.maximum(biy, f)), 0, 1) * (y > 1.4)
-kil = .80 * sacli(p) + .50 * kasli(p) + .22 * sakalli(p) * (1 - dudak) * (.75 + .5 * np.clip(g3 + .2, 0, 1)) + .3 * (gurultu(p, 2100) > .45) * sakalli(p) * (1 - dudak)
+    x, y, z = p.T; ax = abs(x); yan = np.clip((my + .006 + 1.15 * np.maximum(0, ax - .036) - y) / .014, 0, 1) * np.clip((y - (my - .078)) / .022, 0, 1) * np.clip((z - ez + .098) / .02, 0, 1); biy = np.exp(-((y - my - .013) / .0052) ** 2) * (ax < .027) * (z > ez - .02); f = np.exp(-((y - my + .014) / .004) ** 2) * (ax < .012); return np.clip(np.maximum(yan * (1 - .8 * np.exp(-((ax - .031) / .008) ** 2) * (y > my - .02)), np.maximum(biy, f)), 0, 1) * (y > 1.4)
+kil = .80 * sacli(p) + .42 * kasli(p) + .06 * sakalli(p) * (1 - dudak)
 # yükseklik: dudak çizgisi, alın, göz kenarı, boyun kırışığı, el eklemleri, tırnak
-h = .00007 * g2 + .00005 * g3; h -= .00016 * dudak * np.clip(np.sin(x * 2600 + 5 * g2), -.2, 1); aln = np.exp(-((y - ey - .055) / .016) ** 2) * np.exp(-(ax / .038) ** 2) * (z > ez); h -= .00010 * aln * np.clip(np.sin((y + .004 * np.cos(x * 55) + .0015 * g1) * 760), .3, 1)
-kaz = np.exp(-((ax - ex - .025) / .009) ** 2 - ((y - ey) / .011) ** 2) * (z > ez - .04) * yuz; h -= .00016 * kaz * np.clip(np.sin(np.arctan2(y - ey, ax - ex - .008) * 17), .1, 1); by = (y < my - .075) & yuz; h -= .00013 * by * np.clip(np.sin((y + .010 * np.cos(x * 22)) * 420 + 1.5 * g1), .55, 1)
+h = .00007 * g2 + .00005 * g3; h -= .00016 * dudak * np.clip(np.sin(x * 2600 + 5 * g2), -.2, 1); aln = np.exp(-((y - ey - .055) / .016) ** 2) * np.exp(-(ax / .038) ** 2) * (z > ez); hk = -.00034 * aln * np.clip(np.sin((y + .004 * np.cos(x * 55) + .0015 * g1) * 760), .3, 1)
+kaz = np.exp(-((ax - ex - .025) / .009) ** 2 - ((y - ey) / .011) ** 2) * (z > ez - .04) * yuz; hk -= .00030 * kaz * np.clip(np.sin(np.arctan2(y - ey, ax - ex - .008) * 17), .1, 1); by = (y < my - .075) & yuz; hk -= .00016 * by * np.clip(np.sin((y + .010 * np.cos(x * 22)) * 420 + 1.5 * g1), .55, 1)
+gl = np.exp(-((ax - .0085) / .0022) ** 2 - ((y - ey - .026) / .012) ** 2) * (z > ez - .02) * yuz; nas = np.exp(-((ax - .026 - .55 * np.clip(by_ - y, 0, .05)) / .0022) ** 2) * np.clip((by_ + .006 - y) / .008, 0, 1) * np.clip((y - my + .012) / .012, 0, 1) * (z > ez - .05) * yuz; hk -= .00036 * gl + .00034 * nas   # kaş arası dikey çizgiler, burun kanadı çizgisi
 tir = np.zeros(len(p)); pc = p[~yuz]; nc = nn[~yuz]; hh = np.zeros(len(pc)); tt = np.zeros(len(pc)); mm = np.zeros(len(pc))
 for d in 'LR':
     av = np.cross(P('finger2-1.' + d) - P('wrist.' + d), P('finger5-1.' + d) - P('wrist.' + d)); av /= np.linalg.norm(av); av *= 1 if d == 'L' else -1   # el sırtı yönü
@@ -152,14 +165,16 @@ kapi = lambda v: np.clip(v * 255 + rs.uniform(-.5, .5, len(v)), 0, 255).astype(n
 H = np.zeros((N, N)); H[MK] = h; tx = np.maximum(np.linalg.norm(np.gradient(PM, axis=1), axis=2), 5e-5); ty = np.maximum(np.linalg.norm(np.gradient(PM, axis=0), axis=2), 5e-5); gx = np.gradient(H, axis=1) / tx; gy = np.gradient(H, axis=0) / ty; ic = MK & np.roll(MK, 2, 0) & np.roll(MK, -2, 0) & np.roll(MK, 2, 1) & np.roll(MK, -2, 1); gx[~ic] = 0; gy[~ic] = 0
 yag = np.full((N, N), .30); pz = np.full(len(p), .30); pz += .30 * G(0, by_, .016) + .22 * G(0, ey + .045, .035, .025) + .12 * G(.03, ey - .025, .02) + .28 * dudak + .45 * tir - .1 * ~yuz; yag[MK] = pz
 im = np.stack([np.clip(128 - gx * 118, 0, 255), np.clip(128 - gy * 118, 0, 255), np.clip(yag * 255, 0, 255)], 2).astype(np.uint8); Image.fromarray(im).save(OUT + '/deri-n.webp', quality=92, method=6)
+HK = np.zeros((N, N)); HK[MK] = hk; kx = np.gradient(HK, axis=1) / tx; ky = np.gradient(HK, axis=0) / ty; kx[~ic] = 0; ky[~ic] = 0; SM = np.zeros((N, N)); SM[MK] = sakalli(p) * (1 - dudak)
+Image.fromarray(np.stack([np.clip(128 - kx * 118, 0, 255), np.clip(128 - ky * 118, 0, 255), SM * 255], 2).astype(np.uint8)).resize((1024, 1024), Image.BOX).save(OUT + '/kiris.webp', quality=92, method=6)   # xy: kırışık eğimi (şiddeti gerinimden gelir), z: sakal bölgesi
 # gözenek: 512'lik döşenen hücre dokusu (xy eğim, z oyuk)
 n = 512; c = rs.uniform(0, n, (2600, 2)); r = rs.uniform(1.6, 3.6, 2600); gy_, gx_ = np.mgrid[0:n, 0:n] + .5; kt = cKDTree(c, boxsize=n); d_, i_ = kt.query(np.stack([gx_.ravel(), gy_.ravel()], 1), k=2); po = np.exp(-(d_[:, 0] / r[i_[:, 0]]) ** 2).reshape(n, n); cz = np.clip(1 - (d_[:, 1] - d_[:, 0]) / 1.6, 0, 1).reshape(n, n); hg = -po * 1. - cz * .42; gx = (np.roll(hg, -1, 1) - np.roll(hg, 1, 1)) / 2; gy = (np.roll(hg, -1, 0) - np.roll(hg, 1, 0)) / 2
 Image.fromarray(np.stack([np.clip(128 - gx * 300, 0, 255), np.clip(128 - gy * 300, 0, 255), np.clip(255 + hg * 150, 0, 255)], 2).astype(np.uint8)).save(OUT + '/gozenek.webp', quality=92, method=6); print('doku tamam')
 
 # ---- köşe biriktirici ----   mal: 0 deri 1 göz 2 kıl 3 kumaş 4 bot 5 metal 6 polimer 7 diş/ağız
 PA = []
-def ekle(v, n, tri, uv, w, mal, ao=1., kizar=0., ince=0., mor=None, kumas=None, renk=0.):
-    c = len(v); f = lambda a: np.broadcast_to(np.asarray(a, float), (c,)).copy(); PA.append(dict(v=v, n=n, t=np.asarray(tri), uv=uv if uv is not None else np.zeros((c, 2)), w=w, mal=f(mal), ao=f(ao), k=f(kizar), i=f(ince), m=mor, ku=np.full(c, -1) if kumas is None else kumas, r=f(renk)))
+def ekle(v, n, tri, uv, w, mal, ao=1., kizar=0., ince=0., mor=None, kumas=None, renk=0., sinif=0, tp=0):
+    c = len(v); f = lambda a: np.broadcast_to(np.asarray(a, float), (c,)).copy(); PA.append(dict(v=v, n=n, t=np.asarray(tri), uv=uv if uv is not None else np.zeros((c, 2)), w=w, mal=f(mal), ao=f(ao), k=f(kizar), i=f(ince), m=mor, ku=np.full(c, -1) if kumas is None else kumas, r=f(renk), s=sinif, tp=tp))
 def isin(v, n, bvh, uz, k=28, ice=False):
     q = rs.normal(size=(k, 3)); q /= np.linalg.norm(q, axis=1, keepdims=True); o = np.zeros(len(v)); s = -1 if ice else 1
     for i in range(len(v)):
@@ -191,20 +206,54 @@ for g_, k in (('helper-upper-teeth', 'head'), ('helper-lower-teeth', 'jaw'), ('h
     uu, qq = sik(F[g_][:, :, 0]); M, q = bol(qq, len(uu)); v = M @ V[uu]; ekle(v, normal(v, q), uc(q), None, bir(k, len(v)), 7, .55, 0, 0, np.array([M @ d[uu] for d in D]), None, 0 if 'teeth' in g_ else 1)
 # teller: saç, kaş, sakal, kirpik
 tri = uc(q1); alan = np.linalg.norm(np.cross(SV[tri[:, 1]] - SV[tri[:, 0]], SV[tri[:, 2]] - SV[tri[:, 0]]), axis=1)
+def okt(t):   # birim yön -> iki bayt (sekizyüzlü açılım)
+    t = t / (np.abs(t).sum(1, keepdims=True) + 1e-9); a = t[:, :2].copy(); alt = t[:, 2] < 0; a[alt] = (1 - np.abs(t[alt][:, [1, 0]])) * np.where(t[alt][:, :2] >= 0, 1, -1); return np.clip(a * .5 + .5, 0, 1)
+def serit(P_, en, w0, d0, renk, ao0, zr, n0, sinif=1):
+    """P_: (tel, düğüm, 3) eğriler. Köşe telin ekseninde durur; gölgelendirici şeridi kameraya dönük açar (kum = -(2 + yan + yarı en µm * 2))."""
+    c, q, _ = P_.shape; seg = q - 1; m = 2 * seg + 1; T_ = np.gradient(P_, axis=1); T_ /= np.linalg.norm(T_, axis=2, keepdims=True) + 1e-12; u_ = np.concatenate([np.zeros((c, 1)), np.cumsum(np.linalg.norm(np.diff(P_, axis=1), axis=2), 1)], 1); s_ = np.repeat(np.arange(q), 2)[:m]; yan_ = np.tile([0, 1], q)[:m]
+    k_ = np.linspace(1, 0, q) ** .55; e_ = np.round(en[:, None] * (.25 + .75 * k_)[None] * 1e6).astype(int).clip(1, 2000)[:, s_]; v = P_[:, s_].reshape(-1, 3); T_ = T_[:, s_].reshape(-1, 3); o_ = np.arange(c) * m; ts = np.stack([np.stack([o_ + 2 * a, o_ + 2 * a + 1, o_ + 2 * a + 3], 1) if b == 0 else np.stack([o_ + 2 * a, o_ + 2 * a + 3, o_ + 2 * a + 2], 1) for a in range(seg - 1) for b in (0, 1)] + [np.stack([o_ + 2 * seg - 2, o_ + 2 * seg - 1, o_ + 2 * seg], 1)], 1).reshape(-1, 3)
+    uv = np.stack([np.repeat(zr, m), np.clip(u_[:, s_].ravel() / .09, 0, 1)], 1); ot = okt(T_); nn_ = np.repeat(n0, m, 0); aa = np.clip(ao0 + (1 - ao0) * np.tile(np.linspace(0, 1, q)[s_], c), 0, 1)
+    ekle(v, nn_, ts, uv, np.repeat(w0, m, 0), 2, aa, ot[:, 0], ot[:, 1], None if d0 is None else np.repeat(d0, m, 1), -(2 + np.tile(yan_, c) + e_.ravel() * 2), renk, sinif, 2 * seg - 1)
+def kok(mask, adet):
+    oz = mask(SV[tri].mean(1)); pr = alan * oz; pr /= pr.sum(); i = rs.choice(len(tri), adet, p=pr); r = np.sort(rs.rand(adet, 2), 1); b = np.stack([r[:, 0], r[:, 1] - r[:, 0], 1 - r[:, 1]], 1); kk = tri[i]; n0 = (SN[kk] * b[..., None]).sum(1); return (SV[kk] * b[..., None]).sum(1), n0 / np.linalg.norm(n0, axis=1, keepdims=True), (SW[kk] * b[..., None]).sum(1), (SD[:, kk] * b[None, ..., None]).sum(2)
+bir_ = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-12)
 def tel(mask, adet, boy, en, yonf, seg, renk, yat=.0):
-    oz = mask(SV[tri].mean(1)); pr = alan * oz; pr /= pr.sum(); i = rs.choice(len(tri), adet, p=pr); r = np.sort(rs.rand(adet, 2), 1); b = np.stack([r[:, 0], r[:, 1] - r[:, 0], 1 - r[:, 1]], 1); kk = tri[i]; p0 = (SV[kk] * b[..., None]).sum(1); n0 = (SN[kk] * b[..., None]).sum(1); w0 = (SW[kk] * b[..., None]).sum(1); d0 = (SD[:, kk] * b[None, ..., None]).sum(2)
-    y0 = yonf(p0, n0); y0 += rs.normal(0, .16, y0.shape); y0 /= np.linalg.norm(y0, axis=1, keepdims=True); L = boy(p0) * rs.uniform(.65, 1.12, adet); ya = np.cross(y0, n0 + rs.normal(0, .5, n0.shape)); ya /= np.linalg.norm(ya, axis=1, keepdims=True); vs = []; ns = []; ts = []; p_ = p0 - n0 * .0004; yy = y0.copy(); e = en * rs.uniform(.7, 1.2, adet)
-    for s in range(seg):
-        k = 1 - s / seg; vs += [p_ - ya * (e * k)[:, None], p_ + ya * (e * k)[:, None]]; p_ = p_ + yy * (L / seg)[:, None]; yy = yy + (yonf(p0, n0 * 0) * .8 - yy) * yat; yy /= np.linalg.norm(yy, axis=1, keepdims=True)
-    vs.append(p_); m = 2 * seg + 1; o_ = np.arange(adet) * m; v = np.stack(vs, 1).reshape(-1, 3); nn_ = np.repeat(n0 * .75 + y0 * .25, m, 0); nn_ /= np.linalg.norm(nn_, axis=1, keepdims=True)
-    for s in range(seg - 1): ts += [np.stack([o_ + 2 * s, o_ + 2 * s + 1, o_ + 2 * s + 3], 1), np.stack([o_ + 2 * s, o_ + 2 * s + 3, o_ + 2 * s + 2], 1)]
-    ts.append(np.stack([o_ + 2 * seg - 2, o_ + 2 * seg - 1, o_ + 2 * seg], 1)); u_ = np.zeros((len(v), 2)); u_[:, 0] = np.repeat(rs.rand(adet), m); u_[:, 1] = np.tile(np.concatenate([np.repeat(np.arange(seg) / seg, 2), [1]]), adet); ekle(v, nn_, np.concatenate(ts), u_, np.repeat(w0, m, 0), 2, np.tile(.55 + .45 * u_[:m, 1], adet), 0, 0, np.repeat(d0, m, 1), None, renk)
+    p0, n0, w0, d0 = kok(mask, adet); y0 = bir_(bir_(yonf(p0, n0)) + rs.normal(0, .13, p0.shape)); L = boy(p0) * rs.uniform(.65, 1.12, adet); P_ = [p0 - n0 * .0004]; yy = y0
+    for _ in range(seg): P_.append(P_[-1] + yy * (L / seg)[:, None]); yy = bir_(yy + (yonf(p0, n0 * 0) * .8 - yy) * yat)
+    serit(np.stack(P_, 1), en * rs.uniform(.7, 1.2, adet), w0, d0, renk, .6, rs.rand(adet), bir_(n0 * .75 + y0 * .25))
 teg = lambda d, n: d - n * (d * n).sum(1, keepdims=True)
-def sacyon(p, n): k = np.clip((p[:, 1] - ey - .05) / .05, 0, 1)[:, None]; hed = k * np.array([0, .1, .8]) + (1 - k) * np.array([0, -1., -.15]); t = teg(np.broadcast_to(hed, p.shape).copy(), n); return t * (1.0 - .35 * k) + n * (.55 + .75 * k)
-tel(sacli, 18000, lambda p: np.interp(p[:, 1], [ey - .05, ey + .03, ey + .08, ey + .12], [.0025, .0045, .011, .014]), .00020, sacyon, 2, 0, .25)
+# --- saç: yanlarda kısa ve aşağı doğru incelen, üstte uzun, öne yükselip geriye taranmış katmanlar.
+# Her tel kafatasının yüzeyi üstünde yürür: yön alanını izler, köküne göre belirlenen yüksekliğe çıkar; deriye giremez.
+KT = cKDTree(SV[(SV[:, 1] > ey - .07)]); KTi = np.nonzero(SV[:, 1] > ey - .07)[0]
+def yuzey(p): d_, i_ = KT.query(p, k=6); w = 1 / (d_ + 1e-4) ** 2; w /= w.sum(1, keepdims=True); i_ = KTi[i_]; n = bir_((SN[i_] * w[..., None]).sum(1)); q = (SV[i_] * w[..., None]).sum(1); return p - n * ((p - q) * n).sum(1, keepdims=True), n
+def ustluk(p): return yum(ey + .050, ey + .080, p[:, 1] + .10 * np.clip(-p[:, 2] + .02, 0, .12) * 0 - .22 * np.clip(abs(p[:, 0]) - .045, 0, 1))   # 0 yan, 1 üst
+yum = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def tarak(p):
+    u = ustluk(p)[:, None]; on = yum(ez - .075, ez - .015, p[:, 2])[:, None]; ust_ = np.array([.42, .10, -.95]) * (1 - on) + np.array([.55, .55, -.62]) * on; yn = np.stack([0 * p[:, 0], np.full(len(p), -.80), np.full(len(p), -.62)], 1); return u * ust_ + (1 - u) * yn
+def yukseklik(p):   # saçın tepe noktasında deriden uzaklığı (m)
+    u = ustluk(p); on = yum(ez - .10, ez - .012, p[:, 2]); yan = np.interp(p[:, 1], [ey - .055, ey - .01, ey + .03, ey + .06], [.0008, .0022, .0060, .0120]); return yan * (1 - u) + u * (.021 + .017 * on)
+def uzunluk(p):
+    u = ustluk(p); on = yum(ez - .10, ez - .012, p[:, 2]); yan = np.interp(p[:, 1], [ey - .055, ey - .01, ey + .03, ey + .06], [.0025, .0065, .015, .028]); return yan * (1 - u) + u * (.046 + .026 * on)
+def yuru(p0, n0, L, H, seg, sap, kab):
+    """p0'dan başlayan eğriler. sap: tele özgü yön sapması, kab: kabarma hızı (küçük: kökten dik çıkar)."""
+    P_ = [p0 - n0 * .0005]; s0 = p0.copy(); u = np.zeros(len(p0)); prev = teg(tarak(p0), n0)
+    for a in range(seg):
+        q, n = yuzey(s0); t = bir_(teg(tarak(s0) + sap, n)); t = bir_(t * .55 + bir_(prev) * .45); prev = t; ad = L / seg; u1 = u + ad; h0 = H * (1 - np.exp(-u / kab)); h1 = H * (1 - np.exp(-u1 / kab)); dh = np.clip(h1 - h0, 0, ad * .96); il = np.sqrt(np.maximum(ad ** 2 - dh ** 2, 0)); s0 = q + t * il[:, None]; q, n = yuzey(s0); s0 = q; u = u1; P_.append(q + n * (H * (1 - np.exp(-u / kab)))[:, None])
+    return np.stack(P_, 1)
+def sac(adet, tutam, mask, seg, en, sinif):
+    g0, gn, _, _ = kok(mask, tutam); gL = uzunluk(g0) * rs.uniform(.80, 1.15, tutam); gH = yukseklik(g0) * rs.uniform(.72, 1.18, tutam); gs = rs.normal(0, .20, (tutam, 3)); GP = yuru(g0, gn, gL, gH, seg, gs, np.maximum(gH * .75, .0015))
+    p0, n0, w0, d0 = kok(mask, adet); ki = cKDTree(g0).query(p0)[1]; L = uzunluk(p0) * rs.uniform(.72, 1.10, adet); H = yukseklik(p0) * rs.uniform(.35, 1.08, adet); P_ = yuru(p0, n0, L, H, seg, gs[ki] + rs.normal(0, .10, (adet, 3)), np.maximum(H * .75, .0015))
+    t_ = np.linspace(0, 1, seg + 1)[None, :, None]; topl = (.62 * t_ ** 1.4) * ustluk(p0)[:, None, None]; topl = topl * np.exp(-(np.linalg.norm(GP[ki][:, -1] - P_[:, -1], axis=1) / .022) ** 2)[:, None, None]; P_ = P_ * (1 - topl) + GP[ki] * topl; P_ += np.cumsum(rs.normal(0, 1, P_.shape), 1) * t_ * .00028
+    kacak = rs.rand(adet) < .025; P_[kacak] += (n0[kacak][:, None] * .006 + rs.normal(0, .0014, (kacak.sum(), 1, 3))) * t_ ** 1.5
+    serit(P_, en * rs.uniform(.75, 1.25, adet), w0, None, 0, .30, np.clip(.5 + .30 * rs.normal(0, 1, tutam)[ki] * .5 + rs.normal(0, .10, adet), 0, 1), bir_(n0), sinif)
+sac(9500, 420, lambda p: sacli(p) * (ustluk(p) > .35), 6, .00024, 1)
+sac(11000, 900, lambda p: sacli(p) * (ustluk(p) <= .5), 3, .00013, 1)
+# iç dolgu: saçın yarı yüksekliğinde kapalı bir yüzey; tellerin arasından deri görünmez, uzak kademelerde saçın hacmi budur
+qm = sacli(SV[q1].mean(1)) * (uzunluk(SV[q1].mean(1)) > .012) > .5; ku_, kq = sik(q1[qm]); kv = SV[ku_]; ke_ = np.sort(np.stack([kq, np.roll(kq, -1, 1)], 2).reshape(-1, 2), 1); kE, kc = np.unique(ke_, axis=0, return_counts=True); kn_y = np.unique(kE[kc == 1]); uz_ = cKDTree(kv[kn_y]).query(kv)[0]
+KH = yukseklik(kv) * .60 * np.clip(uz_ / .016, 0, 1) ** .7 + .0004; kv2, kn2 = kv + SN[ku_] * KH[:, None], None; kn2 = normal(kv2, kq); ot = okt(bir_(teg(tarak(kv), SN[ku_])))
+ekle(kv2, kn2, uc(kq), np.stack([.5 + 0 * uz_, np.clip(uzunluk(kv) * .4 / .09, 0, 1)], 1), SW[ku_], 2, np.clip(.30 + KH * 12, 0, .75), ot[:, 0], ot[:, 1], None, None, .5, 2)
 def kasyon(p, n): s = np.sign(p[:, :1]); a = np.abs(p[:, 0]); y_ = np.interp(a, [.012, .022, .05], [.95, .35, -.28]); return teg(np.stack([s[:, 0] * np.interp(a, [.012, .022], [.35, 1]), y_ + (kasy(a) - p[:, 1]) * 90, 0 * a], 1), n) + n * .32
-tel(lambda p: kasli(p) ** 2, 2400, lambda p: np.full(len(p), .0068), .00011, kasyon, 3, 1, .1)
-tel(lambda p: np.clip(sakalli(p) - .1, 0, 1), 5200, lambda p: np.full(len(p), .0011), .00005, lambda p, n: teg(np.broadcast_to(np.array([0, -1., .1]), p.shape).copy(), n) * .8 + n, 1, 1)
+tel(lambda p: kasli(p) ** 1.5, 2600, lambda p: np.full(len(p), .0080), .000055, kasyon, 3, 1, .1)
 for s, D_ in zip('lr', 'LR'):   # kirpik: göz kapağı kenarındaki yardımcı şeritten kök alır
     c, r = yari[s]
     for g_, adet, boy, kv in ((f'helper-{s}-eyelashes-2', 130, .0082, 1), (f'helper-{s}-eyelashes-1', 70, .0045, -1)):
@@ -213,12 +262,9 @@ for s, D_ in zip('lr', 'LR'):   # kirpik: göz kapağı kenarındaki yardımcı 
         ro = np.array(ro); ro = ro[np.argsort(V[ro].mean(1)[:, 0])]; ro = ro[np.linalg.norm(V[ro].mean(1) - c, axis=1) < np.percentile(np.linalg.norm(V[ro].mean(1) - c, axis=1), 60)]; i = rs.randint(0, len(ro), adet); b = rs.rand(adet)[:, None]; p0 = V[ro[i, 0]] * b + V[ro[i, 1]] * (1 - b); w0 = W[ro[i, 0]]; d0 = D[:, ro[i, 0]] * b + D[:, ro[i, 1]] * (1 - b)
         p0 = c + (p0 - c) / np.linalg.norm(p0 - c, axis=1, keepdims=True) * .0170   # kök kapak kenarına, dışarı
         yan = (p0[:, 0] - c[0]) / r; y0 = np.stack([yan * .62, np.full(adet, -.12 * kv), np.full(adet, 1.)], 1); y0 += rs.normal(0, .07, y0.shape); y0 /= np.linalg.norm(y0, axis=1, keepdims=True); L = boy * rs.uniform(.65, 1.05, adet) * (1 - .25 * np.abs(yan - .3)); sg = 4; y00 = y0
-        for ek_ in ([0, 1., 0], [1., .2, 0]):   # iki dik şerit: önden de yandan da görünsün
-            y0 = y00; vs = []; p_ = p0.copy(); ya = np.cross(y0, ek_); ya /= np.linalg.norm(ya, axis=1, keepdims=True)
-            for k in range(sg): e = .00015 * (1 - k / sg); vs += [p_ - ya * e, p_ + ya * e]; p_ = p_ + y0 * (L / sg)[:, None]; y0 = y0 + np.array([0, .33 * kv, -.05]); y0 /= np.linalg.norm(y0, axis=1, keepdims=True)
-            vs.append(p_); m = 2 * sg + 1; v = np.stack(vs, 1).reshape(-1, 3); o_ = np.arange(adet) * m; ts = []
-            for k in range(sg - 1): ts += [np.stack([o_ + 2 * k, o_ + 2 * k + 1, o_ + 2 * k + 3], 1), np.stack([o_ + 2 * k, o_ + 2 * k + 3, o_ + 2 * k + 2], 1)]
-            ts.append(np.stack([o_ + 2 * sg - 2, o_ + 2 * sg - 1, o_ + 2 * sg], 1)); ekle(v, np.tile([0, .3, .95], (len(v), 1)), np.concatenate(ts), np.zeros((len(v), 2)) + .5, np.repeat(w0, m, 0), 2, .8, 0, 0, np.repeat(d0, m, 1), None, 1)
+        P_ = [p0]
+        for k in range(sg): P_.append(P_[-1] + y0 * (L / sg)[:, None]); y0 = bir_(y0 + np.array([0, .33 * kv, -.05]))
+        serit(np.stack(P_, 1), np.full(adet, .000085), w0, d0, 1, .8, np.full(adet, .5), np.tile([0, .3, .95], (adet, 1)))
 print('teller tamam')
 
 # ---- kıyafet: ceket + pantolon (serbest kumaş) + bot ----
@@ -229,6 +275,7 @@ def yumusat(v, q, it, a=.5, kos=None):
     E = np.unique(np.sort(np.stack([q, np.roll(q, -1, 1)], 2).reshape(-1, 2), 1), axis=0); n = len(v); A_ = sp.csr_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (n, n)); A_ = sp.diags(1 / np.maximum(np.asarray(A_.sum(1)).ravel(), 1)) @ A_
     for _ in range(it): v = v + (A_ @ v - v) * (a if kos is None else (a * kos)[:, None])
     return v
+VT, V_BOY, V_YARI, KOLCEP = 1.405, .135, .060, {}   # V yakanın ucu, boyu, tepe yarı genişliği (human_realism.wgsl ile aynı)
 def giysi(sec, tur):
     global kbas
     uu, qq = sik(ft[sec]); M, q = bol(qq, len(uu)); v = M @ V[uu]; w = M @ W[uu]; y = v[:, 1]; kol = w[:, kolk].sum(1); v = yumusat(v, q, 10, .5, np.clip((y - .1) / .06, 0, 1)); n = normal(v, q); sd = np.where(v[:, 0] > 0, 0, 1)
@@ -252,8 +299,20 @@ def giysi(sec, tur):
     for _ in range(14): kay = Ko @ kay * .93; kay[kenar] = sb
     v = v + kay
     n = normal(v, q); kv_.append(v); kn_.append(n); kw_.append(w); ks_.append(s); kq_.append(q + kbas); b = kbas; kbas += len(v); bv_ = BVHTree.FromPolygons([tuple(a) for a in v], [tuple(int(i) for i in f) for f in q]); ao = isin(v, n, bv_, .07, 20)
-    ay = np.where(kol > .5, np.arctan2(v[:, 2], v[:, 0] * 2) * .1, np.arctan2(v[:, 2], np.abs(v[:, 0]) - (0 if tur == 'ceket' else .09)) * .12); ekle(v, n, uc(q), np.stack([ay + .5, v[:, 1] * .5], 1), w, 3, ao, 0, 0, None, np.arange(b, b + len(v)), 0 if tur == 'ceket' else 1); print(tur, len(v))
+    kab = np.zeros(len(v))   # cep kabarıklığı: kumaşın kendi yüzeyi dışarı iter, ayrı parça yok, içine geçme olamaz
+    if tur == 'ceket':
+        gc = lambda a, b, c_, d_: np.clip(1.25 - np.maximum(abs(a) / c_, abs(b) / d_), 0, .4) / .4
+        kab = .45 * gc(abs(v[:, 0]) - .088, v[:, 1] - 1.325, .048, .062) * (v[:, 2] > .05) * (kol < .3)
+        for D_ in 'LR': A_, B_ = P('upperarm01.' + D_), P('lowerarm01.' + D_); e_ = bir_(B_ - A_); L_ = np.linalg.norm(B_ - A_); dis = bir_(np.array([(1 if D_ == 'L' else -1), .9, .0]) - e_ * (np.array([(1 if D_ == 'L' else -1), .9, .0]) @ e_)); on_ = np.cross(e_, dis); r_ = v - A_; kab = np.maximum(kab, .55 * gc(r_ @ e_ - .46 * L_, r_ @ on_, .068, .046) * (r_ @ dis > .01) * (kol > .3) * (np.sign(v[:, 0]) == (1 if D_ == 'L' else -1))); KOLCEP[D_] = [*A_, *e_, *dis, L_]
+    else: kab = .95 * np.clip(1.25 - np.maximum(abs(v[:, 2] - .012) / .070, abs(v[:, 1] - .61) / .085), 0, .4) / .4 * (abs(v[:, 0]) > .13)
+    ay = np.where(kol > .5, np.arctan2(v[:, 2], v[:, 0] * 2) * .1, np.arctan2(v[:, 2], np.abs(v[:, 0]) - (0 if tur == 'ceket' else .09)) * .12); ekle(v, n, uc(q), np.stack([ay + .5, v[:, 1] * .5], 1), w, 3, ao, 0, kab, None, np.arange(b, b + len(v)), 0 if tur == 'ceket' else 1); print(tur, len(v))
+    if tur == 'ceket':   # yaka: gömleğin aynı parçacıklarına asılı ikinci kat, boyun ve V kenarından dışa devrik
+        ky_ = kenar[(v[kenar][:, 1] > 1.45) & (abs(v[kenar][:, 0]) < .15)]; t_ = np.linspace(0, 1, 30)[:, None]; HW = float(np.interp(1.0, [0, 1], [0, .062])); vy = VT + (v[ky_][v[ky_][:, 2] > .02][:, 1].min() - VT) * t_[:, 0]; hw = V_YARI * ((vy - VT) / V_BOY).clip(0, 1) ** .8; on_ = v[(v[:, 2] > 0) & (kol < .2)]; zt = cKDTree(on_[:, :2]); cz_ = np.concatenate([np.stack([s_ * hw, vy, on_[zt.query(np.stack([s_ * hw, vy], 1))[1], 2]], 1) for s_ in (1, -1)]); boy_ = v[ky_]; ic_ = (boy_[:, 2] > 0) & (abs(boy_[:, 0]) < V_YARI * ((boy_[:, 1] - VT) / V_BOY).clip(0, 1) ** .8 - .004); boy_ = boy_[~ic_]
+        yk = cKDTree(np.concatenate([boy_, cz_[cz_[:, 1] > VT + .02]])).query(v)[0]; sm = (yk[q].min(1) < .066) & (v[q][:, :, 1].mean(1) > 1.40) & (kol[q].max(1) < .6); uy, qy = sik(q[sm]); print('yaka', len(uy), 'boyun kenarı y', boy_[:, 1].min().round(3), boy_[:, 1].max().round(3))
+        ekle(v[uy], n[uy], uc(qy), np.stack([ay[uy] + .5, yk[uy] / .1], 1), w[uy], 3, np.ones(len(uy)), 1 / 8, np.clip(.50 + .45 * np.exp(-(yk[uy] / .012) ** 2), 0, 1), None, b + uy, 0)
 giysi(mv(V[:, 1]) > .875, 'ceket'); giysi((mv(V[:, 1]) < 1.03) & (mv(kolw) < .2) & (mv(V[:, 1]) > .13), 'pantolon')
+uu, qq = sik(ft[(mv(V[:, 1]) > 1.34) & (mv(kolw) < .10) & (mv(np.abs(V[:, 0])) < .15)]); M, q = bol(qq, len(uu)); v = M @ V[uu]; w = M @ W[uu]; v = yumusat(v, q, 4, .5); n = normal(v, q); v = v + n * .0045; n = normal(v, q); ekle(v, n, uc(q), np.stack([v[:, 0] * .5 + .5, v[:, 1] * .5], 1), w, 3, np.clip(.55 + (v[:, 1] - 1.40) * 4, .4, 1), 2 / 8, 0, None, None, 0); print('tişört', len(v))
+print('kol cebi', {k: np.round(a, 4).tolist() for k, a in KOLCEP.items()})
 uu, qq = sik(ft[mv(V[:, 1]) < .235]); M, q = bol(qq, len(uu)); v = M @ V[uu]; w = M @ W[uu]; v = yumusat(v, q, 8, .5); y = v[:, 1]
 for D_ in 'LR':
     C_ = P('foot.' + D_); s_ = (v[:, 0] > 0) == (D_ == 'L'); c_ = np.array([C_[0], 0, C_[2] + .035]); z_ = v[s_] - c_; al = np.clip((.11 - z_[:, 1]) / .03, 0, 1); kat = 1.13 + .05 * (z_[:, 1] < .03); v[s_] = np.stack([c_[0] + z_[:, 0] * (1 + (kat - 1) * al), np.where(z_[:, 1] < .026, .0, z_[:, 1] * 1.06 + .008), c_[2] + z_[:, 2] * (1 + .09 * al)], 1)
@@ -299,12 +358,16 @@ for q in PA:
     c = len(q['v']); s = slice(o, o + c); vb['p'][s] = q['v']; vb['n'][s, :3] = np.round(q['n'] * 127); vb['n'][s, 3] = np.round(q['ao'] * 127); vb['uv'][s] = np.clip(q['uv'], 0, 1) * 65535
     w = q['w']; k = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, k, 1); ww /= ww.sum(1, keepdims=True); wi = np.floor(ww * 255).astype(int); wi[:, 0] += 255 - wi.sum(1); vb['b'][s] = k; vb['w'][s] = wi; vb['m'][s] = np.stack([q['mal'], np.clip(q['k'], 0, 1) * 255, np.clip(q['i'], 0, 1) * 255, np.clip(q['r'], 0, 1) * 255], 1); vb['kum'][s] = q['ku']
     if q['m'] is not None:
+        ge = np.zeros(q['m'].shape[:2])
+        if q['mal'][0] == 0:   # her kasın deri alanını ne kadar büzdüğü: yüzey Jacobi belirleyeni - 1
+            def al_(v): t_ = q['t']; a_ = np.linalg.norm(np.cross(v[t_[:, 1]] - v[t_[:, 0]], v[t_[:, 2]] - v[t_[:, 0]]), axis=1); o_ = np.zeros(len(v)); [np.add.at(o_, t_[:, k], a_) for k in range(3)]; return o_
+            a0 = al_(q['v']); ge = np.array([al_(q['v'] + m_) / np.maximum(a0, 1e-14) - 1 for m_ in q['m']])
         bu = np.linalg.norm(q['m'], axis=2) > .00012
         for i in np.nonzero(bu.any(0))[0]:
             j = np.nonzero(bu[:, i])[0]; vb['mor'][o + i] = len(mo) << 5 | len(j)
-            for a in j: mo.append((*q['m'][a, i], a))
-    I_.append(q['t'] + o); grup.append((int(q['mal'][0]), len(q['t']))); o += c
+            for a in j: mo.append((*q['m'][a, i], a | (int(np.clip(ge[a, i], -1, 1) * 32767) & 0xffff) << 16))
+    I_.append(q['t'] + o); grup.append((int(q['mal'][0]), len(q['t']), q.get('s', 0), q.get('tp', 0))); o += c
 mb = np.zeros(max(1, len(mo)), np.dtype([('d', '<f4', 3), ('i', '<u4')])); mb['d'] = [a[:3] for a in mo]; mb['i'] = [a[3] for a in mo]
 kb = np.zeros(n, np.dtype([('p', '<f4', 3), ('s', '<f4'), ('b', 'u1', 4), ('w', 'u1', 4), ('y', '<i4', 2), ('h', '<i4', 8), ('e', '<i4', 4)])); kb['p'] = KV; kb['s'] = KS; k = np.argsort(-KW, 1)[:, :4]; ww = np.take_along_axis(KW, k, 1); ww /= ww.sum(1, keepdims=True); wi = np.floor(ww * 255).astype(int); wi[:, 0] += 255 - wi.sum(1); kb['b'] = k; kb['w'] = wi; kb['h'] = HA; kb['e'] = BE
-json.dump(dict(kemik=KE, bas=JH.round(5).tolist(), uc=JT.round(5).tolist(), ata=par, kas=MO + ['soluk'], goz=[[*yari[s][0].round(5).tolist(), round(float(yari[s][1]), 5)] for s in 'lr'], grup=grup, kose=nv, mor=len(mb), kumas=n, agiz=float(my)), open(OUT + '/ara.json', 'w'))
+json.dump(dict(kemik=KE, bas=JH.round(5).tolist(), uc=JT.round(5).tolist(), ata=par, kas=MO + ['soluk'], goz=[[*yari[s][0].round(5).tolist(), round(float(yari[s][1]), 5)] for s in 'lr'], grup=grup, kose=nv, mor=len(mb), kumas=n, agiz=float(my), ceket=int(len(kv_[0]))), open(OUT + '/ara.json', 'w'))
 open(OUT + '/ara.v', 'wb').write(vb.tobytes()); open(OUT + '/ara.i', 'wb').write(np.concatenate(I_).astype('<u4').tobytes()); open(OUT + '/ara.m', 'wb').write(mb.tobytes()); open(OUT + '/ara.k', 'wb').write(kb.tobytes()); print('köşe', nv, 'üçgen', sum(len(i) for i in I_), 'kas farkı', len(mb))

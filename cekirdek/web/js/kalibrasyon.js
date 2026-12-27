@@ -20,8 +20,11 @@ export const KALIBRASYON = {
     ezilme: d(2.6, 'mm', 1.5, 3.5, 'varsayim', 'cekirdek', 'Parmak ucu dokusunun en çok ezilmesi.'),
     // bir el daha: baskı değil, bitiş noktası ve kolay dönüş
     dogus: d(3.0, 's', 2, 5, 'varsayim', 'cekirdek', 'Ölünce ne olduğunu görecek kadar uzun, sıkılmayacak kadar kısa.'),
-    macSuresi: d(480, 's', 300, 900, 'varsayim', 'hedef', 'Kısa ve kapanışı olan maç. Süre baskısı, günlük ödül zinciri ve kayıp korkusu yok (ürün ilkesi).'),
-    botIsabet: d(0.35, 'oran', 0.2, 0.5, 'varsayim', 'hedef', 'Akış hali için beceriye yakın zorluk: oyuncu mücadelenin yaklaşık yarısını kazanmalı.'),
+    vurusGorus: d(1.5, '°', 0, 2, 'varsayim', 'arayuz', 'Başa isabette ve ölümde görüş bu kadar daralıp 120 ms içinde döner. Hareketi azalt ayarı açıksa kapalı.'),
+    geriTepmeTepe: d(35, 'ms', 25, 50, 'olcum', 'cekirdek', 'Silah 34 ms\'de en geride, 140 ms\'de %5\'in altında (testle ölçülür).'),
+    egilme: d(0.32, 's', 0.2, 0.45, 'olcum', 'cekirdek', 'Q ve E ile eğilmenin %95\'ine varma süresi; kritik sönümlü, taşmaz.'),
+    macSuresi: d(300, 's', 180, 900, 'varsayim', 'arayuz', 'Kısa ve kapanışı olan maç. Süre baskısı, günlük ödül zinciri ve kayıp korkusu yok (ürün ilkesi).'),
+    botUyum: d(0.05, 'oran', 0, 0.12, 'varsayim', 'arayuz', 'Her öldürmede botların becerisi bu kadar artar, her ölümde o kadar iner: mücadele yarı yarıya yaklaşır. Ekranda açıkça yazar, kapatılabilir.'),
 };
 export const kal = (a) => KALIBRASYON[a].deger;
 /** Yatay görüş açısından dikey açı (radyan). */

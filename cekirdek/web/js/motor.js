@@ -1,5 +1,5 @@
 /** cikti dizisinin alanları (wasm_ecs_core.rs, bitir) */
-export const C = { YER: 0, GOZ: 3, GOZR: 6, CAN: 9, MERMI: 10, DOLUM: 11, NISAN: 12, OLUM: 13, SKOR: 14, OLDU: 15, ISABET: 16, DUZELT: 17, HATA: 18, KAYMA: 19, GECIK: 20, KUYRUK: 21, KAYIP: 22, ALINAN: 23, TIK: 24, HAZIR: 25, NABIZ: 26, ADR: 27, SPO2: 28, LAKTAT: 29, SOLUK: 30, BEBEK: 31, TER: 32, KIZAR: 33, SOLGUN: 34, TITRE: 35, KAN: 36, TEPME: 45, TEPMEY: 46, SEKME: 47, ATES: 48, ZEMIN: 49, TAKIM: 53 };
+export const C = { YER: 0, GOZ: 3, GOZR: 6, CAN: 9, MERMI: 10, DOLUM: 11, NISAN: 12, OLUM: 13, SKOR: 14, OLDU: 15, ISABET: 16, DUZELT: 17, HATA: 18, KAYMA: 19, GECIK: 20, KUYRUK: 21, KAYIP: 22, ALINAN: 23, TIK: 24, HAZIR: 25, NABIZ: 26, ADR: 27, SPO2: 28, LAKTAT: 29, SOLUK: 30, BEBEK: 31, TER: 32, KIZAR: 33, SOLGUN: 34, TITRE: 35, KAN: 36, TEPME: 45, TEPMEY: 46, SEKME: 47, ATES: 48, ZEMIN: 49, TAKIM: 53, OLAY: 55, BOLGE: 56, EGIL: 57, KAY: 58, VUR: 59, BURK: 60, ZMP: 61, NISANGOZ: 62 };
 const SAYFA = 65536;
 export class Motor {
     x;
@@ -18,6 +18,7 @@ export class Motor {
     EN;
     KEMIK;
     kisiB;
+    olay;
     constructor(x, bellek, cok) {
         this.x = x;
         this.cok = cok;
@@ -25,7 +26,7 @@ export class Motor {
         const b = bellek.buffer;
         const y = (i) => x.yerlesim(i);
         this.girdi = new Float32Array(b, y(0), 16);
-        this.cikti = new Float32Array(b, y(1), 64);
+        this.cikti = new Float32Array(b, y(1), 80);
         this.ag = new Uint8Array(b, y(2), 2048);
         this.kareBas = y(3);
         this.paletB = y(4);
@@ -37,6 +38,7 @@ export class Motor {
         this.KEMIK = y(10);
         this.kas = new Float32Array(b, y(14), 16);
         this.kisiB = y(15);
+        this.olay = new Float32Array(b, y(16), 192);
     }
     kisiler() { return new Float32Array(this.bellek.buffer, this.kareBas + this.kisiO, this.EN * this.kisiB / 4); }
     kutular() { const n = this.x.yerlesim(12) * 6; return new Float32Array(new Float32Array(this.bellek.buffer, this.x.yerlesim(11), n)); }

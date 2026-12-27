@@ -70,7 +70,7 @@ export class Cizer {
         const veri = async () => { const r = await fetch(kok + 'insan.bin.gz'); if (!r.ok || !r.body)
             throw new Error('İnsan modeli inmedi'); const top = +(r.headers.get('content-length') ?? 4.9e6); let al = 0; const say = new TransformStream({ transform(p, c) { al += p.length; ilerle(Math.min(1, al / top)); c.enqueue(p); } }); const s = r.body.pipeThrough(say); const [b1, b2] = s.tee(); const ilk = (await b1.getReader().read()).value; /* bazı sunucular .gz'yi kendisi açar */ /* bazı sunucular .gz'yi kendisi açar */ return new Response(ilk[0] === 0x1f && ilk[1] === 0x8b ? b2.pipeThrough(new DecompressionStream('gzip')) : b2).arrayBuffer(); };
         const resim = async (u) => createImageBitmap(await (await fetch(kok + u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-        const [w1, w2, v, ...r] = await Promise.all([metin('human_realism.wgsl'), metin('sahne.wgsl'), veri(), resim('deri.webp'), resim('deri-n.webp'), resim('gozenek.webp')]);
+        const [w1, w2, v, ...r] = await Promise.all([metin('human_realism.wgsl'), metin('sahne.wgsl'), veri(), resim('deri.webp'), resim('deri-n.webp'), resim('gozenek.webp'), resim('kiris.webp')]);
         d.pushErrorScope('validation');
         const modul = d.createShaderModule({ code: w1 + '\n' + w2 });
         const bi = await modul.getCompilationInfo();
@@ -130,7 +130,7 @@ export class Cizer {
         this.mip();
         const V = GPUShaderStage.VERTEX, R = GPUShaderStage.FRAGMENT, X = GPUShaderStage.COMPUTE;
         const B = (l, ek = []) => d.createBindGroupLayout({ entries: [...l.map(([binding, visibility, type]) => ({ binding, visibility, buffer: { type } })), ...ek] });
-        this.L = { kisi: B([[0, V | R, 'uniform'], [1, V, 'read-only-storage'], [2, V | R, 'read-only-storage'], [3, V, 'read-only-storage'], [4, V, 'read-only-storage'], [5, V, 'read-only-storage'], [6, V, 'read-only-storage'], [7, V, 'read-only-storage']]), doku: B([], [{ binding: 0, visibility: R, sampler: {} }, ...[1, 2, 3].map(binding => ({ binding, visibility: R, texture: {} })), { binding: 4, visibility: R, texture: { sampleType: 'depth' } }, { binding: 5, visibility: R, sampler: { type: 'comparison' } }, ...[6, 7].map(binding => ({ binding, visibility: R, texture: {} }))]),
+        this.L = { kisi: B([[0, V | R, 'uniform'], [1, V, 'read-only-storage'], [2, V | R, 'read-only-storage'], [3, V, 'read-only-storage'], [4, V, 'read-only-storage'], [5, V, 'read-only-storage'], [6, V, 'read-only-storage'], [7, V, 'read-only-storage']]), doku: B([], [{ binding: 0, visibility: R, sampler: {} }, ...[1, 2, 3].map(binding => ({ binding, visibility: R, texture: {} })), { binding: 4, visibility: R, texture: { sampleType: 'depth' } }, { binding: 5, visibility: R, sampler: { type: 'comparison' } }, ...[6, 7, 8].map(binding => ({ binding, visibility: R, texture: {} }))]),
             sahne: B([[0, V | R, 'uniform'], [2, V, 'read-only-storage'], [7, V, 'read-only-storage'], [11, V | R, 'read-only-storage'], [12, R, 'uniform']]), son: B([[0, R, 'uniform']], [{ binding: 8, visibility: R, texture: {} }, { binding: 9, visibility: R, texture: {} }, { binding: 10, visibility: R, sampler: {} }]),
             hes: B([[0, X, 'uniform'], [1, X, 'read-only-storage'], [2, X, 'read-only-storage'], [3, X, 'read-only-storage'], [4, X, 'storage'], [5, X, 'storage'], [6, X, 'storage'], [7, X, 'storage']]), nor: B([[0, X, 'uniform'], [3, X, 'read-only-storage'], [6, X, 'storage'], [8, X, 'storage']]) };
         const bg = (l, e) => d.createBindGroup({ layout: l, entries: e.map(([binding, buffer]) => ({ binding, resource: { buffer } })) });
@@ -192,7 +192,7 @@ export class Cizer {
         this.golgeT?.destroy();
         this.golgeT = d.createTexture({ size: [this.ayar.golge, this.ayar.golge], format: SY, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
         const s = d.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 8 });
-        this.g['doku'] = d.createBindGroup({ layout: this.L['doku'], entries: [{ binding: 0, resource: s }, ...this.dokular.map((t, i) => ({ binding: i < 3 ? i + 1 : i + 3, resource: t.createView() })), { binding: 4, resource: this.golgeT.createView() }, { binding: 5, resource: d.createSampler({ compare: 'less', minFilter: 'linear', magFilter: 'linear' }) }] });
+        this.g['doku'] = d.createBindGroup({ layout: this.L['doku'], entries: [{ binding: 0, resource: s }, ...this.dokular.map((t, i) => ({ binding: [1, 2, 3, 8, 6, 7][i], resource: t.createView() })), { binding: 4, resource: this.golgeT.createView() }, { binding: 5, resource: d.createSampler({ compare: 'less', minFilter: 'linear', magFilter: 'linear' }) }] });
         this.en = 0;
     }
     ayarla(a) { this.ayar = a; this.gpuMs.hepsi = 0; this.boruKur(); }
@@ -262,10 +262,10 @@ export class Cizer {
         kb.set([...gun, b.pozlama], 36);
         const li = b.isik;
         kb.set(b.stil ? [4.6 * li, 4.25 * li, 3.85 * li, 1] : [6.2 * li, 5.6 * li, 4.75 * li, 1], 40);
-        kb.set(b.stil ? [0.22 * li, 0.24 * li, 0.28 * li, izd] : [0.46 * li, 0.60 * li, 0.86 * li, izd], 44);
-        kb.set(b.stil ? [0.12 * li, 0.105 * li, 0.095 * li, 0.0068] : [0.27 * li, 0.245 * li, 0.21 * li, 0.0068], 48);
+        kb.set(b.stil ? [0.17 * li, 0.185 * li, 0.215 * li, izd] : [0.46 * li, 0.60 * li, 0.86 * li, izd], 44);
+        kb.set(b.stil ? [0.085 * li, 0.075 * li, 0.068 * li, 0.0068] : [0.27 * li, 0.245 * li, 0.21 * li, 0.0068], 48);
         const yn = bir([0.66, 0.26, 0.72]);
-        kb.set([...yn, b.stil ? 1.5 * li : 0], 52);
+        kb.set([...yn, b.stil ? 1.25 * li : 0], 52);
         kb.set([this.en, this.boy, b.stil, this.bas.kumas], 56);
         q.writeBuffer(this.kamB, 0, kb.buffer, 0, 240);
         const tg = 1 / izd;
@@ -306,7 +306,7 @@ export class Cizer {
             pu.set([this.bas.kumas, ka], 0);
             pf.set([h, h / this.sonDt], 2);
             this.sonDt = h;
-            pu[4] = 5832;
+            pu[4] = this.bas.ceket;
             pf.set([0.55, this.saat, 1.35], 5);
             for (let i = 0; i < YUVA; i++) {
                 pu[8 + i] = yuva[i] < 0 ? 0xffffffff : yuva[i];

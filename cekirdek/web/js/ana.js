@@ -2,6 +2,7 @@
 import { Motor, C } from './motor.js';
 import { Cizer, KADEME } from './cizer.js';
 import { AgTasima, YerelTasima } from './webtransport_client.js';
+import { Ses } from './ses.js';
 import { KALIBRASYON, kal, dikeyAci } from './kalibrasyon.js';
 const $ = (i) => document.getElementById(i);
 const q = new URLSearchParams(location.search);
@@ -40,13 +41,15 @@ async function basla() {
     for (const b of document.querySelectorAll('[data-bak]'))
         b.onclick = () => sec(b.dataset['bak']);
     sec(once);
-    for (const i of ['efor', 'tehdit', 'hiz', 'comel', 'nisan', 'silah', 'ten', 'isik', 'kanama', 'pitch'])
+    for (const i of ['efor', 'tehdit', 'hiz', 'comel', 'nisan', 'silah', 'ten', 'isik', 'kanama', 'pitch', 'egil', 'kayis'])
         if (q.has(i))
             $('s_' + i).value = q.get(i);
     $('b_ates').onclick = () => { atesT = 0.45; };
     $('b_dolum').onclick = () => { if (dolum < 0)
         dolum = 0; };
     $('b_darbe').onclick = () => m.x.darbe_ver(60, 25);
+    for (const b of document.querySelectorAll('[data-vur]'))
+        b.onclick = () => m.x.vur_ver(+b.dataset['vur'], 0, -1);
     $('b_sar').onclick = () => m.x.biyo_sar(60);
     $('b_ol').onclick = () => { olum = olum < 0 ? 0 : -1; $('b_ol').textContent = olum < 0 ? 'Düşür' : 'Ayağa kaldır'; };
     let sur = null;
@@ -66,9 +69,38 @@ async function basla() {
         uz = kis(uz * Math.exp(e.deltaY * 0.001), 0.35, 3);
         e.preventDefault();
     } }, { passive: false });
+    // ---- ses
+    const ses = new Ses(kok + 'ses.bin');
+    const uyan = () => ses.uyan();
+    addEventListener('pointerdown', uyan);
+    addEventListener('keydown', uyan);
+    const sesD = $('s_ses');
+    const oku = (k) => { try {
+        return localStorage.getItem(k);
+    }
+    catch {
+        return null;
+    } };
+    const sakla = (k, v) => { try {
+        localStorage.setItem(k, v);
+    }
+    catch { /* gizli pencerede saklanamaz */ } };
+    sesD.value = oku('cekirdek-ses') ?? '0.8';
+    ses.duzeyVer(+sesD.value);
+    sesD.oninput = () => { ses.duzeyVer(+sesD.value); sakla('cekirdek-ses', sesD.value); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden)
+        ses.sus(); });
+    // ---- maç: süresi ve sonu olan tur; botların becerisi açıkça gösterilir
+    const az = matchMedia('(prefers-reduced-motion: reduce)');
+    let macT = 0, atis = 0, atisO = -1, isa = 0, basI = 0, skorO = -1, olduO = -1, sk0 = 0, ol0 = 0, vurO = 0, punch = 9, beceri = 0.5, bosO = false;
+    const mac = () => +(q.get('sure') ?? kal('macSuresi'));
+    const becYaz = () => { m.x.bot_beceri(beceri); yaz('o_bot', tas instanceof YerelTasima ? `Bot becerisi %${(beceri * 100).toFixed(0)}. Vurdukça artar, vuruldukça iner.` : ''); };
+    const macBasla = () => { macT = 0; atis = isa = basI = 0; atisO = -1; sk0 = m.cikti[C.SKOR]; ol0 = m.cikti[C.OLDU]; $('son').hidden = true; };
+    const macBitir = () => { const v = m.cikti[C.SKOR] - sk0, o = m.cikti[C.OLDU] - ol0; const en = Math.max(v, +(oku('cekirdek-en') ?? 0)); const yeni = v > +(oku('cekirdek-en') ?? 0); sakla('cekirdek-en', String(en)); yaz('n_vur', String(v)); yaz('n_ol', String(o)); yaz('n_isa', atis ? `%${(100 * Math.min(1, isa / atis)).toFixed(0)} (${isa} / ${atis})` : 'atış yok'); yaz('n_bas', String(basI)); yaz('n_en', `${en} vuruş`); yaz('n_not', yeni ? 'Bu maç şimdiye kadarki en iyin.' : 'Burada durmak için iyi bir an. İstersen bir maç daha oyna.'); $('son').hidden = false; tus = tus2 = 0; if (document.pointerLockElement)
+        document.exitPointerLock(); };
     // ---- oyna
     let yaw = 0, pitch = 0, tus = 0, tus2 = 0, ilk = true, isabet = 0, isT = 9;
-    const TUS = { KeyW: [0, 1], KeyS: [0, 2], KeyA: [0, 4], KeyD: [0, 8], Space: [0, 16], KeyC: [0, 32], ControlLeft: [0, 32], ShiftLeft: [1, 1], KeyR: [1, 2], ArrowUp: [0, 1], ArrowDown: [0, 2], ArrowLeft: [0, 4], ArrowRight: [0, 8] };
+    const TUS = { KeyW: [0, 1], KeyS: [0, 2], KeyA: [0, 4], KeyD: [0, 8], Space: [0, 16], KeyC: [0, 32], ControlLeft: [0, 32], ShiftLeft: [1, 1], KeyR: [1, 2], KeyQ: [1, 4], KeyE: [1, 8], ArrowUp: [0, 1], ArrowDown: [0, 2], ArrowLeft: [0, 4], ArrowRight: [0, 8] };
     const kilit = async () => { try {
         await cv.requestPointerLock({ unadjustedMovement: true });
     }
@@ -154,8 +186,10 @@ async function basla() {
         b.addEventListener('pointercancel', () => y(false));
     }
     $('b_panel').onclick = () => document.body.classList.toggle('kapali');
-    const baglan = () => { tas?.kapat(); ilk = true; const u = $('sunucu').value.trim(); tas = u ? new AgTasima(m, u, $('ozet').value.trim()) : new YerelTasima(m, 9); };
-    $('b_baglan').onclick = baglan;
+    const baglan = () => { tas?.kapat(); ilk = true; const u = $('sunucu').value.trim(); olduO = skorO = -1; isabet = -1; atisO = -1; vurO = 0; tas = u ? new AgTasima(m, u, $('ozet').value.trim()) : new YerelTasima(m, 9); becYaz(); };
+    $('b_baglan').onclick = () => { baglan(); macBasla(); };
+    $('b_tekrar').onclick = () => { baglan(); macBasla(); beceri = kis(beceri); void kilit(); };
+    $('b_bitir').onclick = () => { $('son').hidden = true; kipSec('incele'); };
     if (q.has('sunucu'))
         $('sunucu').value = q.get('sunucu');
     if (q.has('ozet'))
@@ -164,6 +198,10 @@ async function basla() {
         document.body.classList.toggle('kapali', k === 'oyna'); $('k_incele').setAttribute('aria-pressed', String(k === 'incele')); $('k_oyna').setAttribute('aria-pressed', String(k === 'oyna')); if (k === 'oyna') {
         if (!tas)
             baglan();
+        if (!$('son').hidden || macT >= mac()) {
+            baglan();
+            macBasla();
+        }
     }
     else if (document.pointerLockElement)
         document.exitPointerLock(); };
@@ -232,6 +270,7 @@ async function basla() {
             g[4] = mz[0] + ya[0] * uzk;
             g[5] = mz[1];
             g[6] = mz[2];
+            m.x.durus(deg('s_egil'), deg('s_kayis'));
             m.x.inceleme_karesi(dt, ates, olum, deg('s_kanama'));
             m.kisiler()[10] = deg('s_ten');
             b = { goz: [mz[0] + ya[0] * uzk, mz[1] + ya[1] * uzk, mz[2] + ya[2] * uzk], yaw: Math.atan2(-ya[0], -ya[2]), pitch: -acP, roll: 0, fov: fv * Math.PI / 180 * (innerWidth < innerHeight ? 1.5 : 1), golgeMerkez: [D[C.YER], 0.95, D[C.YER + 2]], golgeYari: uzk < 1 ? 0.62 : 1.3, stil: 1, pozlama: 1.18, isik: li };
@@ -248,6 +287,8 @@ async function basla() {
                 yaw = Math.atan2(-D[C.YER], -D[C.YER + 2]);
                 ilk = false;
             }
+            if (!$('son').hidden)
+                tus = tus2 = 0;
             if (q.has('oto')) {
                 yaw += dt * 0.5;
                 tus = 1 | (Math.floor(t / 900) % 3 === 0 ? 64 : 0);
@@ -256,16 +297,56 @@ async function basla() {
             n = m.x.oyun_karesi(dt);
             tas?.yolla();
             const ni = D[C.NISAN], os = kal('basSallanti'), od = D[C.OLUM] >= 0;
-            const du = [D[C.YER] + Math.sin(yaw) * 0.10, D[C.ZEMIN] + 1.655 - 0.02, D[C.YER + 2] + Math.cos(yaw) * 0.10];
-            const e = [0, 1, 2].map(i => { const gr = D[C.GOZ + i]; const y = i === 1 ? gr : du[i]; const s = y + (gr - y) * os; return od ? gr : s + (D[C.GOZR + i] - s) * ni * ni * (3 - 2 * ni); });
+            const du = [D[C.NISANGOZ] + Math.sin(yaw) * 0.10, D[C.NISANGOZ + 1] + D[C.ZEMIN] - D[C.YER + 1], D[C.NISANGOZ + 2] + Math.cos(yaw) * 0.10];
+            const e = [0, 1, 2].map(i => { const gr = D[C.GOZ + i]; const s = du[i] + (gr - du[i]) * os; return od ? gr : s + (D[C.GOZR + i] - s) * ni * ni * (3 - 2 * ni); });
             const tk = D[C.TEPME] * kal('geriTepmeKamera');
-            b = { goz: od ? [e[0], e[1] + 0.5, e[2]] : e, yaw: yaw + D[C.TEPMEY] * 0.3, pitch: kis(pitch + tk, -1.5, 1.5), roll: od ? 0.25 : 0, fov: dikeyAci(deg('s_fov') / (1 + (kal('yakinlastirma') - 1) * ni), cv.clientWidth / Math.max(1, cv.clientHeight)), golgeMerkez: [e[0] + Math.sin(yaw) * 7, 1, e[2] + Math.cos(yaw) * 7], golgeYari: 13, stil: 0, pozlama: 0.62, isik: 1 };
-            if (D[C.ISABET] !== isabet) {
-                isabet = D[C.ISABET];
+            b = { goz: od ? [e[0], e[1] + 0.5, e[2]] : e, yaw: yaw + D[C.TEPMEY] * 0.3, pitch: kis(pitch + tk, -1.5, 1.5), roll: od ? 0.25 : 0, fov: -(punch < 0.12 && !az.matches ? kal('vurusGorus') * Math.PI / 180 * (1 - punch / 0.12) ** 2 : 0) + dikeyAci(deg('s_fov') / (1 + (kal('yakinlastirma') - 1) * ni), cv.clientWidth / Math.max(1, cv.clientHeight)), golgeMerkez: [e[0] + Math.sin(yaw) * 7, 1, e[2] + Math.cos(yaw) * 7], golgeYari: 13, stil: 0, pozlama: 0.62, isik: 1 };
+            punch += dt;
+            const kis_ = D[C.ISABET] !== isabet && isabet >= 0, olum_ = skorO >= 0 && D[C.SKOR] > skorO, bas_ = D[C.BOLGE] === 0;
+            if (kis_ || olum_) {
                 isT = 0;
+                isa += kis_ ? Math.max(0, D[C.ISABET] - isabet) : 0;
+                if (bas_ && kis_)
+                    basI++;
+                $('isabet').setAttribute('class', `oy ${olum_ ? 'olum' : bas_ ? 'bas' : ''}`);
+                ses.isabet(olum_ ? 'olum' : bas_ ? 'bas' : 'govde');
+                if (olum_ || bas_)
+                    punch = 0;
             }
+            isabet = D[C.ISABET];
             isT += dt;
-            $('isabet').style.opacity = isT < kal('isabetIsareti') ? '1' : '0';
+            $('isabet').style.opacity = isT < kal('isabetIsareti') * ($('isabet').classList.contains('olum') ? 2 : 1) ? '1' : '0';
+            if ($('uyum').checked && tas instanceof YerelTasima) {
+                const e0 = beceri;
+                if (olum_)
+                    beceri = Math.min(1, beceri + kal('botUyum'));
+                if (olduO >= 0 && D[C.OLDU] > olduO)
+                    beceri = Math.max(0, beceri - kal('botUyum'));
+                if (beceri !== e0)
+                    becYaz();
+            }
+            skorO = D[C.SKOR];
+            olduO = D[C.OLDU];
+            const at_ = D[C.ATES];
+            if (atisO >= 0)
+                atis += (at_ - atisO) & 0xffff;
+            atisO = at_;
+            if (D[C.VUR] > 0 && vurO === 0)
+                ses.vuruldum();
+            vurO = D[C.VUR];
+            const bos_ = (tus & 64) !== 0 && D[C.MERMI] === 0 && D[C.DOLUM] < 0;
+            if (bos_ && !bosO)
+                ses.bos();
+            bosO = bos_;
+            ses.dinle(e, yaw);
+            ses.olaylar(m.olay, D[C.OLAY]);
+            if (!od)
+                ses.beden(dt, D[C.NABIZ], D[C.SOLUK], D[C.CAN]);
+            if ($('son').hidden && D[C.HAZIR] > 0.5) {
+                macT += dt;
+                if (macT >= mac() && tas instanceof YerelTasima)
+                    macBitir();
+            }
             $('nisan').style.opacity = String(1 - ni);
         }
         const hc = performance.now() - t0;
@@ -305,6 +386,10 @@ async function basla() {
                 yaz('can', v1(C.CAN, 0));
                 yaz('mermi', D[C.DOLUM] >= 0 ? 'dolduruyor' : `${v1(C.MERMI, 0)} / 30`);
                 yaz('skor', `${v1(C.SKOR, 0)} vuruş, ${v1(C.OLDU, 0)} ölüm`);
+                {
+                    const kl = Math.max(0, mac() - macT);
+                    yaz('sure', tas instanceof YerelTasima ? `${Math.floor(kl / 60)}:${String(Math.floor(kl % 60)).padStart(2, '0')}` : '');
+                }
                 yaz('nabizh', `nabız ${v1(C.NABIZ, 0)}`);
                 yaz('o_ag', `${tas.durum}, ${(bA * 8 / 1000).toFixed(0)} kbit/s iner, ${(bG * 8 / 1000).toFixed(0)} kbit/s çıkar`);
                 yaz('o_duz', `${v1(C.DUZELT, 0)} düzeltme, kayma ${(D[C.KAYMA] * 1000).toFixed(1)} mm, ${v1(C.KAYIP, 0)} kayıp görüntü`);
@@ -335,6 +420,6 @@ async function basla() {
         requestAnimationFrame(kare);
     };
     requestAnimationFrame(kare);
-    Object.assign(globalThis, { cekirdek: { m, r, D, C, sec, bak: (a, p, u = 1) => { acY = a; acP = p; uz = u; }, kipSec, kare: () => say, cpu: () => cpu, ates: () => { atesT = 0.45; }, dolum: (v) => { dolum = v; }, tus: (a, b2 = 0) => { tus = a; tus2 = b2; }, bakis: (y, p) => { yaw = y; pitch = p; }, tas: () => tas } });
+    Object.assign(globalThis, { cekirdek: { m, r, D, C, sec, bak: (a, p, u = 1) => { acY = a; acP = p; uz = u; }, kipSec, kare: () => say, cpu: () => cpu, ates: () => { atesT = 0.45; }, dolum: (v) => { dolum = v; }, tus: (a, b2 = 0) => { tus = a; tus2 = b2; }, bakis: (y, p) => { yaw = y; pitch = p; }, tas: () => tas, ses, beceri: () => beceri } });
 }
 basla().catch((e) => { console.error(e); const h = document.getElementById('yukle') ?? document.body.appendChild(document.createElement('div')); h.id = 'yukle'; h.innerHTML = '<p></p>'; h.firstElementChild.textContent = 'Açılamadı. ' + (e instanceof Error ? e.message : String(e)); });
