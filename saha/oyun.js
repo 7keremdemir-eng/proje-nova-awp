@@ -7,6 +7,7 @@ export const vec = { add, sub, dot, len, unit, cross };
 export const look = (yaw, pitch) => [-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)];
 
 // ---- Haritalar ---- Liman'ın iki yarısı birbirinin 180° dönmüş hâli, Fabrika'nınki aynadaki görüntüsü: iki takım da eşit saha görür
+/** Seçili haritanın yarı eni ve yarı boyu (m); pickMap değiştirir */
 export const HALF = [18, 24];
 // kutu: { a, b, m: malzeme, c: boya rengi, g: çizim türü }. Sac kutular boyalı konteyner parçalarıdır.
 const liman = () => {
@@ -113,20 +114,75 @@ const gar = () => {
   two(-7.75, -6.4, 1.6, .5, 2.4, 'tahta', 0, 0, 'pano'); two(-5.8, 8.4, 1.6, .5, 2.4, 'tahta', 0, 0, 'pano'); two(-6, -11.2, 1.8, .5, 2.4, 'tahta', 0, 0, 'pano'); two(-2.2, 9.6, 3.4, .7, 1.3, 'beton', 0, 0, 'karset', 'kar2'); two(3.9, 10.4, 1.3, 1.3, 1.15, 'sandik'); two(5.2, 10.4, 1.3, 1.3, 1.15, 'sandik'); two(5.2, 10.4, 1.3, 1.3, 1.15, 'sandik', 1.15); two(.8, 13.6, 3.4, .5, 2.5, 'beton', 0, TAS, 'duvar2', 'tas'); two(-6.6, 13.4, .5, 3.2, 2.5, 'beton', 0, TAS, 'duvar2', 'tas'); two(14.3, 14.6, .5, 3, 2.5, 'beton', 0, TAS, 'duvar2', 'tas');
   return l;
 };
+/* Kervan: yalnız bomba modu için. Üç yol, iki alan: doğuda Uzun yol, ortada Han kapısı, batıda üstü örtülü Mahzen. Her alana saldıranın iki, savunanın iki
+   girişi vardır ve orta yol ikisine de açılır. Ölçüler ve süreler yapim/kervan.mjs ile denetlenir, dayanakları KARARLAR.md 18. turdadır.
+   Dolu yapılar elle yazılmaz: OYUK açık yerlerin listesidir [x1, z1, x2, z2], geri kalan her yer binadır */
+const OYUK = [
+  [-12, 26, 12, 35], [-10, -35, 10, -27],                                                                  // başlangıç avluları
+  [12, 27, 28, 33], [21, 22, 25, 27], [20, 12, 28, 22], [24.4, 9, 28, 12], [20, 0, 28, 9], [20, -3, 23.6, 0], [20, -7, 28, -3],                                                     // Uzun yol
+  [-5, 20, 0, 26], [-5, -12, 5, 20], [-1.9, -27, 1.9, -12],                                                  // Orta
+  [5, -4, 13, 1], [10, -7, 13, -4],                                                                         // Kestirme
+  [-12, -10.6, -5, -7.6],                                                                                     // Han geçidi
+  [-26, 27, -12, 33], [-19, 20, -15, 27], [-27, 6, -15, 20], [-26, -6, -23, 6], [-15, 9, -5, 13],         // Mahzen ve kolu
+  [10, -26, 28, -7], [1.9, -24, 10, -20.5], [10, -34, 20, -29], [11, -29, 15.5, -26],                                              // A
+  [-28, -26, -12, -6], [-12, -19, -1.9, -15.5], [-20, -34, -10, -29], [-15.5, -29, -11, -26]                                         // B
+];
+/** Açık yerlerin dışında kalan alanı az sayıda dikdörtgene böler */
+const dolgu = (oyuk, X, Z) => {
+  const ek = (i, H) => [...new Set([-H, H, ...oyuk.flatMap(o => [o[i], o[i + 2]])])].sort((a, b) => a - b), xs = ek(0, X), zs = ek(1, Z), W = xs.length - 1, D = zs.length - 1, l = [];
+  const v = Array.from({ length: W * D }, (_, i) => { const x = (xs[i % W] + xs[i % W + 1]) / 2, z = (zs[floor(i / W)] + zs[floor(i / W) + 1]) / 2; return !oyuk.some(o => x > o[0] && x < o[2] && z > o[1] && z < o[3]); });
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { if (!v[j * W + i]) continue; let a = i, b = j; while (a + 1 < W && v[j * W + a + 1]) a++; const dolu = k => { for (let c = i; c <= a; c++) if (!v[k * W + c]) return false; return true; }; while (b + 1 < D && dolu(b + 1)) b++; for (let k = j; k <= b; k++) for (let c = i; c <= a; c++) v[k * W + c] = false; l.push([xs[i], zs[j], xs[a + 1], zs[b + 1]]); }
+  return l;
+};
+const kervan = () => {
+  const TAS = 0xd6cfbf, KIREC = 0xe2dbcb, KOYU = 0xbfb8a8, l = [], one = (x, z, w, d, h, m, y = 0, c, g, s) => l.push({ a: [x - w / 2, y, z - d / 2], b: [x + w / 2, y + h, z + d / 2], m, c, g, s }), kut = (x1, z1, x2, z2, h, y, g, c = TAS, s = 'tas', m = 'beton') => one((x1 + x2) / 2, (z1 + z2) / 2, x2 - x1, z2 - z1, h, m, y, c, g, s);
+  const san = (x, z, n = 1) => { for (let i = 0; i < n; i++) one(x, z, 1.3, 1.3, 1.15, 'sandik', i * 1.15); }, set = (x, z, w, d, g = 'saksi') => one(x, z, w, d, 1.3, 'beton', 0, KOYU, g, 'tas');
+  l.push({ a: [-60, -1, -60], b: [60, 0, 60], m: 'zemin', s: 'parke' });
+  dolgu(OYUK, 32, 36).forEach(([a, b, c, d], i) => kut(a, b, c, d, [5.4, 6.2, 5, 5.8][i % 4], 0, 'bina', i % 3 ? TAS : KIREC, i % 3 ? 'tas' : 'siva'));
+  // kemerler: dar geçitlerin üstü kapalıdır
+  for (const [a, b, c, d] of [[21, 23, 25, 24], [-5, 22, 0, 23], [-1.9, -21, 1.9, -20], [-9, -10.6, -8, -7.6], [11, -28, 15.5, -27], [-15.5, -28, -11, -27]]) kut(a, b, c, d, 2.4, 2.8, 'kemer');
+  // Han kapısı: ortayı ikiye bölen duvar, iki yanında birer kapı
+  kut(-2.8, 1.4, 2.8, 2.6, 4.6, 0, 'han'); kut(-5, 1.4, -2.8, 2.6, 2.1, 2.5, 'kemer'); kut(2.8, 1.4, 5, 2.6, 2.1, 2.5, 'kemer'); kut(-2.6, -10, 2.6, -9.2, 3, 0, 'perde'); kut(-5, 16.4, -.4, 17.2, 3, 0, 'perde');
+  // Kestirme: 90 cm yüksek, iki ucu basamaklı
+  kut(6.2, -4, 13, 1, .9, 0, 'set', KOYU); kut(10, -6, 13, -4, .9, 0, 'set', KOYU); for (let i = 0; i < 2; i++) { kut(5.4 + .4 * i, -4, 5.8 + .4 * i, 1, .3 + .3 * i, 0, '', KOYU); kut(10, -6.8 + .4 * i, 13, -6.4 + .4 * i, .3 + .3 * i, 0, '', KOYU); }
+  // Mahzen: çatı, direkler
+  for (const [a, b, c, d] of [[-27, 6, -15, 20], [-26, -6, -23, 6], [-15, 9, -5, 13], [-19, 20, -15, 27]]) kut(a, b, c, d, .3, 3.2, 'tonoz', KOYU);
+  for (const [x, z] of [[-23, 9.8], [-19, 9.8], [-23, 16.2], [-19, 16.2]]) one(x, z, .8, .8, 3.2, 'beton', 0, KOYU, 'sutun', 'tas');
+  // A: yerden 60 cm yüksek döşeme, dört yanı basamaklı; savunan yanına yakın durur, saldıran açıktan geçer
+  kut(11.5, -21.5, 18.5, -15, .6, 0, 'set', KOYU); kut(11.1, -21.5, 11.5, -15, .3, 0, '', KOYU); kut(18.5, -21.5, 18.9, -15, .3, 0, '', KOYU); kut(11.5, -15, 18.5, -14.6, .3, 0, '', KOYU); kut(11.5, -21.9, 18.5, -21.5, .3, 0, '', KOYU);
+  for (let i = 0; i < 2; i++) one(17.7, -16.2, 1.3, 1.3, 1.15, 'sandik', .6 + i * 1.15); one(17.7, -17.5, 1.3, 1.3, 1.15, 'sandik', .6); one(12.1, -16.6, .6, 1.8, 1.3, 'beton', .6, KOYU, 'saksi', 'tas');
+  kut(20, -7.6, 24.4, -7, 3, 0, 'perde'); set(20.6, -11.2, .6, 2.6); san(26.9, -18.6, 2); set(22.6, -21.4, 2.8, .6); san(21, -25); san(26.9, -24.8);
+  // B: kuyu, sandıklar, alçak duvarlar. Girişlerin önü açıktır: saldıranın çıkışındaki siperler sökülünce saldıran payı ölçümde %8 düştü
+  one(-23.6, -14.6, 2.2, 2.2, 1.1, 'beton', 0, KOYU, 'kuyu', 'tas'); san(-19.6, -16.4, 2); san(-19.6, -17.7); san(-26.9, -11.2, 2); set(-22.4, -20.8, .6, 2.6); san(-19.4, -24.8, 2); san(-26.9, -22.6); kut(-23.8, -6.9, -23, -6.3, 3, 0, 'perde');
+  // Uzun yol
+  san(26.9, 18.4, 2); set(21.6, 16, 3, .6); san(27.2, 6.4); san(27.2, 5.1, 2); set(21.4, 4.4, 2.8, .6); san(27.2, -4.4);
+  // Orta
+  san(3.9, 14.2, 2); set(-3.4, 7.4, 2.6, .6); san(-4.2, -3.4); set(3.4, -5.6, 2.6, .6); san(4.2, 17.6);
+  // Mahzen
+  san(-26, 13); san(-26, 14.3, 2); san(-26.2, 18.8); san(-10.8, 9.8, 2);
+  // başlangıç avluları ve yan yollar
+  kut(-.3, 28.4, .3, 31.4, 3, 0, 'perde'); san(-8, 28.6); san(9, 28.4, 2); kut(13.6, 29.6, 14.2, 33, 3, 0, 'perde'); kut(-14.2, 27, -13.6, 30.4, 3, 0, 'perde'); set(19, 29.6, .6, 2.4); set(-20, 31, .6, 2.4); san(-7.4, -29, 2); san(7.6, -29.2);
+  return l;
+};
 const ters = l => [l, l.map(([x, z]) => [-x, -z])], ayna = l => [l, l.map(([x, z]) => [x, -z])];
 /** alan: Bölge modunun yerleri [x, z, zemin]; hedef: atış alanındaki hedefler [x, z, tür]; lamba: hazır ışığa giren lambalar [x, y, z, güç] */
 export const MAPS = [
   { ad: 'Liman', not: 'Konteyner avlusu, üç koridor.', kutu: liman, site: [[-16.5, -14.5], [13.5, -8.5]], dog: ters([[-12.5, 21.5], [-10, 21.6], [.5, 21.5], [3.5, 22], [14.5, 22], [12.3, 21.2]]), alan: [[0, 0, 1.25], [-11, 1.5, 0], [0, 0, 1.25], [11, -1.5, 0]], hedef: [[-12.5, 6, 1], [-11, 1, 2], [-13, -3, 1], [-12.5, -14.5, 2], [-3.5, 14.3, 2]], lamba: [[0, 3.6, 0], [8.6, 2.4, 11.5], [-8.6, 2.4, -11.5], [16, 4.6, 0], [-16, 4.6, 0]] },
   { ad: 'Fabrika', not: 'Bahçe, cephe yolu, galerili lobi, yemekhane ve üretim.', kutu: fabrika, ic: .8, site: [[13.5, -7.5], [-8.5, -14]], dog: ayna([[-15.6, 21.5], [-10.6, 21.8], [-2.2, 21.8], [.6, 21.8], [10.4, 21.6], [14.6, 21.4]]), alan: [[-.5, 0, 0], [15.9, 0, 2.15], [-12.2, 0, 0], [7.6, 0, 0]], hedef: [[-16.6, 9.6, 1], [-6.6, 8.6, 2], [-13, -4.5, 1], [-6.6, -9, 2], [-1.4, 13.6, 2]], lamba: [] },
   { ad: 'Kasaba', not: 'Çeşmeli meydan, dar sokaklar, içine girilen evler. Yakın çatışma.', kutu: kasaba, site: [[16, -13], [-16, -12]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-14, 6.5, 0], [0, 0, .6], [14, -6.5, 0]], hedef: [[-16, 5, 1], [-3.2, 11, 2], [4.5, -3, 1], [-2, -11, 2], [5.4, 9, 2]], lamba: [[10.5, 2.7, 8.5], [-10.5, 2.7, -8.5]] },
-  { ad: 'Gar', not: 'Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.', kutu: gar, site: [[15.5, -13], [-16.5, -1.5]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-6.7, 1.5, 0], [0, 0, .6], [6.7, -1.5, 0]], hedef: [[-15, 3, 1], [-3.2, 11.6, 2], [-6.6, -2, 1], [-2, -13, 2], [6.4, 7.6, 2]], lamba: [[2.4, 3.4, 0], [-2.4, 3.4, 0], [-10, 2.7, 1.3], [-10, 2.7, 7], [10, 2.7, -1.3], [10, 2.7, -7]] }
+  { ad: 'Gar', not: 'Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.', kutu: gar, site: [[15.5, -13], [-16.5, -1.5]], dog: ters([[-12.5, 21.5], [-8, 21.8], [.5, 21.6], [3.8, 21.9], [14.4, 21.8], [11.2, 21.4]]), alan: [[0, 0, .6], [-6.7, 1.5, 0], [0, 0, .6], [6.7, -1.5, 0]], hedef: [[-15, 3, 1], [-3.2, 11.6, 2], [-6.6, -2, 1], [-2, -13, 2], [6.4, 7.6, 2]], lamba: [[2.4, 3.4, 0], [-2.4, 3.4, 0], [-10, 2.7, 1.3], [-10, 2.7, 7], [10, 2.7, -1.3], [10, 2.7, -7]] },
+  { ad: 'Kervan', not: 'Bomba moduna özel büyük harita: uzun yol, han kapısı, mahzen ve iki alan.', kutu: kervan, yari: [32, 36], tur: 'kur', perde: false, site: [[15, -18.6, .6], [-16, -21]],
+    dog: [[[-9, 32.5], [-5.4, 33.6], [-1.8, 32.5], [1.8, 33.6], [5.4, 32.5], [9, 33.6]], [[-8, -32.5], [-4.8, -33.6], [-1.6, -32.5], [1.6, -33.6], [4.8, -32.5], [8, -33.6]]],
+    // her alanın girişleri: botlar hücumdan önce burada toplanır, savunan buraya bakar
+    yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -8, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-22, 3, 13], [-24.5, 3, 0], [-11, 3, 11], [-17, 3, 23.5]] }
 ];
 export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, grid = null; const hazir = [];
 /** Haritayı değiştirir: bütün hesaplar bundan sonra yeni kutularla yürür */
 // Oda adları: [ad, x1, z1, x2, z2]
-export const ROOMS = [[['Ambar', 13.8, -6, 18, 6], ['Ambar', -18, -6, -13.8, 6], ['Doğu koridoru', 6, -24, 18, 24], ['Batı koridoru', -18, -24, -6, 24], ['Orta avlu', -6, -24, 6, 24]], [['Yemekhane', 4, 6.45, 18, 24], ['Üretim', 4, -24, 18, -6.45], ['Lobi', 4, -6.45, 18, 6.45], ['Cephe yolu', -9.6, -24, 4, 24], ['Bahçe', -18, -24, -9.6, 24]], [['Doğu evi', 7, 5, 14, 12], ['Batı evi', -14, -12, -7, -5], ['Çeşme meydanı', -6.4, -13, 6.4, 13], ['Doğu seti', 12.8, -4.2, 18, 4.2], ['Batı seti', -18, -4.2, -12.8, 4.2], ['Güney sokağı', -18, 13, 18, 24], ['Kuzey sokağı', -18, -24, 18, -13], ['Doğu sokağı', 6.4, -24, 18, 24], ['Batı sokağı', -18, -24, -6.4, 24]], [['Bekleme salonu', -5, -5.5, 5, 5.5], ['Yeşil vagon', -11.5, -1.7, -8.5, 10.3], ['Vişne vagon', 8.5, -10.3, 11.5, 1.7], ['Güney ambarları', -18, 14.5, 18, 24], ['Kuzey ambarları', -18, -24, 18, -14.5], ['Batı peronu', -8.6, -14.5, -5, 14.5], ['Doğu peronu', 5, -14.5, 8.6, 14.5], ['Batı yükleme yolu', -18, -24, -8.5, 24], ['Doğu yükleme yolu', 8.5, -24, 18, 24], ['Güney meydanı', -18, 5, 18, 24], ['Kuzey meydanı', -18, -24, 18, -5]]];
+export const ROOMS = [[['Ambar', 13.8, -6, 18, 6], ['Ambar', -18, -6, -13.8, 6], ['Doğu koridoru', 6, -24, 18, 24], ['Batı koridoru', -18, -24, -6, 24], ['Orta avlu', -6, -24, 6, 24]], [['Yemekhane', 4, 6.45, 18, 24], ['Üretim', 4, -24, 18, -6.45], ['Lobi', 4, -6.45, 18, 6.45], ['Cephe yolu', -9.6, -24, 4, 24], ['Bahçe', -18, -24, -9.6, 24]], [['Doğu evi', 7, 5, 14, 12], ['Batı evi', -14, -12, -7, -5], ['Çeşme meydanı', -6.4, -13, 6.4, 13], ['Doğu seti', 12.8, -4.2, 18, 4.2], ['Batı seti', -18, -4.2, -12.8, 4.2], ['Güney sokağı', -18, 13, 18, 24], ['Kuzey sokağı', -18, -24, 18, -13], ['Doğu sokağı', 6.4, -24, 18, 24], ['Batı sokağı', -18, -24, -6.4, 24]], [['Bekleme salonu', -5, -5.5, 5, 5.5], ['Yeşil vagon', -11.5, -1.7, -8.5, 10.3], ['Vişne vagon', 8.5, -10.3, 11.5, 1.7], ['Güney ambarları', -18, 14.5, 18, 24], ['Kuzey ambarları', -18, -24, 18, -14.5], ['Batı peronu', -8.6, -14.5, -5, 14.5], ['Doğu peronu', 5, -14.5, 8.6, 14.5], ['Batı yükleme yolu', -18, -24, -8.5, 24], ['Doğu yükleme yolu', 8.5, -24, 18, 24], ['Güney meydanı', -18, 5, 18, 24], ['Kuzey meydanı', -18, -24, 18, -5]], [['Güney avlusu', -12, 26, 12, 36], ['Kuzey avlusu', -10, -36, 10, -26], ['A alanı', 10, -26, 28, -7], ['B alanı', -28, -26, -12, -6], ['Uzun yol', 19, -7, 28, 22], ['Uzun kapı', 12, 22, 28, 34], ['Kestirme', 5, -7, 13, 1], ['Han geçidi', -12, -12, -5, -6], ['Mahzen', -28, -6, -15, 27], ['Mahzen kolu', -15, 9, -5, 13], ['Batı yolu', -28, 26, -12, 34], ['Han kapısı', -5, 0, 5, 4], ['Orta', -5, -26, 5, 26], ['A geçidi', 10, -36, 20, -26], ['B geçidi', -20, -36, -10, -26]]];
 export const place = p => (ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d) || [''])[0];
-export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= m.kutu(); SPAWNS = m.dog; ZONES = m.alan; grid = null; }
+export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= m.kutu(); SPAWNS = m.dog; ZONES = m.alan; grid = null; HALF[0] = m.yari ? m.yari[0] : 18; HALF[1] = m.yari ? m.yari[1] : 24; NX = 2 * HALF[0]; NZ = 2 * HALF[1]; }
+let NX = 36, NZ = 48;   // yol ızgarası: bir metrelik kareler
 pickMap(0);
 
 /** Işının kutulara ilk çarptığı yer: { t, n, box } ya da null */
@@ -329,14 +385,14 @@ export const hazy = (a, b) => fogs.some(f => { if (f.perde) return a[2] * b[2] <
 export const clear = (a, b) => sees(a, b) && !hazy(a, b);
 
 // ---- Yol bulma ---- bir metrelik kareler, her karede basılabilen en yüksek yüzey
-const NX = 36, NZ = 48, cell = (x, z) => clamp(floor(x + 18), 0, NX - 1) + NX * clamp(floor(z + 24), 0, NZ - 1), spot = i => [i % NX - 17.5, floor(i / NX) - 23.5];
+const cell = (x, z) => clamp(floor(x + HALF[0]), 0, NX - 1) + NX * clamp(floor(z + HALF[1]), 0, NZ - 1), spot = i => [i % NX - HALF[0] + .5, floor(i / NX) - HALF[1] + .5];
 export function nav() {
   if (grid) return grid; const y = new Float32Array(NX * NZ).fill(99);
   for (let i = 0; i < y.length; i++) { const [x, z] = spot(i); const l = SOLID.filter(q => x + .34 > q.a[0] && x - .34 < q.b[0] && z + .34 > q.a[2] && z - .34 < q.b[2]); y[i] = [0, ...l.map(q => q.b[1])].sort((a, b) => a - b).find(t => !l.some(q => t + BODY.h > q.a[1] && t < q.b[1] - 1e-5 && q.b[1] > 0)) ?? 99; }
   // yalnız yürüyerek çıkılabilen yerler: komşu arası yükseklik basamaklar boyunca denenir
   const link = Array.from(y, () => []); for (let i = 0; i < y.length; i++) { if (y[i] > 2.3) continue; const [x, z] = spot(i); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const cx = i % NX + a, cz = floor(i / NX) + b; if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue; const j = cx + NX * cz; if (y[j] > 2.3) continue; if (walkable(x, z, y[i], x + a, z + b, y[j])) link[i].push([j, a && b ? 1.42 : 1]); } }
   // sahadan erişilemeyen adacıklar dışarıda kalır
-  const ok = new Set([cell(0, 21.5)]), q = [...ok]; while (q.length) for (const [j] of link[q.pop()]) if (!ok.has(j)) { ok.add(j); q.push(j); } return grid = { y, link, ok: [...ok] };
+  const ok = new Set([cell(...SPAWNS[0][2])]), q = [...ok]; while (q.length) for (const [j] of link[q.pop()]) if (!ok.has(j)) { ok.add(j); q.push(j); } return grid = { y, link, ok: [...ok] };
 }
 function walkable(x, z, y, x2, z2, y2) { const s = fresh(x, z, atan2(-(x2 - x), -(z2 - z))); s.p[1] = y; if (hits(x, y, z, BODY.h)) return false; for (let i = 0; i < 26; i++) { move(s, { x: 0, z: 1 }, 1 / 60); if (hypot(s.p[0] - x2, s.p[2] - z2) < .3 && s.p[1] > y2 - .3) return true; } return false; }
 /** kac: bu gözün gördüğü kareler pahalıdır, yol siper arkasından dolanır */
@@ -367,7 +423,7 @@ export function dolas(a, b, t) {
   const l = route([a[0], a[1] - 1.6, a[2]], b), g = nav(); let y = null; if (l.length > 1) { let d = 0, e = [a[0], a[2]], son = null; for (const q of l) { d += hypot(q[0] - e[0], q[1] - e[1]); e = q; const p = [q[0], g.y[cell(...q)] + 1.4, q[1]]; if (sees(a, p)) son = p; } if (son) y = { p: son, d }; } yollar.set(k, { t, y }); return y;
 }
 /** Dinleyenin yeri: ic 1 kapalı oda, 0 açık alan; boy çevredeki duvarların ortalama uzaklığı (m) */
-export function oda(p) { const r = ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d); let n = 0; for (let i = 0; i < 8; i++) { const w = ray(p, [sin(i * PI / 4), 0, cos(i * PI / 4)], 25); n += w ? w.t : 25; } return { ic: r && /evi|vagon|salonu|Yemekhane|Üretim|Lobi|Ambar$/.test(r[0]) || ray(p, [0, 1, 0], 6) ? 1 : 0, boy: n / 8 }; }
+export function oda(p) { const r = ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d); let n = 0; for (let i = 0; i < 8; i++) { const w = ray(p, [sin(i * PI / 4), 0, cos(i * PI / 4)], 25); n += w ? w.t : 25; } return { ic: r && /evi|vagon|salonu|Mahzen|Yemekhane|Üretim|Lobi|Ambar$/.test(r[0]) || ray(p, [0, 1, 0], 6) ? 1 : 0, boy: n / 8 }; }
 
 // ---- Botlar ----
 export const SKILL = [{ ad: 'Kolay', see: .75, turn: 3.2, err: 5.5, calm: .9, burst: 4, move: .55, duy: .95, taktik: 0 }, { ad: 'Orta', see: .42, turn: 5.5, err: 3, calm: .6, burst: 6, move: .85, duy: .5, taktik: .75 }, { ad: 'Zor', see: .22, turn: 9, err: 1.5, calm: .35, burst: 9, move: 1, duy: .28, taktik: 1 }, { ad: 'Dengeli' }];
@@ -403,7 +459,7 @@ export class Bot {
     const K = this.k, me = eye(s), q = { x: 0, z: 0, sprint: false, jump: false, low: false, ads: false, fire: false, reload: false }; this.think -= dt; this.wary -= dt; this.korun -= dt; if (this.ses) { this.ses.bekle -= dt; if ((this.ses.yas += dt) > 4) this.ses = null; }
     if (this.dummy) { this.flip -= dt; if (this.flip <= 0) { this.flip = 1 + random() * 1.6; this.side = -this.side; } if (this.dummy > 1) q.x = this.side * .6; return q; }
     if (this.blind > 0) { this.blind -= dt; this.vis = false; this.saw = 0; q.x = this.side; s.yaw += this.side * dt * .8; return q; }
-    if (this.think <= 0) { this.think = .1; let best = null, d = 1e9; for (const e of foes) { const h = eye(e.s), v = sub(h, me), l = len(v), front = dot(unit(v), look(s.yaw, s.pitch)) > .25 || l < 5 || this.mark === e.id; if (front && l < d && clear(me, h)) { d = l; best = e; } } if (best) { if (this.mark !== best.id) { this.mark = best.id; this.saw = 0; this.off = [(random() - .5) * 2, (random() - .5) * 2]; } this.lost = 0; this.last = best.s.p.slice(); this.vis = true; this.ses = null; } else { this.vis = false; // arkadaşın gördüğü rakibin yeri kısa bir gecikmeyle öğrenilir
+    if (this.think <= 0) { this.think = .1; let best = null, d = 1e9; for (const e of foes) { const h = eye(e.s), v = sub(h, me), l = len(v), front = dot(unit(v), look(s.yaw, s.pitch)) > .25 || l < 5 || this.mark === e.id; if (front && l < d && clear(me, h)) { d = l; best = e; } } if (best) { if (this.mark !== best.id) { const v = sub(eye(best.s), me); this.mark = best.id; this.saw = this.tetik && abs(wrap(atan2(-v[0], -v[2]) - s.yaw)) < .3 ? K.see * .5 : 0; this.tetik = 0; /* beklediği açıdan çıkana daha çabuk tepki verir: tek seçenekli tepki süresi, seçmeli tepkinin yarısı kadardır */ this.off = [(random() - .5) * 2, (random() - .5) * 2]; } this.lost = 0; this.last = best.s.p.slice(); this.vis = true; this.ses = null; } else { this.vis = false; // arkadaşın gördüğü rakibin yeri kısa bir gecikmeyle öğrenilir
         if (!this.ses && !this.last && this.k.taktik) for (const m of pals) if (m.ai && m.ai.vis && m.ai.last) { this.ses = { p: m.ai.last.slice(), guc: 1.5, yas: 0, bekle: this.k.duy + .35, dost: true }; break; } } }
     const foe = foes.find(e => e.id === this.mark);
     if (foe && this.vis) {
@@ -425,7 +481,7 @@ export class Bot {
         const b = toss({ ...s, yaw, pitch: p }), n = Math.ceil(BOMB[0].fuse * 60); for (let i = 0; i < n; i++) fly(b); if (hypot(b.p[0] - this.seen[0], b.p[2] - this.seen[2]) < 3.5 && hypot(b.p[0] - s.p[0], b.p[2] - s.p[2]) > BLAST + .5) { this.nade--; q.bomb = { yaw, pitch: p }; this.bekle = 2.3; break; }
       } }
       if (this.ses && this.ses.bekle > 0 && this.ses.guc < 3 && K.taktik && !this.want && !this.last && pals.some(m => m.ai && m.ai.vis)) { q.hiz = GUNS[a.w].hiz; return q; }   // arkadaşı çatışırken gelişigüzel açığa çıkmaz, önce nereden gideceğine karar verir
-      const w = this.want; if (w && hypot(w[0] - s.p[0], w[2] - s.p[2]) < (this.esik || 2.2)) { this.path = []; const nb = this.nobet; if (nb) { this.flip -= dt; if (this.flip <= 0) { this.flip = .9 + random() * 1.6; this.side = (random() - .5) * 1.1; } const h = this.ses && this.ses.bekle <= 0 ? this.ses.p : nb, g = atan2(-(h[0] - s.p[0]), -(h[2] - s.p[2])) + (h === nb ? this.side : 0), m = K.turn * dt; s.yaw += clamp(wrap(g - s.yaw) * min(1, 5 * dt), -m, m); s.pitch *= 1 - min(1, 5 * dt); q.low = K.move > .8; q.hiz = GUNS[a.w].hiz; if (a.ammo[a.w] < GUNS[a.w].mag * .7) q.reload = true; return q; } this.flip -= dt; if (this.flip <= 0) { this.flip = .8 + random() * 1.4; this.side = random() < .5 ? -1 : 1; } s.yaw += this.side * dt * 1.3; q.low = K.move > .8; q.hiz = GUNS[a.w].hiz; return q; }
+      this.tetik = 0; const w = this.want; if (w && hypot(w[0] - s.p[0], w[2] - s.p[2]) < (this.esik || 2.2)) { this.path = []; const nb = this.nobet; if (nb) { this.flip -= dt; if (this.flip <= 0) { this.flip = .9 + random() * 1.6; this.side = (random() - .5) * (this.ince ? .3 : 1.1); } this.tetik = 1; const h = this.ses && this.ses.bekle <= 0 ? this.ses.p : nb, g = atan2(-(h[0] - s.p[0]), -(h[2] - s.p[2])) + (h === nb ? this.side : 0), m = K.turn * dt; s.yaw += clamp(wrap(g - s.yaw) * min(1, 5 * dt), -m, m); s.pitch *= 1 - min(1, 5 * dt); q.low = K.move > .8 && !this.dik; q.hiz = GUNS[a.w].hiz; if (a.ammo[a.w] < GUNS[a.w].mag * .7) q.reload = true; return q; } this.flip -= dt; if (this.flip <= 0) { this.flip = .8 + random() * 1.4; this.side = random() < .5 ? -1 : 1; } s.yaw += this.side * dt * 1.3; q.low = K.move > .8; q.hiz = GUNS[a.w].hiz; return q; }
       if (!this.path.length) { // seçtiği yere varınca bir an bakar, sonra üstüne gider
         if (this.hedef && !w) { this.tut ||= .35 + random() * .45; if ((this.tut -= dt) > 0) { const h = this.hedef, g = atan2(-(h[0] - s.p[0]), -(h[2] - s.p[2])), m = K.turn * dt; s.yaw += clamp(wrap(g - s.yaw) * min(1, 8 * dt), -m, m); q.hiz = GUNS[a.w].hiz; return q; } this.tut = 0; this.path = route(s.p, this.hedef); this.hedef = null; }
         if (!this.path.length) { const h = !w && this.last; if (h && random() < K.taktik) { this.path = route(s.p, mevki(s, h, pals)); this.hedef = h; } else this.path = route(s.p, w || h || roam()); this.last = null; } }
@@ -517,4 +573,4 @@ export class Match {
 const TITLES = [['imha', 'Soğukkanlı', v => `${v} kez bombayı imha etti`, 1], ['kurma', 'Kurucu', v => `${v} kez bomba kurdu`, 1], ['kafa', 'Keskin göz', v => `${v} kafadan öldürme`, 2], ['alan', 'Nöbetçi', v => `alanda ${v} saniye`, 15], ['uzak', 'Uzak görüşlü', v => `${v} metreden öldürme`, 16], ['bicak', 'Sessiz', v => `${v} bıçakla öldürme`, 1], ['bomba', 'Bombacı', v => `${v} bombayla öldürme`, 1], ['y', 'Takım oyuncusu', v => `${v} yardım`, 2], ['seri', 'Durdurulamaz', v => `üst üste ${v} öldürme`, 3], ['oc', 'Rövanşçı', v => `${v} kez hesabı kapattı`, 2], ['hasar', 'Yorulmaz', v => `${v} hasar`, 1]];
 export function honours(men, tur) { const out = new Map(), left = new Set(men.map(m => m.id)); for (const [k, ad, f, least] of TITLES) { const l = men.filter(m => left.has(m.id) && (m[k] || 0) >= least && m[k] === max(...men.map(x => x[k] || 0))); if (l.length === 1) { out.set(l[0].id, [ad, f(l[0][k])]); left.delete(l[0].id); } } for (const m of men) if (left.has(m.id) && (m.k || m.d)) { const [k, ad, f] = TITLES.filter(([k, , , n]) => (m[k] || 0) >= n).sort((a, b) => m[b[0]] / b[3] - m[a[0]] / a[3])[0] || (m.d ? ['d', 'Pes etmez', () => tur ? 'sonuna kadar oynadı' : 'her seferinde geri döndü'] : ['d', 'Ele geçmez', () => 'hiç vurulmadı']); out.set(m.id, [k === 'd' ? ad : 'İyi iş', f(m[k])]); } return out; }
 
-export { spot };
+export { spot, cell as kare };
