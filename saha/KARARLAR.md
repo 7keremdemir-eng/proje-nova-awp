@@ -266,3 +266,22 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 - **Yakın doku:** tek 77 KB'lık ayrıntı dokusu duvara, kumaşa ve deriye sekiz metreden yakında eklenir. Yazılımla çizimde kare süresi artışı %0–4; hafif kademede yok. Dokuyu yalnız yakında okuyan dallanma denendi, %30 yavaşlattı, bırakıldı.
 - **Telefonda bomba haritası radarı** 100'den 118 piksele çıktı; düğmelere değmez.
 - **Protokol 20:** mermi gövdesi değiştiği için eski sürümle aynı odaya girilmez.
+
+## 21. tur: gerçek mermi fiziği, taranmış malzemeler, çalışan mekanizmalar
+
+- **Mermi delme enerjiyle hesaplanır.** Eskiden tahta ve ince sac kalınlığa bakmadan aynı kaybı veriyordu. Şimdi her silahın namlu enerjisi (J) ve malzemede santimetre başına kaybı var; merminin gerçekten geçtiği yol ölçülür, eğik giren daha çok kaybeder, çıkışta en çok 1,5 derece sapar. Kalan hasar, kalan enerjinin payıdır. Beton, taş ve toprak durdurur. Değerler yayımlanmış atış denemelerinden (7,62×39 çam ve çelik sonuçları) ve CS'nin delme tablolarından kuruldu; betondaki 460 J/cm **varsayım**.
+- **Mermi anında varır.** Haritalardaki uzaklıkta düşüş 1–3 cm; ayrı uçuş hesabı görünür fark vermez, ağda adaletsizlik getirir.
+
+| Kalan hasar | Han kapısı (7 cm) | Tahta sandık | İki sandık |
+|---|---|---|---|
+| Tüfek | %85 | %70 | %41 |
+| Keskin | %92 | %84 | %68 |
+| Tabanca | %61 | %21 | geçmez |
+| Pompalı | %33 | geçmez | geçmez |
+
+- **Han kapısı** iki kanatlı, gerçekten yarı açık. Yan duvarlar 1,9 metreden başlar, kapının kenarından geçilmez; kanatlar mermi geçirir. Kervan'da kurma 3v3 %50, 5v5 %58 (hedef %45–60).
+- **Yüzeyler taranmış:** taş, sıva, parke, beton, sac, tahta, kiremit, kapı ve Fabrika'nın zeminleri gerçek yüzey taraması (renk, normal, pürüz). Yerleşim kutuları değişmedi, eski ortalama renk korundu; rakip seçilirliği bu yüzden bozulmaz.
+- **Silah:** çelik, ceviz ve polimer üç yönden sarılır, doku uzamaz; parça köşelerinde hesaplanmış gölge var. Asker kumaşında taranmış dokuma, yakında doğal renk; 8 metreden uzakta takım rengi aynı.
+- **Hareket:** tetik ayrı parça, parmakla döner ve bırakılır. Şarjör önden kurtulup yatarak çıkar, yerine oturunca avuç vurur; tüfek ve makinelide kurma kolu çekilip bırakılır. Bombada on tuş ayrı ayrı 4 mm iner, işaret parmağı tuşun üstüne oturur; imhada pense avuçta, sapları keserken kapanır. Süreler değişmedi.
+- **Protokol 21:** kapı ve delme kuralı değiştiği için eski sürümle aynı odaya girilmez.
+- **Kare süresi** (ekran kartsız, yazılımla çizim, en yüksek kademe, 9 asker; önce → sonra): Liman 218 → 230, Kasaba 225 → 252, Gar 260 → 288, Kervan 244 → 258 ms (%6–12). En hafif kademe 79–95 ms. Gerçek ekran kartı ve telefonda ölçülmedi; yavaş cihazda oyun kademeyi kendisi düşürür.

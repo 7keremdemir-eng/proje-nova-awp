@@ -39,6 +39,8 @@ Kurallar: maç içinde, doğuş beklerken ve ölüm ekranında reklam yok. Zorla
 | Silah, kumaş ve yakın yüzey dokusu | ambientCG | CC0 | evet |
 | Telsiz konuşmaları (yapay ses) | Supertonic 3, Supertone Inc. | OpenRAIL-M | evet, ücretli yayından önce lisansın kendisi okunmalı |
 | Sandık tahtası | Poly Haven | CC0 | evet |
+| Taş, sıva, parke, beton, sac, tahta, kiremit, kapı, çim, çakıl, yol yüzeyleri | Poly Haven: sandstone_blocks_05, painted_plaster_wall, large_grey_tiles, concrete_wall_006, concrete_wall_008, concrete_floor_02, corrugated_iron_02, weathered_planks, clay_roof_tiles_02, medieval_wood, brushed_concrete_03, leafy_grass, plastered_wall_04, gravel_floor_02 | CC0 | evet |
+| Silah çeliği, cevizi, polimeri; asker kumaşı | ambientCG (kumaş: Fabric030; ötekiler `yapim/malzeme.py` içinde) | CC0 | evet |
 | Savurma, sis, martı | OpenGameArt (game-sfx deposu) | CC0 | evet; tek tek sayfalarından doğrulanmadı |
 | Silah modelleri | Quaternius | CC0 | evet |
 | Bıçak modeli | Kenney | CC0 | evet |
