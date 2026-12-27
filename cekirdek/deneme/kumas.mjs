@@ -1,6 +1,6 @@
 // Kumaş çözücüsünün işlemcide eşi (çarpışmasız): eski ve yeni bağlama, üç kare hızında.  node deneme/kumas.mjs
 import {readFileSync} from 'fs';import {gunzipSync} from 'zlib';
-const b=gunzipSync(readFileSync(new URL('../web/insan.bin.gz',import.meta.url)));const hn=b.readUInt32LE(0),H=JSON.parse(b.subarray(4,4+hn));let o=4+hn+H.kose*H.kosebayt+4*(H.kademe[0]+H.kademe[1]+H.kademe[2])+H.morbayt;const N=H.kumas;const B=b.buffer.slice(b.byteOffset+o,b.byteOffset+o+H.kumbayt),F=new Float32Array(B),I=new Int32Array(B),T=H.kumbayt/4/N;
+const b=gunzipSync(readFileSync(new URL('../web/insan.bin.gz',import.meta.url)));const hn=b.readUInt32LE(0),H=JSON.parse(b.subarray(4,4+hn));let o=4+hn+H.kose*H.kosebayt+4*H.kademe.reduce((a,x)=>a+x,0)+H.morbayt;const N=H.kumas;const B=b.buffer.slice(b.byteOffset+o,b.byteOffset+o+H.kumbayt),F=new Float32Array(B),I=new Int32Array(B),T=H.kumbayt/4/N;
 if(true)console.log('N',N,'adim',T,'ornek',F.slice(0,4),I.slice(8,20));
 const P=i=>[F[i*T],F[i*T+1],F[i*T+2]],D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 export function kos(opt){const {gev=1.35,bend=.18,it=8,sn=1,dt=1/60,sonum=.985,ruz=.55,bas=1,vk=0,hiz=0,bacak=0}=opt;let X=new Float64Array(N*3),E=new Float64Array(N*3),Y=new Float64Array(N*3),h=new Float64Array(N*3),R=new Float64Array(N*12),NB=new Int32Array(N*12);for(let i=0;i<N;i++){const p=P(i);for(let k=0;k<3;k++)h[i*3+k]=X[i*3+k]=E[i*3+k]=p[k];for(let m=0;m<12;m++){const n=NB[i*12+m]=I[i*T+8+m];if(n>=0)R[i*12+m]=D(p,P(n))}}

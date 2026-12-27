@@ -16,7 +16,8 @@ async function basla() {
     const m = await Motor.ac(kok, q.has('tek') ? 0 : +(q.get('isci') ?? cek), +(q.get('kalabalik') ?? 0));
     const tel = matchMedia('(pointer: coarse)').matches;
     const kad = q.get('kademe') ?? 'orta';
-    const r = await Cizer.ac(cv, m, kok, { ...(KADEME[kad] ?? KADEME['yuksek']) }, o => { $('dolu').style.width = `${(o * 100).toFixed(0)}%`; });
+    const r = await Cizer.ac(cv, m, kok, { ...(KADEME[kad] ?? KADEME['yuksek']) }, o => { const e = document.getElementById('dolu'); if (e)
+        e.style.width = `${(o * 100).toFixed(0)}%`; });
     r.koptu = () => { if (!sessionStorage.getItem('gpu')) {
         sessionStorage.setItem('gpu', '1');
         location.reload();

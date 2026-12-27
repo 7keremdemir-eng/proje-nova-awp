@@ -130,7 +130,7 @@ export class Cizer {
         this.ib = ib;
         const g = renk ?? (a.renk ? new Blob([a.renk.bayt], { type: a.renk.tur }) : null);
         if (g) {
-            const r = await createImageBitmap(g, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+            const r = await createImageBitmap(g, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: renk ? 'flipY' : 'none' }); /* ayrı verilen fotoğrafta dikey eksen aşağıdan başlar, dosya içindekinde yukarıdan (glTF) */
             this.taramaT = this.taramaYap(r.width, r.height);
             d.queue.copyExternalImageToTexture({ source: r }, { texture: this.taramaT }, [r.width, r.height]);
         }
@@ -227,7 +227,7 @@ export class Cizer {
         const p = d.createRenderPipeline({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [{ format: 'rgba8unorm' }] } });
         const s = d.createSampler({ minFilter: 'linear', magFilter: 'linear' });
         const e = d.createCommandEncoder();
-        for (const t of this.dokular)
+        for (const t of l)
             for (let i = 1; i < t.mipLevelCount; i++) {
                 const r = e.beginRenderPass({ colorAttachments: [{ view: t.createView({ baseMipLevel: i, mipLevelCount: 1 }), loadOp: 'clear', storeOp: 'store' }] });
                 r.setPipeline(p);
