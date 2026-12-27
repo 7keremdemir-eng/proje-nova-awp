@@ -1,16 +1,17 @@
-// Bombanın sesini gerçek motorla baştan sona çizer ve ölçer: node bomba-olc.cjs <port> <çıktı klasörü> [senaryo]. Senaryolar: tam (kurma, geri sayım, patlama), imha, kapali (müzik kapalı), adim (yalnız rakip adımları), guc (1. sn kendi tüfeğim, 3. sn patlama 2 m, 8. sn patlama 20 m), uzak (dört aşamanın bipi 20, 36, 53 m'den; önce açık, sonra duvar arkası)
+// Bombanın sesini gerçek motorla baştan sona çizer ve ölçer: node bomba-olc.cjs <port> <çıktı klasörü> [senaryo]. Senaryolar: tam (kurma, geri sayım, patlama), imha, kapali (müzik kapalı), adim (yalnız rakip adımları), guc (1. sn kendi tüfeğim, 3. sn patlama 2 m, 8. sn patlama 20 m), uzak (dört aşamanın bipi 20, 36, 53 m'den; önce açık, sonra duvar arkası), geri (yalnız gerilim müziği; 0–12. sn yakında rakip adımı var, sonra yok)
 const { chromium } = require('playwright'), fs = require('fs'); const [, , P, CIK, YAL] = process.argv; (async () => {
   const b = await chromium.launch(), an = fs.readFileSync(__dirname + '/../ana.js', 'utf8'), v = f => (an.match(new RegExp(f + '\\.js\\?v=(\\d+)')) || [])[1];
-  await Promise.all(['tam', 'imha', 'kapali', 'adim', 'guc', 'uzak'].filter(x => !YAL || YAL.split(',').includes(x)).map(async sen => {
+  await Promise.all(['tam', 'imha', 'kapali', 'adim', 'guc', 'uzak', 'geri'].filter(x => !YAL || YAL.split(',').includes(x)).map(async sen => {
     const p = await b.newPage(); p.on('pageerror', e => console.log('HATA', e.message)); await p.goto(`http://localhost:${P}/surum.json`);
     const r = await p.evaluate(async ([sen, vs, vk]) => {
-      const SR = 32000, uz = { tam: 44, imha: 13, kapali: 44, adim: 12, guc: 12, uzak: 17 }[sen], O = window.OfflineAudioContext; let A; window.AudioContext = class extends O { constructor() { super(2, SR * uz, SR); A = this; } get state() { return 'running'; } resume() { return Promise.resolve(); } };
+      const SR = 32000, uz = { tam: 44, imha: 13, kapali: 44, adim: 12, guc: 12, uzak: 17, geri: 26 }[sen], O = window.OfflineAudioContext; let A; window.AudioContext = class extends O { constructor() { super(2, SR * uz, SR); A = this; } get state() { return 'running'; } resume() { return Promise.resolve(); } };
       const f0 = fetch; window.fetch = u => f0(('' + u).replace(/^saha/, '/saha')); const S = await import('/saha/ses.js?v=' + vs), K = await import('/saha/kurma.js?v=' + vk), { KS, BIPLER, asama } = K;
-      S.volume(.8); S.wake(); S.music(sen === 'tam' || sen === 'imha' ? .5 : 0); await S.load('/saha/ses.bin?v=3'); S.bombaYukle(); await new Promise(r => setTimeout(r, 2500)); S.ear([0, 1.6, 0], 0);
+      S.volume(.8); S.wake(); S.music(sen === 'tam' || sen === 'imha' || sen === 'geri' ? .5 : 0); await S.load('/saha/ses.bin?v=3'); S.bombaYukle(); await new Promise(r => setTimeout(r, 2500)); S.ear([0, 1.6, 0], 0);
       let onceki = 0, bipN = -1, son = false, ad = 0, u10 = false; const B = [3, 0, -4], kur = sen === 'imha' ? -99 : 0, dt = 1 / 30, olay = [];
       const an = (t, l) => { for (const [s, f] of l) if (onceki < s && t >= s) f(); onceki = t; };
       const kare = t => {
         if (sen === 'guc') return an(t, [[1, () => S.shot(0)], [3, () => S.c4Patla([0, 0, -2])], [8, () => S.c4Patla([0, 0, -20])]]);
+        if (sen === 'geri') { const l = t < 12 ? 13 - t : 26 - t; if (t < 12 && t >= ad) { S.step([0, 0, 17.5], 'zemin', 0, 0, 1); ad += .33; } S.gerilim(Math.max(.6, l), KS.bomba); return; }
         if (sen === 'uzak') return an(t, [0, 1].flatMap(w => [20, 36, 53].flatMap((m, i) => [0, 1, 2, 3].map(a => [.5 + w * 8 + i * 2.6 + a * .6, () => S.bip([0, 0, -m], !!w, 0, a)]))));
         if (sen === 'adim') { if (t >= ad) { S.step([Math.sin(t) * 4, 0, 6], 'zemin', 0, 0, 1); ad += .33; } onceki = t; return; }
         if (sen !== 'imha' && t < KS.kur) { S.is('kur', onceki, t, null); onceki = t; return; }

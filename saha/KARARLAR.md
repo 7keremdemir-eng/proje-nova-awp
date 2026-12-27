@@ -230,3 +230,21 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 - **Bomba modu yalnız Kervan'da (kullanıcı kararı).** Moda geçilince harita kendiliğinden Kervan olur, başkası seçilemez; tek harita olduğu için maç sonunda harita oylaması çıkmaz. Öteki haritalarda tur başında orta hattı kapatan duman kodla birlikte kaldırıldı (duman bombası duruyor). Eski haritaların alan noktaları yalnız kural testlerinde kullanılır.
 - **Gar 3v3** 750 turda %55 (±3,6): önceki %60, 250 turluk örneğin oynamasıydı. Haritaya dokunulmadı.
 - **Boyut:** 309 KB, yalnız bomba modunda iner. Kulakla değerlendirme yapılamadı; ölçüldü (varsayım: iyi duyulur).
+
+### Eleştirmenin 15 bulgusundan sonra (ilk puan 8,1)
+
+- **Final artık yaşanıyor.** Botlarla oynanan 449 kurulu turun 2'sinde son on saniyeye varılmıştı, hiç patlama yoktu: savunma tükenince tur anında bitiyordu. Şimdi tur kesinleşir, bomba son 6 saniyeye atlar ve patlar; puan bir kez yazılır, o patlamada ölmek karneye işlemez. 1.000'er turda kurulan turların %66–72'si son on saniyeyi yaşar.
+- **Denge korundu:** Kervan 5v5 %54,5, 3v3 %54 saldıran (1.000'er tur, ±3,1).
+- **Süreler (global örneklerle).** Patlama 35, kurma 3, imha 7 sn. CS2: 40 sn, 10 sn (setle 5), kurma yaklaşık 3 sn; Valorant: 45 sn, 7 sn, 4 sn. İmhanın patlamaya oranı bizde %20; CS2'de %25, Valorant'ta %16. Harita ve tur daha kısa olduğu için süreler de kısaldı, oran arada tutuldu.
+- **Patlamanın kendi ses yolu var.** Telefon hoparlörü 200 Hz altını veremez; eski patlama 500 Hz üstünde tüfekle aynıydı. Gövde (150–900 Hz) ve çatlak (1–4 kHz) eklendi, öteki sesler 0,6 sn geri çekilir.
+- **Eller seslerle aynı listeden oynar (`ADIM`).** Kurarken parmak o anda çalan tuşa basar, imhada kablolar ses anında kesilir.
+- **Kervan:** oymalı ahşap Han kapısı, cumbalar, saksılı balkonlar, ipte çamaşır, tabelalar; A'nın ardında saat kulesi, B'nin ardında yel değirmeni. Hepsi 3,3 metrenin üstünde: göz hizası sade kalır.
+- **Radar** bilgisayarda 180 piksel; yürünen yer açık, bina koyu, alanlar kendi renginde.
+
+| Ölçüt | Önce | Sonra |
+|---|---|---|
+| Patlama kendi tüfeğimden yüksek (tüm bant / 500 Hz üstü) | – / 0 dB | 9 / 7 dB |
+| Bip 53 m'de, duvar arkasında | −55 dB | −35 dB |
+| Son on saniyeyi gören kurulu tur | %0,4 | %66–72 |
+
+- **Yapılmayan:** sözlü telsiz sesleri. Seslendirme kaydı yok; makine sesi oyunu ucuzlatırdı.
