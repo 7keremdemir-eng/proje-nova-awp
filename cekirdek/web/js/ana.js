@@ -343,7 +343,8 @@ async function basla() {
             if (!od)
                 ses.beden(dt, D[C.NABIZ], D[C.SOLUK], D[C.CAN]);
             if ($('son').hidden && D[C.HAZIR] > 0.5) {
-                macT += dt;
+                if (kilitli() || tel || q.has('sure'))
+                    macT += dt;
                 if (macT >= mac() && tas instanceof YerelTasima)
                     macBitir();
             }

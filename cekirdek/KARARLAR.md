@@ -24,5 +24,12 @@
 | Son geçiş ekranın kendi çözünürlüğünde (FXAA ya da keskinleştirme) | İç çözünürlük inse de kenarlar ekran netliğinde kalır | |
 | Kumaş bedene yaylı bağlı (w² = g / sarkma) | Yalnız mesafe sınırıyla noktaların %93-98'i sınıra dayanıp ceketi şişiriyordu | `deneme/kumas.mjs`: sınırda %0, sarkma 4 mm |
 | `pow` yerine kırpılmış çarpım | 1'i aşan nokta çarpımı eksi tabanlı `pow`, gerçek kartta NaN ve siyah leke | Yuvarlama denemesi: yüzü dönük normallerin %19'u 1'i aşıyor |
+| Mermi, nişan alan gözün bulunduğu yerden çıkar | Kamera sağ gözde, mermi gövdenin ortasındaydı: 11 cm fark köşede haksızlık yaratır | Test `goz_bedende` |
+| Eğilme ve kayma sunucuda hesaplanır, 25 baytın boş 8 bitine sığar | Yalnız görüntüde kalsaydı eğilen oyuncunun vurulan bedeni dik kalırdı | Test `otuz_iki_bayt_alti`, `paket_gidis_donus` |
+| Kaymadan sonra 1,1 s dinlenme | Art arda kayarak kaçılmasın | Varsayım, oyuncuyla denenmeli |
+| Vuruş onayı çatışma gürültüsünün üstünde, 1,9-3,1 kHz kısa tık; ölümde alçalan iki tık | Silah ve adım sesinin altında kaybolmasın, bakmadan anlaşılsın | Varsayım |
+| Başa isabet ve ölümde 1,5° görüş daralması, Hareketi azalt açıksa yok | İstenen vurgu; rahatsız olan kapatabilsin | |
+| Botların becerisi oyuncuya uyar, ekranda yazar, kapatılabilir | Mücadele yarı yarıya yaklaşınca akış sürer; gizli yapılırsa aldatma olur | Ürün ilkesi |
+| Maç 5 dakika, sonunda kendi sonucun ve "Bitir" düğmesi | Doğal durma noktası. Bağımlılık yaratmaya yönelik mekanik (kayıp korkusu, rastgele ödül, seri baskısı) eklenmedi | Ürün ilkesi |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).

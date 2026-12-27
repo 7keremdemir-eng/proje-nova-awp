@@ -28,22 +28,23 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 |---|---|---|
 | Bölüm 1 | `src/wasm_ecs_core.rs` | Yapı dizileri (SoA), paylaşılan bellek, iş parçacığı kuyruğu, GPU'ya giden kare düzeni |
 | Bölüm 2 | `src/biological_nervous_system.rs` | Nabız 55-205, adrenalin, oksijen, laktat, soluk, 8-12 Hz titreme, terleme, göz bebeği |
-| Bölüm 3 | `src/anatomical_ik_physics.rs` | 77 kemik, tüm beden IK, ağırlık merkezi, PD denge ve kurtarma adımı, 3 boğumlu parmaklar, parmak ucu ezilmesi |
-| Bölüm 4 | `web/human_realism.wgsl` | İkili dördey deri bağlama, sakkad, göz bebeği, yüz kasları, saçılma, kan akışı, ter, gözenek, GPU Verlet kumaş + SDF |
+| Bölüm 3 | `src/anatomical_ik_physics.rs` | 77 kemik, tüm beden IK, ağırlık merkezi ve destek içi basınç merkezi (ZMP), kurtarma adımı, topuktan parmağa ayak, eğilme, kayma, vuruş torku, geri tepme, 3 boğumlu parmaklar, parmak ucu ezilmesi |
+| Bölüm 4 | `web/human_realism.wgsl` | İkili dördey deri bağlama, sakkad, göz bebeği, yüz kasları, gerinimle açılan kırışık, saçılma, kan akışı, ter, sakal kökleri, Marschner saç, Charlie kumaş parlaması, poza bağlı kas şişmesi, GPU Verlet kumaş + SDF |
 | Bölüm 5 | `src/netcode_sync.rs`, `src/bin/sunucu.rs`, `ts/webtransport_client.ts` | Bit paketleme, tahmin, uzlaştırma, geri sarma, 128 adım/s sunucu |
+| Ses | `ts/ses.ts`, `web/ses.bin` | Gerçek kayıtlar, yön ve uzaklık, salon yankısı, isabet onayı, soluk ve kalp |
 | Bölüm 6 | `ts/kalibrasyon.ts` | His değerleri, sınırları, kanıt türü ve yeri: `arayuz` buradan okunur, `cekirdek` Rust'ta aynı sayıdır, `hedef` henüz oyunda yok |
 | Köprü | `ts/motor.ts`, `ts/isci.ts`, `ts/cizer.ts`, `ts/ana.ts`, `web/sahne.wgsl`, `web/coi.js` | Yükleme, işçiler, çizim, arayüz |
 | Üretim | `yapim/` | Model, doku, saç ve kumaşı kaynaktan yeniden üretir |
 
 ## Ölçülenler
 
-4 çekirdekli, ekran kartsız Linux makinede. Yeniden ölçmek için: `cargo test --release`, `cargo run --release --bin olcum`, `node deneme/hiz.cjs`, `node deneme/ag.cjs`.
+4 çekirdekli, ekran kartsız Linux makinede. Yeniden ölçmek için: `cargo test --release`, `cargo run --release --bin olcum`, `node deneme/hiz.cjs`, `node deneme/ag.cjs`, `node deneme/oyun.cjs`.
 
 | Ne | İstenen | Ölçülen |
 |---|---|---|
-| Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23 ms, %99: 1,37 ms |
-| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,49 ms, %99: 0,79 ms |
-| 10 kişilik maç, tarayıcıda WASM | 4,5 ms | 0,08 ms |
+| Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23 ms, %99: 1,63 ms |
+| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,49 ms, %99: 0,75 ms |
+| 10 kişilik maç, tarayıcıda WASM | 4,5 ms | 0,09 ms |
 | GPU kumaşı, deri, gölge | 4,5 ms'nin kalanı | **ölçülemedi** (gerçek ekran kartı yok) |
 | Oyuncu başına durum | < 32 bayt | 25 bayt |
 | WebTransport, 2 tarayıcı, gerçek sunucu | bağlanır, sapmaz | 128,0 adım/s, 0 düzeltme |
@@ -53,7 +54,15 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | 2000 oyuncu | | %49, en kötü adım 7,75 / 7,81 ms |
 | 4000 oyuncu | | %100: güvenli değil |
 | El titremesi | 8-12 Hz | enerjinin tamamı bu aralıkta |
-| Denge: yandan itme | düşmeden toparlar | 114 mm sallantı, 3 adım, 3 s'de 0,17 mm |
+| Denge: yandan 70 N s itme | düşmeden toparlar | 238 mm sallantı, 7 adım, 3 s'de 0,8 mm. Basınç merkezi yalnız basan ayakların içinde |
+| Parmak kökü bükülmesi, 1,4-5 m/s | en çok 45° | 45,0° |
+| 15° eğimli zeminde taban ile zemin arası | küçük | 0,0° |
+| Geri tepme | 35 ms'de tepe, 140 ms'de biter | 34 ms'de tepe, 140 ms'de %4,3 kalır; bilek 34, köprücük 50, göğüs 80 ms |
+| Yana eğilme | taşmasız | 0,32 s'de %95, taşma yok |
+| Koşarken kayma | | 0,75 s, 3,5 m |
+| Merminin çıktığı nokta ile çizilen göz | aynı yer | yana en çok 2 cm, yukarı aşağı 6 cm |
+| 15 m'de duran hedefin göğsü, nişanlı | baktığın yeri vurur | tek tek 51/51 (dik, sola, sağa eğik); seri atışta geri tepme telafi edilirse 123/123, edilmezse 9/123 |
+| Üst kapağın irisi örtmesi | %18 | %18,1 |
 | Basan ayağın kayması | 0 | 0,000 mm |
 | Görünen beden ile vurulan beden farkı | küçük | 14 mm (bacak 26 mm) |
 
@@ -65,11 +74,14 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - Orta ve düşük kademede yüze çok yakından bakınca çenede tek tük koyu nokta kalır.
 - Son hızlandırma, yazılımla çizimde aynı karede 870 ms'den 760 ms'ye indi (%13). Gerçek karttaki kazanç bilinmiyor.
 - Yüz yakından hâlâ bilgisayar yapımı olduğunu belli eder: tarama değil, üretilmiş dokudur.
-- Bölüm 6'daki üç değer henüz hedef: görüş gecikmesi, maç süresi, bot isabet oranı. Maç bitişi yok, oyun sürekli akar.
+- Vuruşta gövdenin dönme miktarı 4 kat büyütülmüştür (ürkme refleksi payı, varsayım); merminin gerçek itmesi 5,6 N s.
+- Kas şişmesi ölçülerden değil, göz kararı seçilmiş milimetrelerdendir (varsayım).
+- Maç süresi ve bot uyumu yalnız yerel maçta çalışır; sunucu maçı sürekli akar.
 - Dokunmatik denetim yalnız taklit telefon ekranında denendi.
+- Tüfek kapalıyken (İncele'deki Tüfek kaydırıcısı) silah göğüste asılı durur ve namlusu yüze değer.
 - Eski tarayıcı (WebGPU yok) açılmaz, nedenini yazar.
 
 ## Kaynaklar
 
-Beden, kemik ve yüz hedefleri: MakeHuman (CC0). Tüfek: Quaternius (CC0). Doku, saç, kıyafet: `yapim/insan.py` üretir.
+Beden, kemik ve yüz hedefleri: MakeHuman (CC0). Tüfek: Quaternius (CC0). Doku, saç, kıyafet: `yapim/insan.py` üretir. Sesler: Freesound CC0 kayıtları, liste `../saha/KAYNAK-SES.md`. Saç modeli: Marschner ve ark. 2003; kumaş: Estevez ve Kulla 2017.
 Bahill, Clark, Stark 1975 (sakkad süresi); Kavan ve ark. 2008 (ikili dördey); Jimenez ve ark. 2015 (ayrılabilir saçılma); Claypool 2006 (gecikme ve isabet); Woods ve ark. 2015 (tepki süresi). Kaynağı olmayan her his değeri tabloda "varsayım" olarak işaretli.

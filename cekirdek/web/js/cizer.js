@@ -81,7 +81,8 @@ export class Cizer {
         const e = await d.popErrorScope();
         if (e)
             throw new Error('WebGPU: ' + e.message);
-        void d.lost.then(x => { console.error('Ekran kartı bağlantısı koptu:', x.reason, x.message); c.koptu(); });
+        void d.lost.then(x => { if (x.reason === 'destroyed')
+            return; /* sayfa kapanıyor, kopma değil */ /* sayfa kapanıyor, kopma değil */ console.error('Ekran kartı bağlantısı koptu:', x.reason, x.message); c.koptu(); });
         d.addEventListener('uncapturederror', x => console.error('WebGPU:', x.error.message));
         return c;
     }

@@ -95,15 +95,17 @@ fn dirsek(a: vec4f, b: vec4f) -> f32 { return 2.0 * acos(clamp(abs(dot(a, b)), 0
 struct Son { p: vec3f, n: vec3f, solma: f32, q: vec4f, gizle: bool, ger: f32 }
 fn sekizYon(a: vec2f) -> vec3f { let e = a * 2.0 - 1.0; var n = vec3f(e, 1.0 - abs(e.x) - abs(e.y)); let t = max(-n.z, 0.0); n.x += select(t, -t, n.x >= 0.0); n.y += select(t, -t, n.y >= 0.0); return normalize(n); }
 /// Açık yakanın yarı genişliği; kumaşın dinlenme yerinde ölçülür (yapim/insan.py: VT, V_BOY, V_YARI).
+/// Yaka dikişine uzaklık (m): boyun halkası (elips) ve V kenarı. Formülle, çünkü ağın aralığı kenarı tırtıklı bırakıyor.
+fn yakaUz(y: vec3f) -> f32 { let p = vec2f(y.x, y.z - 0.0164); let r = length(p / vec2f(0.1105, 0.076)); var g = length(vec2f((r - 1.0) * length(p) / max(r, 0.01), y.y - 1.5431)); if (y.z > 0.02 && y.y > 1.425) { g = min(g, max(abs(y.x) - vYari(y), 0.0) * 0.91); } return g; }
 fn vYari(y: vec3f) -> f32 { return 0.060 * pow(clamp((y.y - 1.405) / 0.135, 0.0, 1.0), 0.8) - 1.0 * step(y.z, 0.02); }
 fn bagla(g: KG, no: u32) -> Son {
   let k = kisiler[no]; let mal = g.m.x; var p = g.p; var o: Son; o.q = vec4f(0, 0, 0, 1); o.solma = 0.0; var n = g.n.xyz;
   let say = g.mor & 31u; let bas = g.mor >> 5u;
   for (var j = 0u; j < say; j++) { let d = kasFark[bas + j]; let ham = bitcast<u32>(d.w); let m = ham & 0xffffu; let g1 = k.kas[m >> 2u][m & 3u]; p += d.xyz * g1; o.ger += f32(bitcast<i32>(ham) >> 16u) / 32767.0 * g1; }
-  if (mal == 0u && g.p.y > 1.45 || mal == 3u && g.kum < 0 || mal == 3u && k.kumas < 0.0) { let t = no * KEMIK; p += kasSis(g.p, dirsek(palet[(t + UK2_L) * 2u], palet[(t + OK1_L) * 2u]), dirsek(palet[(t + UK2_R) * 2u], palet[(t + OK1_R) * 2u]), k.sac.w); }
+  if (mal == 0u || (mal == 3u && (g.kum < 0 || k.kumas < 0.0))) { let t = no * KEMIK; p += kasSis(g.p, dirsek(palet[(t + UK2_L) * 2u], palet[(t + OK1_L) * 2u]), dirsek(palet[(t + UK2_R) * 2u], palet[(t + OK1_R) * 2u]), k.sac.w); }
   let q = harman(no * KEMIK, g.b, g.w);
   if (mal == 1u) {                                          // göz: kendi merkezinde döner
-    let mer = select(vec3f(-0.03023, 1.69191, 0.1345), vec3f(0.03023, 1.69191, 0.1345), g.p.x > 0.0);
+    let mer = select(vec3f(-0.0302, 1.69046, 0.13439), vec3f(0.0302, 1.69046, 0.13439), g.p.x > 0.0);
     let b = sakkad(k); let y = vec4f(0.0, sin(b.x * 0.5), 0.0, cos(b.x * 0.5)); let x = vec4f(-sin(b.y * 0.5), 0.0, 0.0, cos(b.y * 0.5)); let d = qmul(y, x); p = mer + qdon(d, p - mer); n = qdon(d, n); o.q = qmul(q.r, d);
   }
   o.p = dqNokta(q, p); o.n = qdon(q.r, n); if (mal == 2u && g.m.w == 0u) { let u = f32(1.0) * g.uv.y * g.uv.y * 2.6; o.p += (k.sac.xyz + vec3f(sin(K.t * 5.3 + g.p.x * 60.0), 0.3 * sin(K.t * 7.9 + g.p.z * 70.0), cos(K.t * 4.1 + g.p.z * 50.0)) * 0.0011 * (1.0 - K.stil * 0.6)) * min(u, 1.0); }
@@ -159,7 +161,7 @@ fn marschner(L: vec3f, V: vec3f, T: vec3f, C: vec3f) -> vec3f {
 fn charlie(nh: f32, nv: f32, nl: f32, a: f32) -> f32 { let si = sqrt(max(1.0 - nh * nh, 0.0078)); return (2.0 + 1.0 / a) * pow(si, 1.0 / a) / (2.0 * PI) / (4.0 * (nl + nv - nl * nv) + 1e-3); }   // Estevez-Kulla dağılımı, Neubelt görünürlüğü
 
 struct Cik { @location(0) yay: vec4f, @location(1) oz: vec4f }
-fn cik(yay: vec3f, sss: f32, oz: vec3f, p: vec3f) -> Cik { return Cik(vec4f(clamp(yay, vec3f(0.0), vec3f(400.0)), sss), vec4f(clamp(oz, vec3f(0.0), vec3f(400.0)), 1.0 / max(distance(p, K.goz), 0.05))); }
+fn cik(yay: vec3f, sss: f32, oz: vec3f, p: vec3f) -> Cik { return Cik(vec4f(clamp(yay, vec3f(0.0), vec3f(12.0)), sss), vec4f(clamp(oz, vec3f(0.0), vec3f(60.0)), 1.0 / max(distance(p, K.goz), 0.05))); }
 /// Doku türevlerinden teğet takım: köşe teğeti taşımaya gerek yok.
 fn egil(n: vec3f, dp1: vec3f, dp2: vec3f, du1: vec2f, du2: vec2f, e: vec2f) -> vec3f { let a = cross(dp2, n); let b = cross(n, dp1); let t = a * du1.x + b * du2.x; let c = a * du1.y + b * du2.y; let m = max(dot(t, t), dot(c, c)); if (m < 1e-20) { return n; } let k = inverseSqrt(m); return normalize(n + (t * e.x + c * e.y) * k); }
 
@@ -182,7 +184,7 @@ fn dugme(y: vec3f) -> f32 { if (y.z < 0.05) { return 9.0; } let ax = abs(y.x); l
 fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 1.0 - abs(gurultu(vec3f(y.x * 13.0, y.y * 30.0 + b * 3.0 + y.x * 9.0, y.z * 13.0)) * 2.0 - 1.0); let c = 1.0 - abs(gurultu(vec3f(y.x * 30.0 + b, y.y * 17.0 - y.z * 14.0, y.z * 30.0) + 5.0) * 2.0 - 1.0); return a * a * 0.0042 + c * c * 0.0022 - dikis(y, pan) * 0.0011; }
 
 @fragment fn fs(v: VS, @builtin(front_facing) on: bool) -> Cik {
-  let k = kisiler[v.no.x]; let mal = v.no.y; let V = normalize(K.goz - v.p); var n = normalize(v.n); if (!on && (mal == 3u || mal == 2u)) { n = -n; }
+  let k = kisiler[v.no.x]; let mal = v.no.y; let V = normalize(K.goz - v.p); var n = select(vec3f(0.0, 1.0, 0.0), v.n * inverseSqrt(max(dot(v.n, v.n), 1e-12)), dot(v.n, v.n) > 1e-8);   // bozuk normal NaN üretmesin if (!on && (mal == 3u || mal == 2u)) { n = -n; }
   let dp1 = dpdx(v.p); let dp2 = dpdy(v.p); let du1 = dpdx(v.uv); let du2 = dpdy(v.uv); let L = K.gunes; let ao = v.ek.x;
   // dokular dallanmadan önce okunur (türev kuralı)
   let td = textureSample(tDeri, orn, v.uv).rgb; let tn = textureSample(tDeriN, orn, v.uv).rgb; let gz = textureSample(tGozenek, orn, v.uv * 9.0).rgb; let gz2 = textureSample(tGozenek, orn, v.uv * 23.0 + 0.37).rgb; let kr = textureSample(tKiris, orn, v.uv).rgb;
@@ -190,7 +192,7 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
   if (mal == 3u && v.renk > 0.5 && v.yerel.y > 0.925) { discard; }          // ceketin altında kalan pantolon kuşağı
   let kat = u32(v.ek.y * 8.0 + 0.5); if (mal == 3u) { let y = v.yerel; let vy = vYari(y);
     if (kat == 0u && v.renk < 0.5 && abs(y.x) < vy) { discard; }                                          // açık yaka
-    if (kat == 1u) { let g = v.uv.y * 0.1; if (g > 0.043 + 0.014 * smoothstep(0.0, 0.08, y.z) || abs(y.x) < vy || y.y < 1.452 - 0.50 * g) { discard; } }   // yaka yaprağı, sivri uç
+    if (kat == 1u) { let g = yakaUz(y); if (g > 0.043 + 0.014 * smoothstep(0.0, 0.08, y.z) || abs(y.x) < vy || y.y < 1.452 - 0.50 * g) { discard; } }   // yaka yaprağı, sivri uç
     if (kat == 2u && y.y > 1.474 + 0.34 * (0.075 - y.z)) { discard; } }                                 // iç tişörtün bisiklet yakası
   if (mal == 0u) { // ---------------- deri
     let yakin = smoothstep(5.0, 0.8, uzak); let gn = n; let el = step(v.yerel.y, 1.4); let e = (tn.xy - 0.50196) * 1.15 + (gz.xy - 0.50196) * 0.85 * yakin * (1.0 - 0.45 * tn.z) + (gz2.xy - 0.50196) * 0.30 * yakin + (kr.xy - 0.50196) * clamp(0.22 - v.ger * 3.2, 0.0, 1.35) * 1.15;
@@ -201,14 +203,14 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
     // kan ve melanin: Beer-Lambert soğurma
     let bolge = v.ek.y; let dudak = smoothstep(0.42, 0.6, td.g); var hb = td.g * (1.0 - 0.55 * k.solgun * (1.0 - 0.35 * dudak)) + bolge * (0.34 * k.kizar + 0.030 * k.nabiz * (0.4 + k.kizar)) - 0.06 * k.solgun * bolge; hb = max(hb * (1.0 - 0.80 * v.ek.w), 0.015);
     let mor = clamp((0.975 - k.kavrama.y) * 9.0, 0.0, 1.0); let sigH = vec3f(0.36 + 1.5 * mor, 1.95, 1.72 - 0.5 * mor); let mel = td.r * (0.55 + k.ten * 8.0);
-    var alb = vec3f(0.80, 0.665, 0.60) * exp(-mel * 1.55 * vec3f(1.0, 1.52, 2.75)) * exp(-hb * sigH); alb = mix(alb, alb * vec3f(1.05, 1.02, 0.90), 0.30 * k.solgun);
-    alb *= 1.0 - kr.z * vec3f(0.30, 0.26, 0.21); alb = mix(alb, vec3f(0.030, 0.021, 0.016), kil * 0.92); alb *= mix(1.0, 0.80, (1.0 - gz.z) * yakin * 0.6);
+    var alb = vec3f(0.80, 0.665, 0.60) * exp(-mel * 1.55 * vec3f(1.0, 1.50, 2.35)) * exp(-hb * sigH); alb = mix(alb, alb * vec3f(1.05, 1.02, 0.90), 0.30 * k.solgun);
+    alb *= 1.0 - kr.z * vec3f(0.42, 0.37, 0.30); alb = mix(alb, vec3f(0.030, 0.021, 0.016), kil * 0.92); alb *= mix(1.0, 0.80, (1.0 - gz.z) * yakin * 0.6);
     let nl = dot(n, L); let nlg = dot(gn, L); let nv = max(dot(n, V), 0.02); let H = normalize(L + V); let nh = max(dot(n, H), 0.0); let vh = max(dot(V, H), 0.0);
     // yayılan ışık: kırmızı en geniş sarar (ön bütünleştirilmiş saçılma yaklaşımı), ekran uzayı bulanıklığı üstüne gelir
     let sar = vec3f(0.15, 0.06, 0.04); let dif = clamp((vec3f(mix(nl, nlg, 0.35)) + sar) / kareV(1.0 + sar), vec3f(0.0), vec3f(1.0)); let gs = mix(vec3f(s), pow(vec3f(s), vec3f(0.80, 1.0, 1.06)), 0.8); let aoR = pow(vec3f(ao), vec3f(0.95, 1.0, 1.02));
     var yay = alb * (K.gunesR * dif * gs / PI + yayilan(mix(n, gn, 0.4)) * aoR);
     // ince yerlerden (kulak, burun kanadı, parmak arası) geçen ışık
-    let ger = v.ek.z * v.ek.z * (max(-nlg, 0.0) * 0.75 + 0.25 * pow(max(dot(V, -normalize(L + gn * 0.35)), 0.0), 3.0)); yay += K.gunesR * ger * vec3f(0.62, 0.115, 0.045) * exp(-mel * 1.2) * 0.42;
+    let ger = f32(on) * kare(smoothstep(0.35, 0.95, v.ek.z)) * (max(-nlg, 0.0) * 0.75 + 0.25 * pow(max(dot(V, -normalize(L + gn * 0.35)), 0.0), 3.0)); yay += K.gunesR * ger * vec3f(0.62, 0.115, 0.045) * exp(-mel * 1.2) * 0.42;
     let yag = tn.z; let islak = clamp(k.ter * 0.75 + damla, 0.0, 1.0); var r = 0.36 + 0.16 * (0.45 - yag); r = mix(r, 0.22, islak * 0.75) + el * 0.08; let r2 = 0.68; let f0 = mix(0.028, 0.022, islak); let F = fres(f0, vh);
     var nd = n; if (damla > 0.0) { nd = normalize(n + (vec3f(gurultu(v.yerel * 900.0 + 1.3), gurultu(v.yerel * 900.0 + 5.1), gurultu(v.yerel * 900.0 + 9.7)) - 0.5) * damla * 0.9); }
     let nlp = max(dot(nd, L), 0.0); let nhd = max(dot(nd, H), 0.0); let oyuk = mix(1.0, gz.z, 0.55 * yakin); var sp = K.gunesR * s * nlp * F * (0.45 * ggx(nhd, nv, nlp + 1e-4, r) + 0.55 * ggx(nhd, nv, nlp + 1e-4, r2));
@@ -231,7 +233,7 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
     sp += vec3f(0.55) * smoothstep(0.045, 0.0, abs(yp.y + 0.47)) * 0.10 * s; return cik(yay * 0.0, 0.0, yay + sp, v.p);
   }
   if (mal == 2u) { // ---------------- saç, kaş, kirpik: çift parlamalı lif
-    let T = normalize(v.yerel); let ton = fract(k.ten * 5.1); let C = mix(mix(vec3f(0.060, 0.036, 0.022), vec3f(0.098, 0.060, 0.035), ton * step(k.ten, 0.4)), vec3f(0.044, 0.030, 0.021), step(0.75, v.renk) * 0.8) * (0.62 + 0.76 * v.uv.x) * (0.80 + 0.45 * v.uv.y);
+    let T = normalize(v.yerel); let ton = fract(k.ten * 5.1); let C = mix(mix(vec3f(0.060, 0.036, 0.022), vec3f(0.098, 0.060, 0.035), ton * step(k.ten, 0.4)), vec3f(0.056, 0.038, 0.026), step(0.75, v.renk) * 0.8) * (0.62 + 0.76 * v.uv.x) * (0.80 + 0.45 * v.uv.y);
     let dip = mix(ao, 1.0, 0.15); let sg = mix(0.18, 1.0, s) * dip; let nl = dot(n, L); let sar = clamp((nl + 0.45) / 1.45, 0.0, 1.0); var c = K.gunesR * sg * marschner(L, V, T, C) * clamp(nl * 2.0 + 1.0, 0.0, 1.0);
     // çoklu saçılma: teller arasında gezen ışık saçın rengini doyurur
     c += sqrt(C) * C * 1.5 * K.gunesR * sar * sg / PI + C * yayilan(n) * dip * 1.5; let Lo = normalize(T * dot(T, V) * -1.0 + (n + V * 0.4) - T * dot(T, n + V * 0.4)); c += (ortam(Lo, 0.55) * 0.05 + K.yanGuc * 0.30 * marschner(K.yan, V, T, C)) * dip; return cik(vec3f(0.0), 0.0, c, v.p);
@@ -243,9 +245,9 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
     // orta boy kırışıklar: sırtlı gürültünün eğimi; dikiş, fermuar ve cepler aynı yükseklik alanında
     let h0 = kirisik(y, v.renk); let e = 0.0025; let gr = vec3f(kirisik(y + vec3f(e, 0.0, 0.0), v.renk) - h0, kirisik(y + vec3f(0.0, e, 0.0), v.renk) - h0, kirisik(y + vec3f(0.0, 0.0, e), v.renk) - h0) / e; n = normalize(n - (gr - n * dot(gr, n)) * smoothstep(16.0, 4.0, uzak)); let dik = dikis(y, v.renk); golgelik *= 1.0 - 0.45 * dik;
     // renk: İncele'de antrasit; oyunda antrasit takım rengine döner, kol cebindeki cırt parça tam takım rengidir (dost/düşman bir bakışta seçilsin)
-    let takim = mix(vec3f(0.300, 0.118, 0.036), vec3f(0.046, 0.118, 0.235), k.takim); let ceket = mix(mix(vec3f(0.050, 0.052, 0.057), takim, 0.72), vec3f(0.047, 0.049, 0.054), K.stil); let pan = vec3f(0.031, 0.032, 0.035); alb = mix(ceket, pan, step(0.5, v.renk)); r = 0.80; tuy = 0.60; var iz2 = iza;
+    let takim = mix(vec3f(0.300, 0.118, 0.036), vec3f(0.046, 0.118, 0.235), k.takim); let ceket = mix(mix(vec3f(0.050, 0.052, 0.057), takim, 0.72), vec3f(0.066, 0.067, 0.071), K.stil); let pan = vec3f(0.040, 0.041, 0.044); alb = mix(ceket, pan, step(0.5, v.renk)); r = 0.80; tuy = 0.60; var iz2 = iza;
     if (kat == 2u) { alb = vec3f(0.0125, 0.0125, 0.0135); let ust = 1.474 + 0.34 * (0.075 - y.z) - y.y; let yk = 1.0 - smoothstep(0.015, 0.017, ust); alb *= 1.0 - 0.35 * yk * step(0.5, fract(v.uv.x * 420.0)) - 0.5 * (1.0 - smoothstep(0.0006, 0.0016, abs(ust - 0.016))); iz2 = 0.0; tuy = 0.35; }
-    if (kat == 1u) { let g = v.uv.y * 0.1; let kn = 0.043 + 0.014 * smoothstep(0.0, 0.08, y.z) - g; golgelik *= mix(0.72, 1.0, smoothstep(0.0, 0.004, kn)); alb *= 1.0 - 0.40 * (1.0 - smoothstep(0.0006, 0.0018, abs(kn - 0.006))); }
+    if (kat == 1u) { let g = yakaUz(y); let kn = 0.043 + 0.014 * smoothstep(0.0, 0.08, y.z) - g; golgelik *= mix(0.72, 1.0, smoothstep(0.0, 0.004, kn)); alb *= 1.0 - 0.40 * (1.0 - smoothstep(0.0006, 0.0018, abs(kn - 0.006))); }
     if (kat == 0u && v.renk < 0.5) { let kv = abs(y.x) - vYari(y); if (y.z > 0.02) { golgelik *= smoothstep(-0.004, 0.010, kv + 0.5 * step(1.55, y.y)) * 0.5 + 0.5; }
       let q = kolYer(y); if (abs(y.x) > 0.20 && q.z > 0.0 && abs(q.x - 0.016) < 0.034 && abs(q.y) < 0.030) { let hav = gurultu(y * 1400.0); alb = mix(vec3f(0.034, 0.035, 0.038), takim * 1.25, 1.0 - K.stil) * (0.70 + 0.6 * hav); iz2 = 0.0; r = 0.95; n = normalize(n + (vec3f(hav, gurultu(y * 1400.0 + 3.0), gurultu(y * 1400.0 + 7.0)) - 0.5) * 0.5); }
       let dg = dugme(y); if (dg < 1.25) { let ic = smoothstep(1.02, 0.94, dg); alb = mix(alb * 0.45, vec3f(0.017, 0.017, 0.018) * (1.0 - 0.7 * smoothstep(0.24, 0.14, abs(dg - 0.32))), ic); r = mix(r, 0.34, ic); tuy *= 1.0 - ic; iz2 *= 1.0 - ic; } }
@@ -264,7 +266,7 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
 }
 /// Sakal kökleri. Dönen: örtme, yan eğim.
 fn sakalKil(u: vec2f, b: f32, fw: f32) -> vec2f {
-  if (b < 0.02) { return vec2f(0.0); } let ince = 1.0 - smoothstep(0.30, 0.75, fw); let ort = 0.24 * smoothstep(0.05, 0.75, b); if (ince <= 0.0) { return vec2f(ort, 0.0); }
+  if (b < 0.02) { return vec2f(0.0); } let ince = 1.0 - smoothstep(0.30, 0.75, fw); let ort = 0.36 * smoothstep(0.05, 0.75, b); if (ince <= 0.0) { return vec2f(ort, 0.0); }
   let t = floor(u); var o = 0.0; var eg = 0.0;
   for (var i = -1; i <= 0; i++) { for (var j = -1; j <= 1; j++) { let h = t + vec2f(f32(j), f32(i)); let a = karma(vec3f(h, 3.0)); let c = karma(vec3f(h, 11.0)); if (karma(vec3f(h, 23.0)) > b * 1.15) { continue; } let q = u - h - vec2f(a, c); let yn = vec2f((a - 0.5) * 0.7, 1.0); let s = clamp(q.y, 0.0, 0.62); let w = q - yn * s; let y = w.x; let k = (1.0 - smoothstep(0.045, 0.115 + fw * 0.5, length(w))) * (1.0 - 0.45 * s); if (k > o) { o = k; eg = clamp(y * 14.0, -1.0, 1.0) * k; } } }
   return vec2f(mix(ort, o, ince), eg * 0.9 * ince);
