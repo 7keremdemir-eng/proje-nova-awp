@@ -16,12 +16,12 @@ export async function elYukle(kok, s) {
 /** Eldiven malzemesi: yakında doku, uzakta köşe rengi aynı malzemeyle çizilir */
 export const eldiven = () => new T.MeshStandardMaterial({ ...doku, bumpScale: 1.1, vertexColors: true, roughness: .8 });
 export const DURUS = k => H.durus[k];
-/** İki duruş arasında k kadar geçer; tetik: işaret parmağının bükülmesi. Çıktı kemik matrisleri (sol el uzayı) */
+/** İki duruş arasında k kadar geçer; tetik: işaret parmağının bükülmesi; isaret: parmağın üç eklemi ne kadar düzelir (0–1). Çıktı kemik matrisleri (sol el uzayı) */
 const m4 = new T.Matrix4(), q1 = new T.Quaternion(), v1 = new T.Vector3();
-function kemikler(out, a, b, k, kay, dirsek, tetik = 0) {
+function kemikler(out, a, b, k, kay, dirsek, tetik = 0, isaret = null) {
   const n = H.yer.length, q = out.q ||= H.yer.map(() => new T.Quaternion()), p = out.p ||= H.yer.map(() => new T.Vector3());
   q[0].copy(a.q); p[0].copy(a.p); if (b && k > 0) { q[0].slerp(b.q, k); p[0].lerp(b.p, k); } if (kay) p[0].add(kay);
-  for (let i = 1; i < n - 1; i++) { const u = H.ata[i]; q1.copy(a.b[i - 1]); if (b && k > 0) q1.slerp(b.b[i - 1], k); if (tetik && (i === 8 || i === 9)) q1.slerp(q2.identity(), i === 8 ? tetik * .1 : tetik * .28); q[i].copy(q[u]).multiply(q1); p[i].copy(v1.copy(H.yer[i]).sub(H.yer[u]).applyQuaternion(q[u])).add(p[u]); }
+  for (let i = 1; i < n - 1; i++) { const u = H.ata[i]; q1.copy(a.b[i - 1]); if (b && k > 0) q1.slerp(b.b[i - 1], k); if (tetik && (i === 8 || i === 9)) q1.slerp(q2.identity(), i === 8 ? tetik * .1 : tetik * .28); if (isaret && i >= 8 && i <= 10) q1.slerp(q2.identity(), isaret[i - 8]); q[i].copy(q[u]).multiply(q1); p[i].copy(v1.copy(H.yer[i]).sub(H.yer[u]).applyQuaternion(q[u])).add(p[u]); }
   // ön kol: bilekten dirseğe; el ekseninden en kısa dönüşle
   const g = v1.copy(H.eksen).applyQuaternion(q[0]), d = dirsek.clone().sub(p[0]).normalize().negate(); q[n - 1].setFromUnitVectors(g, d).multiply(q[0]); p[n - 1].copy(H.yer[n - 1]).applyQuaternion(q[n - 1]).add(p[0]); return out;
 }
@@ -32,7 +32,7 @@ export class El extends T.Group {
   constructor(sag, mat, kumas) {
     super(); this.sag = sag; const kem = H.yer.map(() => new T.Bone()), ters = H.yer.map(p => new T.Matrix4().makeTranslation(sag ? p.x : -p.x, -p.y, -p.z)); const m = this.ag = new T.SkinnedMesh(geo[+sag], mat); m.bindMode = 'detached'; m.bind(new T.Skeleton(kem, ters), new T.Matrix4()); m.frustumCulled = false; this.kem = kem; this.o = {}; this.yen = new T.Mesh(yen[+sag], kumas); this.yen.frustumCulled = false; this.add(m, this.yen); }
   /** a, b: duruş adları; k: geçiş; kay: silah uzayında kayma; dirsek: silah uzayında dirsek noktası */
-  poz(a, b, k, kay, dirsek, tetik = 0) { const s = this.sag, f = v => v && V([s ? -v[0] : v[0], v[1], v[2]]), o = kemikler(this.o, H.durus[a], b && H.durus[b], k, f(kay), f(dirsek), tetik); this.kem.forEach((x, i) => matris(o, i, s, x.matrixWorld)); const n = this.kem.length - 1; this.yen.position.set(s ? -o.p[0].x : o.p[0].x, o.p[0].y, o.p[0].z); const q = o.q[n]; this.yen.quaternion.set(q.x, s ? -q.y : q.y, s ? -q.z : q.z, q.w); }
+  poz(a, b, k, kay, dirsek, tetik = 0, isaret = null) { const s = this.sag, f = v => v && V([s ? -v[0] : v[0], v[1], v[2]]), o = kemikler(this.o, H.durus[a], b && H.durus[b], k, f(kay), f(dirsek), tetik, isaret); this.kem.forEach((x, i) => matris(o, i, s, x.matrixWorld)); const n = this.kem.length - 1; this.yen.position.set(s ? -o.p[0].x : o.p[0].x, o.p[0].y, o.p[0].z); const q = o.q[n]; this.yen.quaternion.set(q.x, s ? -q.y : q.y, s ? -q.z : q.z, q.w); }
 }
 /** Askerin eli: duruş bir kez köşelere işlenir, bütün askerler aynı ağı kullanır. dirsek silah uzayında */
 export function elAgi(sag, ad, far, dirsek) {
