@@ -122,7 +122,7 @@ from scipy.spatial import cKDTree
 A = cKDTree(p); aday = p[(z > ez - .06) & yuz & (ax < .07) | ~yuz]
 for c, r, k in zip(aday[rs.choice(len(aday), 420)], rs.uniform(.0004, .0011, 420), rs.uniform(.02, .11, 420)):
     i = A.query_ball_point(c, r * 2.2); cil[i] = np.maximum(cil[i], k * np.exp(-(np.linalg.norm(p[i] - c, axis=1) / r) ** 2))
-mel += cil; mel = mel * (1 - .45 * dudak) + .03 * dudak; hb = hb * (1 - dudak) + (.62 + .10 * g3) * dudak
+mel += cil; mel = mel * (1 - .45 * dudak) + .03 * dudak; hb = hb * (1 - dudak) + (.47 + .08 * g3) * dudak
 # kıl alanları
 cizgi = ey + .074 - .036 * np.clip((ax - .042) / .03, 0, 1); kulak = (ax > .066) & (abs(y - ey + .008) < .036) & (z < ez - .055) & (z > ez - .13)
 def sacli(p):
@@ -207,15 +207,18 @@ tel(lambda p: kasli(p) ** 2, 2400, lambda p: np.full(len(p), .0068), .00011, kas
 tel(lambda p: np.clip(sakalli(p) - .1, 0, 1), 5200, lambda p: np.full(len(p), .0011), .00005, lambda p, n: teg(np.broadcast_to(np.array([0, -1., .1]), p.shape).copy(), n) * .8 + n, 1, 1)
 for s, D_ in zip('lr', 'LR'):   # kirpik: göz kapağı kenarındaki yardımcı şeritten kök alır
     c, r = yari[s]
-    for g_, adet, boy, kv in ((f'helper-{s}-eyelashes-2', 110, .0098, 1), (f'helper-{s}-eyelashes-1', 60, .0055, -1)):
+    for g_, adet, boy, kv in ((f'helper-{s}-eyelashes-2', 130, .0082, 1), (f'helper-{s}-eyelashes-1', 70, .0045, -1)):
         q = F[g_][:, :, 0]; dd = np.linalg.norm(V[q] - c, axis=2); ro = []
         for f, d_ in zip(q, dd): o_ = np.argsort(d_)[:2]; ro.append(f[o_])
         ro = np.array(ro); ro = ro[np.argsort(V[ro].mean(1)[:, 0])]; ro = ro[np.linalg.norm(V[ro].mean(1) - c, axis=1) < np.percentile(np.linalg.norm(V[ro].mean(1) - c, axis=1), 60)]; i = rs.randint(0, len(ro), adet); b = rs.rand(adet)[:, None]; p0 = V[ro[i, 0]] * b + V[ro[i, 1]] * (1 - b); w0 = W[ro[i, 0]]; d0 = D[:, ro[i, 0]] * b + D[:, ro[i, 1]] * (1 - b)
-        yan = (p0[:, 0] - c[0]) / r; y0 = np.stack([yan * .62, np.full(adet, -.12 * kv), np.full(adet, 1.)], 1); y0 += rs.normal(0, .07, y0.shape); y0 /= np.linalg.norm(y0, axis=1, keepdims=True); L = boy * rs.uniform(.65, 1.05, adet) * (1 - .25 * np.abs(yan - .3)); vs = []; p_ = p0.copy(); sg = 4; ya = np.cross(y0, [0, 1, 0]); ya /= np.linalg.norm(ya, axis=1, keepdims=True)
-        for k in range(sg): e = .00009 * (1 - k / sg); vs += [p_ - ya * e, p_ + ya * e]; p_ = p_ + y0 * (L / sg)[:, None]; y0 = y0 + np.array([0, .33 * kv, -.05]); y0 /= np.linalg.norm(y0, axis=1, keepdims=True)
-        vs.append(p_); m = 2 * sg + 1; v = np.stack(vs, 1).reshape(-1, 3); o_ = np.arange(adet) * m; ts = []
-        for k in range(sg - 1): ts += [np.stack([o_ + 2 * k, o_ + 2 * k + 1, o_ + 2 * k + 3], 1), np.stack([o_ + 2 * k, o_ + 2 * k + 3, o_ + 2 * k + 2], 1)]
-        ts.append(np.stack([o_ + 2 * sg - 2, o_ + 2 * sg - 1, o_ + 2 * sg], 1)); ekle(v, np.tile([0, .3, .95], (len(v), 1)), np.concatenate(ts), np.zeros((len(v), 2)) + .5, np.repeat(w0, m, 0), 2, .8, 0, 0, np.repeat(d0, m, 1), None, 1)
+        p0 = c + (p0 - c) / np.linalg.norm(p0 - c, axis=1, keepdims=True) * .0170   # kök kapak kenarına, dışarı
+        yan = (p0[:, 0] - c[0]) / r; y0 = np.stack([yan * .62, np.full(adet, -.12 * kv), np.full(adet, 1.)], 1); y0 += rs.normal(0, .07, y0.shape); y0 /= np.linalg.norm(y0, axis=1, keepdims=True); L = boy * rs.uniform(.65, 1.05, adet) * (1 - .25 * np.abs(yan - .3)); sg = 4; y00 = y0
+        for ek_ in ([0, 1., 0], [1., .2, 0]):   # iki dik şerit: önden de yandan da görünsün
+            y0 = y00; vs = []; p_ = p0.copy(); ya = np.cross(y0, ek_); ya /= np.linalg.norm(ya, axis=1, keepdims=True)
+            for k in range(sg): e = .00015 * (1 - k / sg); vs += [p_ - ya * e, p_ + ya * e]; p_ = p_ + y0 * (L / sg)[:, None]; y0 = y0 + np.array([0, .33 * kv, -.05]); y0 /= np.linalg.norm(y0, axis=1, keepdims=True)
+            vs.append(p_); m = 2 * sg + 1; v = np.stack(vs, 1).reshape(-1, 3); o_ = np.arange(adet) * m; ts = []
+            for k in range(sg - 1): ts += [np.stack([o_ + 2 * k, o_ + 2 * k + 1, o_ + 2 * k + 3], 1), np.stack([o_ + 2 * k, o_ + 2 * k + 3, o_ + 2 * k + 2], 1)]
+            ts.append(np.stack([o_ + 2 * sg - 2, o_ + 2 * sg - 1, o_ + 2 * sg], 1)); ekle(v, np.tile([0, .3, .95], (len(v), 1)), np.concatenate(ts), np.zeros((len(v), 2)) + .5, np.repeat(w0, m, 0), 2, .8, 0, 0, np.repeat(d0, m, 1), None, 1)
 print('teller tamam')
 
 # ---- kıyafet: ceket + pantolon (serbest kumaş) + bot ----

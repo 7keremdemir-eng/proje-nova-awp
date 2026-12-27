@@ -18,11 +18,14 @@ dl{display:grid;grid-template-columns:104px 1fr;gap:3px 10px;margin:0;font-varia
 #gir{position:fixed;left:18px;bottom:88px;z-index:2;max-width:330px}.kilitli #gir,.kilitli #yan,.kilitli #ust{display:none}
 #yukle{position:fixed;inset:0;display:grid;place-content:center;gap:12px;background:var(--k);z-index:9;text-align:center;padding:24px}#yukle i{display:block;width:240px;height:4px;background:var(--c)}#yukle i b{display:block;height:100%;width:0;background:var(--t)}
 details{margin-top:16px}summary{cursor:pointer}table{border-collapse:collapse;font-size:13px;margin-top:8px}th,td{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #3a2d23;vertical-align:top;font-weight:400}#tablo{overflow-x:auto}#tablo table{min-width:620px}
-@media(max-width:760px){#yan{top:auto;left:0;width:auto;height:42%;border-left:0;border-top:1px solid #3a2d23}#hud{bottom:calc(42% + 10px)}#gir{bottom:calc(42% + 60px)}}
+#dok{display:none}@media(pointer:coarse){#dok{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:12px;z-index:2;touch-action:none}#dok button{min-width:76px;min-height:60px;opacity:.82;user-select:none}#dok .ates{min-height:84px}#gir{display:none}.kapali #hud{bottom:calc(14px + env(safe-area-inset-bottom))!important;gap:14px}#skor,#nabizh{display:none}}.kapali #yan{display:none}
+@media(max-width:760px){#yan{top:auto;left:0;width:auto;height:42%;border-left:0;border-top:1px solid #3a2d23}#hud{bottom:calc(42% + 10px)}#gir{bottom:calc(42% + 60px)}body:not(.kapali) #cv{height:58%}}
+@media(pointer:coarse) and (max-width:480px){#hud{flex-direction:column;gap:0!important}#hud b{font-size:26px}}
 </style></head>
 <body data-kip="incele"><canvas id="cv" aria-label="Üç boyutlu görüntü"></canvas>
 <div id="yukle"><p>İnsan modeli iniyor</p><i><b id="dolu"></b></i></div>
-<div id="ust"><button id="k_incele" aria-pressed="true">İncele</button><button id="k_oyna" aria-pressed="false">Oyna</button></div>
+<div id="ust"><button id="k_incele" aria-pressed="true">İncele</button><button id="k_oyna" aria-pressed="false">Oyna</button><button id="b_panel">Ayarlar</button></div>
+<div id="dok" class="oy"><button data-tus="16">Zıpla</button><button data-tus="2" data-iki>Doldur</button><button data-tus="128">Nişan</button><button data-tus="64" class="ates">Ateş</button></div>
 <svg id="nisan" class="oy" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1v6M11 15v6M1 11h6M15 11h6" stroke="#f1e9d8" stroke-width="1.6"/></svg><svg id="isabet" class="oy" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 3l5 5M19 3l-5 5M3 19l5-5M19 19l-5-5" stroke="#ffae5e" stroke-width="2"/></svg>
 <div id="hud" class="oy"><span><b id="can">100</b> can</span><span><b id="mermi">30 / 30</b></span><span id="skor"></span><span id="nabizh"></span></div>
 <div id="gir" class="oy"><button id="b_gir">Fareyi kilitle ve oyna</button><p>W A S D yürü, Shift koş, C çömel, boşluk zıpla. Sol tuş ateş, sağ tuş nişan, R şarjör. Esc ile çık.</p></div>

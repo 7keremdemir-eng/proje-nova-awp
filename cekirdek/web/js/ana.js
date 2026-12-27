@@ -53,7 +53,7 @@ async function basla() {
         sur = e.pointerId;
         cv.setPointerCapture(e.pointerId);
     }
-    else if (document.pointerLockElement !== cv)
+    else if (e.pointerType === 'mouse' && document.pointerLockElement !== cv)
         void kilit(); });
     cv.addEventListener('pointerup', () => { sur = null; });
     cv.addEventListener('pointercancel', () => { sur = null; });
@@ -101,13 +101,66 @@ async function basla() {
         e.preventDefault(); });
     document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('kilitli', kilitli()); if (!kilitli())
         tus = tus2 = 0; });
+    // dokunmatik: sol yarı yürüme çubuğu (sonuna kadar itince koşar), sağ yarı bakış, sağda düğmeler
+    const par = new Map();
+    cv.addEventListener('pointerdown', e => { if (kip === 'oyna' && e.pointerType === 'touch') {
+        par.set(e.pointerId, { sol: e.clientX < innerWidth * 0.45, x: e.clientX, y: e.clientY });
+        cv.setPointerCapture(e.pointerId);
+    } });
+    cv.addEventListener('pointermove', e => { const d = par.get(e.pointerId); if (!d)
+        return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (d.sol) {
+        const u = Math.hypot(dx, dy);
+        tus &= ~15;
+        tus2 &= ~1;
+        if (u > 12) {
+            if (dy < -u * 0.38)
+                tus |= 1;
+            if (dy > u * 0.38)
+                tus |= 2;
+            if (dx < -u * 0.38)
+                tus |= 4;
+            if (dx > u * 0.38)
+                tus |= 8;
+            if (u > 70 && dy < -u * 0.7)
+                tus2 |= 1;
+        }
+    }
+    else {
+        const h = 0.0042 * deg('s_fare') / (m.cikti[C.NISAN] > 0.5 ? 1.6 : 1);
+        yaw -= dx * h;
+        pitch = kis(pitch - dy * h, -1.45, 1.45);
+        d.x = e.clientX;
+        d.y = e.clientY;
+    } });
+    const birak = (e) => { if (par.get(e.pointerId)?.sol) {
+        tus &= ~15;
+        tus2 &= ~1;
+    } par.delete(e.pointerId); };
+    cv.addEventListener('pointerup', birak);
+    cv.addEventListener('pointercancel', birak);
+    for (const b of document.querySelectorAll('[data-tus]')) {
+        const k = +b.dataset['tus'], iki = 'iki' in b.dataset;
+        const y = (a) => { if (iki)
+            tus2 = a ? tus2 | k : tus2 & ~k;
+        else if (k === 128) {
+            if (a)
+                tus ^= 128;
+        }
+        else
+            tus = a ? tus | k : tus & ~k; b.setAttribute('aria-pressed', String(((iki ? tus2 : tus) & k) !== 0)); };
+        b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); y(true); });
+        b.addEventListener('pointerup', () => y(false));
+        b.addEventListener('pointercancel', () => y(false));
+    }
+    $('b_panel').onclick = () => document.body.classList.toggle('kapali');
     const baglan = () => { tas?.kapat(); ilk = true; const u = $('sunucu').value.trim(); tas = u ? new AgTasima(m, u, $('ozet').value.trim()) : new YerelTasima(m, 9); };
     $('b_baglan').onclick = baglan;
     if (q.has('sunucu'))
         $('sunucu').value = q.get('sunucu');
     if (q.has('ozet'))
         $('ozet').value = q.get('ozet');
-    const kipSec = (k) => { kip = k; document.body.dataset['kip'] = k; $('k_incele').setAttribute('aria-pressed', String(k === 'incele')); $('k_oyna').setAttribute('aria-pressed', String(k === 'oyna')); if (k === 'oyna') {
+    const kipSec = (k) => { kip = k; document.body.dataset['kip'] = k; if (tel)
+        document.body.classList.toggle('kapali', k === 'oyna'); $('k_incele').setAttribute('aria-pressed', String(k === 'incele')); $('k_oyna').setAttribute('aria-pressed', String(k === 'oyna')); if (k === 'oyna') {
         if (!tas)
             baglan();
     }
@@ -118,12 +171,13 @@ async function basla() {
     $('b_gir').onclick = () => void kilit();
     kipSec(kip);
     // ---- his tablosu
-    $('his').innerHTML = Object.entries(KALIBRASYON).map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v.deger} ${v.birim}</td><td>${v.alt} – ${v.ust}</td><td>${{ olcum: 'ölçüldü', yazin: 'yayın', varsayim: 'varsayım' }[v.kanit]}</td><td>${v.neden}</td></tr>`).join('');
+    $('his').innerHTML = Object.entries(KALIBRASYON).map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v.deger} ${v.birim}</td><td>${v.alt} – ${v.ust}</td><td>${{ olcum: 'ölçüldü', yazin: 'yayın', varsayim: 'varsayım' }[v.kanit]}${v.yer === 'hedef' ? ', oyunda henüz yok' : ''}</td><td>${v.neden}</td></tr>`).join('');
     // ---- kare döngüsü
     let once_ = performance.now(), cpu = 0, fps = 60, say = 0, agT = 0, agG = 0, agA = 0, bG = 0, bA = 0;
     const sabit = q.has('sabit') ? +q.get('sabit') : 0;
     const sure = [];
     const D = m.cikti;
+    $('oto').checked = !sabit;
     const kare = (t) => {
         const gdt = kis((t - once_) / 1000, 0.0005, 0.25);
         once_ = t;

@@ -17,5 +17,7 @@
 | Kumaş GPU'da, en yakın 6 kişide | 9 bin parçacık × 8 yineleme uzaktaki kişide görülmez | Uzaktakiler deriye bağlı kumaşla çizilir |
 | Deri rengi doku değil, melanin + kan haritası | Kızarma, solma, parmak basıncı ve oksijen düşüşü aynı modelden çıkar | Beer-Lambert soğurma yaklaşımı |
 | Işın izleme yok | Tarayıcı WebGPU'sunda donanım ışın izleme yok | WebGPU belirtimi |
+| Gövdeye 4 isabet (göğüs 32, karın 28) | Eski değerle göğse 2 isabet 92 ms'de öldürüyordu: insan tepkisinin (~220 ms) altında, karşılık verilemez | Test `oldurme_suresi_refleksten_uzun`: 276 ms |
+| Koşarken çapraz taşıma, namlu yukarıda | Namlu aşağıdayken silah birinci şahısta hiç görünmüyordu | Test `kosarken_eller_silahta`: el sapması 0,0 mm |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).

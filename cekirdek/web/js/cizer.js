@@ -1,4 +1,4 @@
-export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, kumas: 0, olcek: 0.75 }, orta: { ornek: 4, golge: 1536, sac: true, kumas: 2, olcek: 0.85 }, yuksek: { ornek: 4, golge: 2048, sac: true, kumas: 6, olcek: 1 } };
+export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, kumas: 0, olcek: 0.75, dpr: 1.25 }, orta: { ornek: 4, golge: 1536, sac: true, kumas: 2, olcek: 0.85, dpr: 1.75 }, yuksek: { ornek: 4, golge: 2048, sac: true, kumas: 6, olcek: 1, dpr: 2 } };
 const F = 'rgba16float', DR = 'depth24plus', SY = 'depth32float', YUVA = 6;
 export function carp(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++)
     for (let r = 0; r < 4; r++) {
@@ -176,8 +176,8 @@ export class Cizer {
     }
     ayarla(a) { this.ayar = a; this.boruKur(); }
     boyut() {
-        const k = this.ayar.olcek * this.olcek;
-        const w = Math.max(16, Math.round(this.cv.clientWidth * devicePixelRatio * k)), h = Math.max(16, Math.round(this.cv.clientHeight * devicePixelRatio * k));
+        const k = this.ayar.olcek * this.olcek * Math.min(devicePixelRatio, this.ayar.dpr);
+        const w = Math.max(16, Math.round(this.cv.clientWidth * k)), h = Math.max(16, Math.round(this.cv.clientHeight * k));
         if (w === this.en && h === this.boy)
             return;
         this.en = this.cv.width = w;
@@ -219,7 +219,7 @@ export class Cizer {
         const izd = 1 / Math.tan(b.fov / 2), or = this.en / this.boy, zn = 0.025, zf = 90;
         const pr = new Float32Array([izd / or, 0, 0, 0, 0, izd, 0, 0, 0, 0, zf / (zn - zf), -1, 0, 0, zn * zf / (zn - zf), 0]);
         const vp = carp(pr, bakisM(b.goz, sag, yuk, ile));
-        const gun = b.stil ? bir([-0.62, 0.62, 0.66]) : bir([0.42, 0.72, 0.38]);
+        const gun = b.stil ? bir([-0.66, 0.40, 0.66]) : bir([0.42, 0.72, 0.38]);
         const gi = [-gun[0], -gun[1], -gun[2]], gs = bir(cap(gi, [0, 1, 0])), gy = cap(gs, gi), r = b.golgeYari, tx = 2 * r / this.ayar.golge;
         const c0 = b.golgeMerkez, u0 = Math.round(ic(c0, gs) / tx) * tx, v0 = Math.round(ic(c0, gy) / tx) * tx, w0 = ic(c0, gi) - 24, gg = [gs[0] * u0 + gy[0] * v0 + gi[0] * w0, gs[1] * u0 + gy[1] * v0 + gi[1] * w0, gs[2] * u0 + gy[2] * v0 + gi[2] * w0];
         const gvp = carp(new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / 48, 0, 0, 0, 0, 1]), bakisM(gg, gs, gy, gi));
@@ -232,7 +232,7 @@ export class Cizer {
         kb.set(b.stil ? [4.6 * li, 4.25 * li, 3.85 * li, 1] : [6.2 * li, 5.6 * li, 4.75 * li, 1], 40);
         kb.set(b.stil ? [0.22 * li, 0.24 * li, 0.28 * li, izd] : [0.46 * li, 0.60 * li, 0.86 * li, izd], 44);
         kb.set(b.stil ? [0.12 * li, 0.105 * li, 0.095 * li, 0.0068] : [0.27 * li, 0.245 * li, 0.21 * li, 0.0068], 48);
-        const yn = bir([0.86, 0.30, 0.42]);
+        const yn = bir([0.66, 0.26, 0.72]);
         kb.set([...yn, b.stil ? 1.5 * li : 0], 52);
         kb.set([this.en, this.boy, b.stil, this.bas.kumas], 56);
         q.writeBuffer(this.kamB, 0, kb.buffer, 0, 240);

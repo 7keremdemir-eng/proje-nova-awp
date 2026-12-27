@@ -31,11 +31,31 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Bölüm 3 | `src/anatomical_ik_physics.rs` | 77 kemik, tüm beden IK, ağırlık merkezi, PD denge ve kurtarma adımı, 3 boğumlu parmaklar, parmak ucu ezilmesi |
 | Bölüm 4 | `web/human_realism.wgsl` | İkili dördey deri bağlama, sakkad, göz bebeği, yüz kasları, saçılma, kan akışı, ter, gözenek, GPU Verlet kumaş + SDF |
 | Bölüm 5 | `src/netcode_sync.rs`, `src/bin/sunucu.rs`, `ts/webtransport_client.ts` | Bit paketleme, tahmin, uzlaştırma, geri sarma, 128 adım/s sunucu |
-| Bölüm 6 | `ts/kalibrasyon.ts` | His değerleri, sınırları ve kanıt türü; oyun bu tablodan okur |
+| Bölüm 6 | `ts/kalibrasyon.ts` | His değerleri, sınırları, kanıt türü ve yeri: `arayuz` buradan okunur, `cekirdek` Rust'ta aynı sayıdır, `hedef` henüz oyunda yok |
 | Köprü | `ts/motor.ts`, `ts/isci.ts`, `ts/cizer.ts`, `ts/ana.ts`, `web/sahne.wgsl`, `web/coi.js` | Yükleme, işçiler, çizim, arayüz |
 | Üretim | `yapim/` | Model, doku, saç ve kumaşı kaynaktan yeniden üretir |
 
-@OLCUM@
+## Ölçülenler
+
+4 çekirdekli, ekran kartsız Linux makinede. Yeniden ölçmek için: `cargo test --release`, `cargo run --release --bin olcum`, `node deneme/hiz.cjs`, `node deneme/ag.cjs`.
+
+| Ne | İstenen | Ölçülen |
+|---|---|---|
+| Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23 ms, %99: 1,37 ms |
+| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,49 ms, %99: 0,79 ms |
+| 10 kişilik maç, tarayıcıda WASM | 4,5 ms | 0,08 ms |
+| GPU kumaşı, deri, gölge | 4,5 ms'nin kalanı | **ölçülemedi** (gerçek ekran kartı yok) |
+| Oyuncu başına durum | < 32 bayt | 25 bayt |
+| WebTransport, 2 tarayıcı, gerçek sunucu | bağlanır, sapmaz | 128,0 adım/s, 0 düzeltme |
+| Aynısı, araya ~95 ms gidiş dönüş, dalgalanma ve her yönde %5 kayıp | sapmaz | 0 düzeltme |
+| Geri sarma, 5,6 m/s hedef, 100 ms gecikme | nişan alınan yer vurulur | 60/60; geri sarma kapalıyken 0/60 |
+| Sunucu, tek çekirdek, 128 adım/s, 1000 oyuncu (100 oda) | binlerce | bütçenin %24'ü |
+| 2000 oyuncu | | %49, en kötü adım 7,75 / 7,81 ms |
+| 4000 oyuncu | | %100: güvenli değil |
+| El titremesi | 8-12 Hz | enerjinin tamamı bu aralıkta |
+| Denge: yandan itme | düşmeden toparlar | 114 mm sallantı, 3 adım, 3 s'de 0,17 mm |
+| Basan ayağın kayması | 0 | 0,000 mm |
+| Görünen beden ile vurulan beden farkı | küçük | 14 mm (bacak 26 mm) |
 
 ## Bilinen sınırlar
 
@@ -43,6 +63,9 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - "Sıfır gecikme", "%0 takılma" ve "hile yapılamaz" sözü verilemez. Oyuncunun kendi hareketi beklemez, rakipler ~50 ms geriden çizilir. Sunucu yetkilidir; nişan yardımı gibi hileler ayrıca tespit ister.
 - Binlerce oyuncu sayısı benzetim yüküdür; şifreleme ve ağ kartı yükü hariçtir, internet üzerinde yük testi yapılmadı.
 - Yüz yakından hâlâ bilgisayar yapımı olduğunu belli eder: tarama değil, üretilmiş dokudur.
+- Bölüm 6'daki üç değer henüz hedef: görüş gecikmesi, maç süresi, bot isabet oranı. Maç bitişi yok, oyun sürekli akar.
+- Dokunmatik denetim yalnız taklit telefon ekranında denendi.
+- Düşük kalite kademesinde yakından bakınca çene ve omuz çizgisinde tek tük koyu noktalar görünür.
 - Eski tarayıcı (WebGPU yok) açılmaz, nedenini yazar.
 
 ## Kaynaklar
