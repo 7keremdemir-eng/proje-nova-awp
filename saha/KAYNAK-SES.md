@@ -51,3 +51,26 @@ Atış, taş, metal, miğfer, bıçak kayıtları önceki sürümden kaldı (Fre
 | oof - qdo.wav by qdo | https://freesound.org/s/528732/ |
 | human grunts 3 by Halgrimm | https://freesound.org/s/218895/ |
 | Cloth - heavy - shake - run - trouser.wav by ValentinPetiteau | https://freesound.org/s/624478/ |
+
+## Bomba (`bomba.bin`, kesim: `yapim/bomba_ses.py`, 27 Aralık 2026)
+
+Hepsi CC0; lisans indirme sırasında her kaydın kendi sayfasından okundu. Bip, son ton, sönüş perdesi ve gerilim yaylıları sentezdir. Patlamada ayrıca yukarıdaki 609588, 737326 ve 179341 kullanıldı.
+
+| Kayıt | Sayfa |
+|---|---|
+| ? by ? | https://freesound.org/s/389707/ |
+| Case open SFX by RiceWitch | https://freesound.org/s/682729/ |
+| MECHLtch-Int_Plastic Latch Open_JvZ_OwSFX by Joshua_van_Zyl | https://freesound.org/s/764896/ |
+| MECHLtch-Int_Plastic Latch Close_JvZ_OwSFX by Joshua_van_Zyl | https://freesound.org/s/764895/ |
+| Servo 9 by JoontheFloof | https://freesound.org/s/740247/ |
+| Korean_digital_door_lock_keypad by cristyaria | https://freesound.org/s/867650/ |
+| ? by ? | https://freesound.org/s/371791/ |
+| Pulling Out the Plug from Electrical Socket by _MC5_ | https://freesound.org/s/594300/ |
+| Unplug by Maajora | https://freesound.org/s/432906/ |
+| TOOLHand-Int_Scissor Snip Hard_JvZ_OwSFX by Joshua_van_Zyl | https://freesound.org/s/764897/ |
+| Scissor Foley Snips and Cuts 5.wav by CVLTIV8R | https://freesound.org/s/800078/ |
+| Circuit_Sparking_Burning_Out_Realistic by SoundsofTheMachine | https://freesound.org/s/784613/ |
+| sci fi device powers down by squidge316 | https://freesound.org/s/443465/ |
+| Slow Heartbeat - Deep Steady Pulse by gionui | https://freesound.org/s/877805/ |
+| electric hum.wav by soundofsong | https://freesound.org/s/641335/ |
+| Huge Distant Explosion by Fission9 | https://freesound.org/s/476225/ |

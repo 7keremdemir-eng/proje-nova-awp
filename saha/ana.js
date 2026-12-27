@@ -2,7 +2,7 @@
 // Konumlar: herkes kendi bedenini kendi telefonunda yürütür. İsabet: ateş edenin gördüğü geçerlidir, maçı kuran telefon
 // kuralları (can, hız sınırı, skor) uygular ve botları oynatır.
 import * as G from './oyun.js?v=27';
-import { BombaMaci, Plan, KS, HARF, BOYLAR, siteler, yapar, perde, gizle } from './kurma.js?v=3';
+import { BombaMaci, Plan, KS, BIPLER, asama, HARF, BOYLAR, siteler, yapar, perde, gizle } from './kurma.js?v=3';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
 import { View, load as models, LOOKS, tidy } from './gorunum.js?v=30';
 import { Net, newCode, newId } from './ag.js?v=21';
@@ -36,7 +36,7 @@ const me = () => men.get(ID), gun = G.arm(); let body = G.fresh(0, 21, 0), acc =
 const tek1 = () => size === 1, solo = () => !!TUR[tur].solo, race = () => tur === 'yaris', kurmada = () => tur === 'kur', load = { kit: set.kit.slice(), bomba: set.bomba }, bomb = () => load.bomba, kit = () => race() ? [RACE[min(RACE.length - 1, (me() && me().adim) || 0)], G.BICAK].filter((x, i, l) => l.indexOf(x) === i) : kosu ? [0, 4, G.BICAK] : G.KUR.sil && tur !== 'talim' ? [G.KUR.sil, G.BICAK] : [...new Set(load.kit), G.BICAK], bombasiz = () => race() || !!kosu;
 let kosu = null, kosuSon = null, kuralNo = 0;
 // Bomba modu: kurD kuranın son bildirdiği tur durumu, plan botların tur planı, bakilan vurulduktan sonra gözünden bakılan arkadaş
-let kurD = null, turPlan = null, kulG = false, bakilan = null, bakKol = G.arm(), bipT = 0, isT = 0; const donuk = () => kurmada() && !!kurD && kurD.faz === 'hazir', yeniMac = n => { turPlan = new Plan(); return kurmada() ? new BombaMaci(n, tell) : new G.Match(n, tell, tur, help); };
+let kurD = null, turPlan = null, kulG = false, bakilan = null, bakKol = G.arm(), bipN = -1, isT = 0, isP = null; const donuk = () => kurmada() && !!kurD && kurD.faz === 'hazir', yeniMac = n => { turPlan = new Plan(); return kurmada() ? new BombaMaci(n, tell) : new G.Match(n, tell, tur, help); };
 /** Bu oyunda seçilebilen maç boyları; en: odadaki kişiye yeten en küçüğü */
 const boylar = () => kurmada() ? BOYLAR : G.BOY, sigdir = () => { const l = boylar(); size = l.find(b => b >= size && b * 2 >= people().length) || l.at(-1); };
 const man = r => { let m = men.get(r.id); if (!m) men.set(r.id, m = { id: r.id, hp: 0, alive: false, s: G.fresh(0, 0, 0), w: 0, buf: [], off: null, gap: .033 }); return Object.assign(m, r); };
@@ -98,7 +98,7 @@ if (!touch) {
 }
 document.addEventListener('pointerlockchange', () => { if (!touch && !document.pointerLockElement && playing() && !seizing && !window.TEST) pause(true); }); addEventListener('blur', () => { loose(); if (!touch && !window.TEST) setTimeout(() => { if (playing() && !seizing && !document.hasFocus()) pause(true); }, 200); });
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (!touch && !full() && playing() && !seizing) pause(true); });   // Esc yalnız tam ekranı kapattıysa da duraklat
-document.addEventListener('visibilitychange', () => { if (document.hidden) { loose(); if ((!touch || !net) && !window.TEST && playing()) pause(true); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { S.gerilim(0); S.cihaz(null); loose(); if ((!touch || !net) && !window.TEST && playing()) pause(true); } });
 function choose(w) { carryBomb(false); const o = gun.w; if (alive() && kit().includes(w) && G.swap(gun, w)) { lastW = o; S.hush(); w === G.BICAK ? S.draw() : S.click('sec'); inp.ads = false; $('nis').classList.remove('on'); } }
 const alive = () => { const m = me(); return !!m && m.alive; };
 
@@ -152,11 +152,13 @@ function apply(e) {
   else if (e.e === 'sahip') { if (me() && e.o === me().team) S.cue('alan'); zoneO = e.o; }
   else if (e.e === 'altin') { left = e.left; golden = true; S.cue('son'); say('Altın sayı: ilk sayı kazanır', 3); }
   else if (e.e === 'bitti') {
-    if (tur === 'talim') { S.tense(0); if (document.pointerLockElement) document.exitPointerLock(); return setTimeout(toLobby); }
-    score = e.score; measure('son', 1); last = e; phase = 'son'; opened = false; benOy = -1; oySay = []; oylar.clear(); if (net) for (const x of e.men) if (!x.bot) { const q = odaGuc.get(x.id) || [0, 0]; odaGuc.set(x.id, [q[0] + x.k, q[1] + x.d]); } if (net) for (const x of e.men) if (!x.bot && x.team === e.win) { const s = odaSeri[x.id] ||= [x.name, 0]; s[0] = x.name; s[1]++; } loose(); S.tense(0); if (document.pointerLockElement) document.exitPointerLock(); const w = me() && e.win === me().team, t = now(), first = men.get((e.men.find(x => x.team === e.win) || {}).id); S.horn(w || e.win < 0); if (host) learn(e); record(e, w);
+    if (tur === 'talim') { S.tense(0); S.gerilim(0); S.cihaz(null); if (document.pointerLockElement) document.exitPointerLock(); return setTimeout(toLobby); }
+    score = e.score; measure('son', 1); last = e; phase = 'son'; opened = false; benOy = -1; oySay = []; oylar.clear(); if (net) for (const x of e.men) if (!x.bot) { const q = odaGuc.get(x.id) || [0, 0]; odaGuc.set(x.id, [q[0] + x.k, q[1] + x.d]); } if (net) for (const x of e.men) if (!x.bot && x.team === e.win) { const s = odaSeri[x.id] ||= [x.name, 0]; s[0] = x.name; s[1]++; } loose(); S.tense(0); S.gerilim(0); S.cihaz(null); if (document.pointerLockElement) document.exitPointerLock(); const w = me() && e.win === me().team, t = now(), first = men.get((e.men.find(x => x.team === e.win) || {}).id); S.horn(w || e.win < 0); if (host) learn(e); record(e, w);
     $('orta').dataset.v = ''; $('orta').textContent = e.win < 0 ? 'Berabere' : solo() ? w ? 'Kazandın!' : `${first ? first.name : 'Rakip'} kazandı` : tek1() ? w ? 'Kazandın!' : 'Kaybettin' : w ? 'Kazandınız!' : 'Kaybettiniz'; const show = final && t - final.t < 1.2 && final.by !== final.id && men.has(final.by) && reel.length > 20; setTimeout(() => { if (phase !== 'son' || last !== e) return; if (show) rewind(); else page(); }, show ? 1000 : 1700);
   }
 }
+/** Bombadan bana doğrudan ses yolu yok mu */
+const gizli = p => !!p && !G.sees(ear(), [p[0], p[1] + .4, p[2]]);
 /** Bomba modunun olayları. Durumun bütünü her olayda gelir; n ne olduğunu söyler */
 function turOlayi({ n, d, score: s }) {
   const eskiYer = kurD && kurD.yer; kurD = d; score = s; left = d.left; isT = now(); const t = me() ? me().team : 0, sal = t === d.sal;
@@ -164,11 +166,11 @@ function turOlayi({ n, d, score: s }) {
   else if (n === 'basla') { S.cue('on'); say(`Duman ${KS.perde} sn sonra dağılır`, 2.5); }
   else if (n === 'dus') { if (sal && d.faz === 'oyna') say('Bomba düştü, üstünden geçen alır', 2.5); }
   else if (n === 'al') { if (d.tas === ID) { S.click('kapat'); say(touch ? 'Bomba sende' : `Bomba sende, ${K.show('birak')} ile bırakabilirsin`, 2.5); } }
-  else if (n === 'kuruldu') { bipT = 0; warned = true; S.cue('kuruldu'); say(`Bomba ${HARF[d.alan]} alanına kuruldu`, 2.5); }
-  else if (n === 'bitti') { if (d.son.neden === 'patladi' && eskiYer) patlat(eskiYer); S.cue(d.son.kaz === t ? 'tur' : 'geri'); sayT = 0; if (host) for (const m of men.values()) if (m.ai) m.ai.want = m.ai.nobet = null; }
+  else if (n === 'kuruldu') { bipN = -1; warned = false; S.kuruldu(d.yer, gizli(d.yer)); S.cue('kuruldu', .9); say(`Bomba ${HARF[d.alan]} alanına kuruldu`, 2.5); }
+  else if (n === 'bitti') { const ne = d.son.neden; if (ne === 'patladi' && eskiYer) patlat(eskiYer); else if (ne === 'imha' && eskiYer) S.imhaOldu(eskiYer, gizli(eskiYer)); S.cue(d.son.kaz === t ? 'tur' : 'geri', ne === 'patladi' ? 2 : ne === 'imha' ? 1.1 : 0); sayT = 0; if (host) for (const m of men.values()) if (m.ai) m.ai.want = m.ai.nobet = null; }
 }
 /** Kurulan bombanın patlaması: iç içe birkaç patlama, uzaktan da duyulur ve görülür */
-function patlat(p) { const e = ear(); [[0, 0, 0], [1.6, 90, 1], [-1.4, 170, -1.2], [.4, 260, 2]].forEach(([x, t, z], i) => setTimeout(() => { if (phase !== 'mac') return; const q = [p[0] + x, p[1] + .2 + i * .3, p[2] + z]; view.boom(q); if (i < 2) S.boom(q, false); }, t)); view.shake = max(view.shake, clamp(.3 - hypot(p[0] - e[0], p[2] - e[2]) * .008, .06, .3) * set.sars); buzz(160); }
+function patlat(p) { const e = ear(); [[0, 0, 0], [1.6, 90, 1], [-1.4, 170, -1.2], [.4, 260, 2]].forEach(([x, t, z], i) => setTimeout(() => { if (phase !== 'mac') return; const q = [p[0] + x, p[1] + .2 + i * .3, p[2] + z]; view.boom(q); }, t)); S.c4Patla(p); view.shake = max(view.shake, clamp(.3 - hypot(p[0] - e[0], p[2] - e[2]) * .008, .06, .3) * set.sars); buzz(160); }
 /** Vurulan oyuncu turun kalanını bir arkadaşının gözünden izler */
 const izlenir = () => { const m = me(); return kurmada() && phase === 'mac' && m && !m.alive && (!deadAt || now() - deadAt > 2.2) ? [...men.values()].filter(x => x.team === m.team && x.alive && x.id !== ID && (host && x.bot || x.buf.length)) : []; };
 function seyir() { const l = izlenir(); if (!l.length) return bakilan = null; if (!l.some(x => x.id === bakilan)) { bakilan = l[0].id; bakKol = G.arm(); } return men.get(bakilan); }
@@ -227,7 +229,7 @@ function burst(n) {
 /** Kamaşma: tek ve kısa; yumuşatılmışta beyaz yerine kararır */
 function blind(a) { if (a < .08) return; glareA = a; glareT = now(); glareD = .5 + 1.9 * a; }
 function veil(T) { const u = (T - glareT) / glareD, o = u > 1 ? 0 : glareA * (u < .35 ? 1 : Math.pow(1 - (u - .35) / .65, 1.4)), f = $('flas'); f.style.opacity = o * (set.yumusak ? .82 : 1); f.classList.toggle('yumusak', set.yumusak); $('sisli').style.opacity = (view.deep || 0) * .97; $('odul').classList.toggle('yan', body.ads > .4); $('odul').style.opacity = clamp(2 - (T - odulT) * 1.1, 0, 1); }
-const quiet = () => { bakilan = null; view.perde(0); view.tasiyan = null; view.site(null); view.c4(null); nades = []; G.fogs.length = 0; view.clearSmoke(); view.zone(-1); view.arc(null); view.bombs([]); S.ambience(false); S.tense(0); };
+const quiet = () => { bakilan = null; view.perde(0); view.tasiyan = null; view.site(null); view.c4(null); nades = []; G.fogs.length = 0; view.clearSmoke(); view.zone(-1); view.arc(null); view.bombs([]); S.ambience(false); S.tense(0); S.gerilim(0); S.cihaz(null); isP = null; $('ust').classList.remove('kurulu', 'at'); };
 // Botlar: bölgede her birinin yeri ayrıdır; Dengeli seçiliyse ustalıkları sayı farkına göre kayar
 const post = m => { const [x, z] = G.ZONES[zoneI], a = m.team * 3 + +m.id.slice(3) * 2.1; return [x + Math.cos(a) * 1.7, G.ZONES[zoneI][2], z + Math.sin(a) * 1.7]; };
 let tuneT = 0; function tuneBots(dt) { if (set.bot !== 3 || tur === 'talim' || (tuneT += dt) < 1) return; tuneT = 0; const goal = match.goal, h = people().filter(m => !m.wait); for (const m of men.values()) if (m.bot && m.ai) { const other = solo() ? max(0, ...h.map(x => score[x.team])) : score[1 - m.team]; m.ai.tune(set.usta + clamp((other - score[m.team]) / goal * 2.2, -.7, .7)); } }
@@ -625,7 +627,7 @@ function canlar() { const l = [...men.values()].filter(x => !x.wait); for (const
 /** Alanların ve bombanın ekrandaki işaretleri: [yazı, yer, sınıf]. Yerdeki bombayı yalnız saldıranlar görür */
 function yerler(m) { const d = kurD, l = []; if (d.faz === 'kurulu' && d.yer) l.push(['Bomba', d.yer, 'foe']); else if (d.faz !== 'ara') { siteler().forEach(([x, z, y = 0], i) => l.push([HARF[i], [x, y, z], ''])); if (d.yer && m.team === d.sal) l.push(['Bomba', [d.yer[0], d.yer[1] - .9, d.yer[2]], 'foe']); } return l; }
 /** Durum satırı: şu anda ne yapman gerekiyor */
-function gorev(m) { const d = kurD; if (!d || !m || d.faz === 'ara') return ''; const sal = m.team === d.sal; if (d.faz === 'hazir') return `Tur ${d.no}`; if (d.faz === 'kurulu') return sal ? `Bomba ${HARF[d.alan]} alanında, başında kalın` : `Bomba ${HARF[d.alan]} alanında, imha edin`; if (!sal) return 'A ve B alanlarını koruyun'; if (d.tas === ID) return 'Bomba sende, A ya da B alanına kur'; const t = men.get(d.tas); return t ? `Bombayı taşıyan: ${t.name}` : d.yer ? 'Bomba yerde, alın' : 'Bombayı A ya da B alanına kurun.'; }
+function gorev(m) { const d = kurD; if (!d || !m || d.faz === 'ara') return ''; const sal = m.team === d.sal; if (d.faz === 'hazir') return `Tur ${d.no}`; if (d.faz === 'kurulu') return sal ? `Bomba ${HARF[d.alan]} alanında, ${left < KS.imha && !d.is ? 'uzaklaşın' : 'başında kalın'}` : left < KS.imha && !(d.is && d.is.k === 'imha') ? 'İmhaya süre yetmez, uzaklaşın' : `Bomba ${HARF[d.alan]} alanında, imha edin`; if (!sal) return 'A ve B alanlarını koruyun'; if (d.tas === ID) return 'Bomba sende, A ya da B alanına kur'; const t = men.get(d.tas); return t ? `Bombayı taşıyan: ${t.name}` : d.yer ? 'Bomba yerde, alın' : 'Bombayı A ya da B alanına kurun.'; }
 /** Tur başında ve sonunda ekranın ortasındaki yazı */
 function turYazi(m, b) { const d = kurD; if (!d || !m) return ['', b]; const sal = m.team === d.sal; if (d.faz === 'hazir') return [(score[0] === KS.kaz - 1 && score[1] === KS.kaz - 1 ? 'Son tur: ' : '') + (sal ? 'Saldırıyorsun' : 'Savunuyorsun'), `${sal ? d.tas === ID ? 'Bomba sende. A ya da B alanına kur.' : 'Bombayı A ya da B alanına kurun.' : 'A ve B alanlarını koruyun, bomba kurulursa imha edin.'}\n${max(1, Math.ceil(left))} sn sonra başlıyor`]; if (d.faz !== 'ara' || !d.son) return ['', b]; const w = d.son.kaz === m.team, n = { hepsi: w ? 'Rakip takım tükendi' : 'Takımınız tükendi', sure: 'Süre bitti, bomba kurulmadı', patladi: 'Bomba patladı', imha: 'Bomba imha edildi' }[d.son.neden]; return [w ? 'Turu aldınız' : 'Turu kaybettiniz', n + (d.no === KS.devre && max(...score) < KS.kaz ? '\nŞimdi taraflar değişiyor' : '')]; }
 /** Kurma ve imha düğmesi, ilerleme çubuğu, izlenen kişi, bombanın sesi ve görüntüsü */
@@ -634,10 +636,20 @@ function kurHud(m, T) {
   $('kul').hidden = !is; $('brk').hidden = !touch || !!is || !tasiyor(); view.perde(d ? perde(d, left) : 0, T); view.tasiyan = d && m && m.team === d.sal ? d.tas : null; const kuran = d && d.faz === 'oyna' && d.is && d.is.k === 'kur' && men.get(d.is.id), ky = kuran && yeri(kuran), kon = ky && [ky.p[0] - Math.sin(ky.yaw || 0) * .9, ky.p[1], ky.p[2] - Math.cos(ky.yaw || 0) * .9]; $('hud').classList.toggle('kurma', !!d); view.site(d ? siteler() : null, G.MAP); view.c4(kon || (d && d.yer && !(d.faz === 'ara' && d.son && d.son.neden === 'patladi') ? d.yer : null), d && d.faz === 'kurulu' ? left : 0, T);
   if (!d) { e.hidden = true; return; } const w = d.is, isi = w && men.get(w.id), ben = w && w.id === ID, dost = isi && m && isi.team === m.team, v = w ? clamp((w.t + T - isT) / KS[w.k], 0, 1) : 0;
   const yaz = w && dost ? ben ? w.k === 'kur' ? 'Kuruyorsun' : 'İmha ediyorsun' : `${isi.name} ${w.k === 'kur' ? 'kuruyor' : 'imha ediyor'}` : is ? touch ? is === 'kur' ? 'Kurmak için basılı tut' : 'İmha için basılı tut' : `${is === 'kur' ? 'Bombayı kurmak' : 'İmha etmek'} için ${K.show('kullan')} basılı tut` : ''; e.hidden = !yaz; if (yaz) { txt(e.firstElementChild, yaz); e.lastElementChild.hidden = !(w && dost); e.lastElementChild.firstElementChild.style.transform = `scaleX(${v})`; } if (is) $('kul').setAttribute('aria-label', is === 'kur' ? 'Bombayı kur, basılı tut' : 'Bombayı imha et, basılı tut');
-  // kurarken ve imha ederken duyulan tuş sesi, kurulan bombanın sıklaşan sesi: iki takım da duyar
-  if (T < bipT || document.hidden && !net) return; if (w && isi) { bipT = T + .34; S.tik(ben ? null : yeri(isi).p); } else if (d.faz === 'kurulu' && d.yer) { bipT = T + clamp(left / KS.bomba, .12, 1); S.bip(d.yer, !G.sees(ear(), [d.yer[0], d.yer[1] + .4, d.yer[2]])); }
+  bombaSes(d, w, isi, ben, T);
 }
-function mood() { if (phase !== 'mac') return; S.ambience(true, G.MAP); if (kurmada()) { const k = kurD; S.tense(!k || paused ? 0 : k.faz === 'kurulu' ? .55 + .45 * (1 - left / KS.bomba) : k.faz === 'oyna' && left < 20 ? .5 : 0); if (k && k.faz === 'oyna' && left < 20 && !warned) { warned = true; S.cue('son'); say('Son 20 saniye', 2); } return; } const goal = G.goalOf(tur, size), top = max(...score), near = goal - top <= (tur === 'bolge' ? 6 : tur === 'yaris' ? 1 : 2), l = left; S.tense(tur === 'talim' || paused ? 0 : golden ? 1 : l < 30 ? .45 + .55 * (1 - l / 30) : near ? .5 : 0); if (l < 30 && !warned && tur !== 'talim' && !golden) { warned = true; S.cue('son'); say('Son 30 saniye', 2); } }
+/** Bombanın bütün sesleri. İşin adımları ve bipler zamana bağlıdır: her oyuncu aynı anda aynı sesi duyar */
+function bombaSes(d, w, isi, ben, T) {
+  S.bombaYukle(); const dur = paused && !net, kurulu = d.faz === 'kurulu' && d.yer; if (document.hidden && !net) return;
+  if (w && isi) { const v = w.t + T - isT, p = ben ? null : yeri(isi).p, a = isP && isP.id === w.id && isP.k === w.k && v >= isP.v ? isP.v : max(0, v - .15); if (!dur) S.is(w.k, a, v, p); isP = { id: w.id, k: w.k, v, p: p && p.slice() }; }
+  else if (isP) { if (isP.v < KS[isP.k] - .25) S.isBirak(isP.p); isP = null; }
+  S.cihaz(kurulu && !dur ? [d.yer[0], d.yer[1] + .15, d.yer[2]] : null, left); const sure = $('ust'); sure.classList.toggle('kurulu', !!kurulu);
+  if (!kurulu || dur) { sure.classList.remove('at'); return; }
+  const i = BIPLER.findIndex(x => x <= left + .1), yan = i > 0 && BIPLER[i - 1] - left < .02 + .3 * (BIPLER[i - 1] - (BIPLER[i] || 0)) || left < .92 && left > .28; sure.classList.toggle('at', yan); view.c4isik = yan;
+  if (i >= 0 && i > bipN) { bipN = i; S.bip(d.yer, gizli(d.yer), max(0, left - BIPLER[i]), asama(BIPLER[i])); if (left < 10 && alive() && hypot(body.p[0] - d.yer[0], body.p[2] - d.yer[2]) < KS.etki) buzz(12); }
+  else if (left < .92 && bipN < 1e3) { bipN = 1e3; S.bipSon(d.yer, gizli(d.yer)); }
+}
+function mood() { if (phase !== 'mac') return; S.ambience(true, G.MAP); if (kurmada()) { const k = kurD; const kr = k && k.faz === 'kurulu' && !paused; S.gerilim(kr ? left : 0, KS.bomba, kr && k.is && k.is.id === ID); if (kr && left < 10 && left > 8 && !warned) { warned = true; S.son10(); say('Patlamaya 10 saniye', 2); } S.tense(!k || paused ? 0 : k.faz === 'oyna' && left < 20 ? .5 : 0); if (k && k.faz === 'oyna' && left < 20 && !warned) { warned = true; S.cue('son'); say('Son 20 saniye', 2); } return; } const goal = G.goalOf(tur, size), top = max(...score), near = goal - top <= (tur === 'bolge' ? 6 : tur === 'yaris' ? 1 : 2), l = left; S.tense(tur === 'talim' || paused ? 0 : golden ? 1 : l < 30 ? .45 + .55 * (1 - l / 30) : near ? .5 : 0); if (l < 30 && !warned && tur !== 'talim' && !golden) { warned = true; S.cue('son'); say('Son 30 saniye', 2); } }
 const arms = () => { const l = kit(), key = l.join(), s = $('silah'); if (s.dataset.v === key) return; s.dataset.v = key; s.textContent = ''; l.forEach((w, i) => { const b = make('button', GUNS[w].ad, s); b.dataset.w = w; if (!touch) make('kbd', K.show(w === G.BICAK ? 's2' : 's' + i), b).dataset.t = w === G.BICAK ? 's2' : 's' + i; }); };
 
 // ---- Son vuruşun tekrarı ---- son saniyeler hafızada tutulur, bitirişi vuranın gözünden gösterilir

@@ -267,11 +267,20 @@ export class View {
   /** Yerdeki ya da kurulmuş bomba. kalan: patlamaya kalan süre, 0 ise kurulu değil; ışığı gittikçe sık yanar */
   c4(p, kalan, t) {
     let g = this.c4g; if (!p) { if (g) g.visible = false; return; }
-    if (!g) { g = this.c4g = this.canta(1); this.c4e = new T.Mesh(new T.BoxGeometry(.12, .006, .05), new T.MeshBasicMaterial({ color: 0x3a1210 })); this.c4e.position.set(0, .163, -.03); g.add(this.c4e); this.c4i = new T.Sprite(new T.SpriteMaterial({ map: this.flash0(), color: 0xff3a28, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); this.c4i.position.set(0, .2, 0); g.add(this.c4i); }
-    g.visible = true; g.position.set(p[0], p[1] + .005, p[2]); g.rotation.y = p[0] * 7 % 6; const sik = kalan > 0 ? clamp(kalan / 35, .12, 1) : 1.6, on = (t % sik) < sik * .3; this.c4e.material.color.setHex(on ? 0xff4a38 : 0x3a1210); this.c4i.visible = on; this.c4i.scale.setScalar(kalan > 0 ? .7 : .3);
+    if (!g) { g = this.c4g = this.canta(1); this.c4e = new T.Mesh(new T.BoxGeometry(.04, .012, .028), new T.MeshBasicMaterial({ color: 0x3a1210 })); this.c4e.position.set(.075, .165, -.062); g.add(this.c4e); this.c4i = new T.Sprite(new T.SpriteMaterial({ map: this.flash0(), color: 0xff3a28, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); this.c4i.position.set(0, .2, 0); g.add(this.c4i); }
+    g.visible = true; g.position.set(p[0], p[1] + .005, p[2]); g.rotation.y = p[0] * 7 % 6; const on = kalan > 0 ? this.c4isik : t % 1.6 < .48; this.c4e.material.color.setHex(on ? 0xff4a38 : 0x3a1210); this.c4i.visible = on; this.c4yuz(g, kalan > 0 ? Math.ceil(kalan) : -1, on); this.c4i.scale.setScalar(kalan > 0 ? .7 : .3);
+  }
+  /** Bombanın ekranı: kalan saniye. Yalnız değişince çizilir */
+  c4yuz(g, n, on) {
+    const y = g.userData.yuz, a = n + (on && n > 0 ? 'x' : ''); if (y.v === a) return; y.v = a; const c = y.cv.getContext('2d'); c.fillStyle = '#1b1f21'; c.fillRect(0, 0, 128, 104); c.fillStyle = n > 0 ? '#2a0b08' : '#141718'; c.fillRect(8, 8, 74, 36); c.fillStyle = n > 0 ? on ? '#ff6a50' : '#e8432e' : '#5b6a5a'; c.font = '700 32px Nova,monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n > 0 ? '0:' + String(n).padStart(2, '0') : '-:--', 45, 27);
+    for (let i = 0; i < 10; i++) { c.fillStyle = i === 9 ? '#a83426' : '#59615f'; c.fillRect(9 + i % 5 * 23, 54 + (i / 5 | 0) * 23, 18, 17); c.fillStyle = '#c9cfcb'; c.fillRect(16 + i % 5 * 23, 61 + (i / 5 | 0) * 23, 4, 3); } y.m.map.needsUpdate = true;
   }
   /** Kurulacak bombanın gövdesi; yerde ve taşıyanın sırtında aynısı görünür */
-  canta(k) { const g = new T.Group(); const m = (c, r) => new T.MeshStandardMaterial({ color: c, roughness: r }), ko = (w, h, d, c, x, y, z, r = .7) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m(c, r)); b.position.set(x, y, z); b.castShadow = true; g.add(b); return b; }; for (const x of [-.13, 0, .13]) ko(.12, .1, .3, 0xb9a06a, x, .06, 0); for (const z of [-.09, .09]) ko(.41, .108, .035, 0x2a2622, 0, .06, z, .9); ko(.2, .05, .16, 0x23272a, 0, .135, 0, .5); g.scale.setScalar(k); this.scene.add(g); return g; }
+  canta(k) { const g = new T.Group(); const m = (c, r) => new T.MeshStandardMaterial({ color: c, roughness: r }), ko = (w, h, d, c, x, y, z, r = .7) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m(c, r)); b.position.set(x, y, z); b.castShadow = true; g.add(b); return b; }; for (const x of [-.13, 0, .13]) ko(.12, .1, .3, 0xb9a06a, x, .06, 0); for (const z of [-.09, .09]) ko(.41, .108, .035, 0x2a2622, 0, .06, z, .9); ko(.24, .05, .2, 0x23272a, 0, .135, 0, .5);
+    // üst yüz: sayan ekran, tuş takımı; yanında kablolar ve anten
+    const cv = canvas(128, 104, () => {}), yuz = new T.Mesh(new T.PlaneGeometry(.225, .183), new T.MeshBasicMaterial({ map: tex(cv) })); yuz.rotation.x = -PI / 2; yuz.position.set(0, .1615, 0); g.add(yuz); g.userData.yuz = { cv, m: yuz.material, v: null };
+    for (const [c, x, k2] of [[0xc23a2c, -.055, .05], [0x2f6fb0, .0, .062], [0xd8b23a, .055, .05]]) { const t = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(x, .15, -.095), new T.Vector3(x * 1.4, .13 + k2, -.15), new T.Vector3(x * 1.7, .105, -.13)), 8, .0055, 5), m(c, .5)); g.add(t); } ko(.012, .13, .012, 0x15181a, .105, .215, -.075, .4);
+    g.scale.setScalar(k); this.c4yuz(g, -1, false); this.scene.add(g); return g; }
   /** Yumuşak, yuvarlak ışık lekesi */
   flash0() { return this.isikT ||= tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,255,255,.5)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); })); }
   /** Yere sert inişte silah aşağı esner */

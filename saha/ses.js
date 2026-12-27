@@ -1,6 +1,6 @@
 // Saha: sesler. Silah, mekanizma, adım ve çarpma sesleri gerçek kayıtlardır (ses.bin, CC0); kayıt inene dek yerlerini kısa bir yapay ses tutar.
 // Her atış katmanlıdır: yakın patlama, uzak gürleme, avlunun yankısı. Ses saniyede 340 metre gider, mermi çatlağı önce gelir.
-let A = null, acik, gAcik, gKucuk, gSalon, fizik = null, odaT = -9, ici = 0, out, room, noise, pos = [0, 0, 0], yaw = 0; export let level = .8;
+let A = null, acik, gAcik, gKucuk, gSalon, fizik = null, odaT = -9, ici = 0, out, fil, room, noise, pos = [0, 0, 0], yaw = 0; export let level = .8;
 const raw = new Map(), ready = new Map(), peak = new Map(), kinds = {}, SPEED = 340, rand = Math.random;
 // 4 bit IMA ADPCM: telefonun çözücüsüne bağlı değil, küçük ve örnek örnek kesin
 const ST = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767], IX = [-1, -1, -1, -1, 2, 4, 6, 8];
@@ -19,7 +19,7 @@ function tam(kind, to, an, gain, rate = 1) { const n = pick(kind), b = n && buff
 export function wake() {
   if (!A) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-    const c = A.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 8; c.ratio.value = 5; c.attack.value = .002; c.release.value = .12; const end = A.createGain(); end.gain.value = .82; out = A.createGain(); out.gain.value = level; out.connect(c); c.connect(end); end.connect(A.destination);
+    const c = A.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 8; c.ratio.value = 5; c.attack.value = .002; c.release.value = .12; const end = A.createGain(); end.gain.value = .82; out = A.createGain(); out.gain.value = level; fil = A.createBiquadFilter(); fil.type = 'lowpass'; fil.frequency.value = 20000; fil.Q.value = .3; out.connect(fil); fil.connect(c); c.connect(end); end.connect(A.destination);
     noise = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
     // Avlu: beton duvarlardan birkaç ayrı dönüş, ardından kısa ve boğuk bir dağılma
     const n = A.sampleRate * .8 | 0, ir = A.createBuffer(2, n, A.sampleRate); for (let k = 0; k < 2; k++) { const e = ir.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const t = i / A.sampleRate; y += ((rand() * 2 - 1) - y) * Math.max(.08, .5 - t * .9); e[i] = t < .03 ? 0 : y * .5 * Math.exp(-t / .16); } for (const [t, a] of k ? [[.061, .5], [.104, .42], [.148, .3], [.233, .16]] : [[.053, .5], [.118, .4], [.139, .32], [.251, .15]]) { const i0 = t * A.sampleRate | 0; for (let i = 0; i < 90; i++) e[i0 + i] += a * (rand() * 2 - 1) * (1 - i / 90); } }
@@ -109,17 +109,49 @@ const ring = (v, len) => { const { g, t } = place(); tone(g, t + .04, len, 'sine
 export function flash(p, wall, k) { if (!ok()) return; const { g, t } = place(p, 26, wall); g.connect(room); play('flas', g, t, .95); hiss(g, t, .12, 'highpass', 3000, 1500, .5); if (k > .15) ring(.07 * k, 1 + 1.4 * k); }
 export function smoke(p, wall) { if (!ok()) return; const { g, t } = place(p, 9, wall); play('ayar', g, t, .6, .8); play('sis', g, t, .9); hiss(g, t + .1, 5, 'bandpass', 4200, 2100, .16, .6); }
 export function bounce(p, m) { if (!ok()) return; const { g, d, t } = place(p, 5); if (d < 22) { if (/sac|metal|varil/.test(m)) play('metal', g, t, .35, .7 + rand() * .15); if (/sandik|palet|tahta/.test(m)) play('tahta', g, t, .35, .7); const kar = harita === 3 && m === 'zemin'; play('sekme', g, t, kar ? .25 : .75, (kar ? .7 : .95) + rand() * .12); } }
-/** Kurulan bombanın bipi; sıklığını çağıran belirler */
-export function bip(p, wall) { if (!ok()) return; const { g, d, t } = place(p, 16, wall); if (d < 60) { tone(g, t, .07, 'square', 1960, 1960, .1); tone(g, t, .09, 'sine', 980, 980, .16); } }
-/** Kurma ve imha: tuşa basış ve küçük bip */
-export function tik(p) { if (!ok()) return; const { g, d, t } = place(p, 8, !!p); if (d < 26) { play('tetikBos', g, t, .5, 1.25 + rand() * .2); tone(g, t + .02, .05, 'square', 1500 + rand() * 500, 1500, .05); } }
+// ---- Bomba: kurma, imha, geri sayım, patlama ---- kayıtlar yalnız bomba modunda iner (bomba.bin)
+let bombaY = null; export const bombaYukle = () => { bombaY ||= load('saha/bomba.bin?v=1').catch(() => { setTimeout(() => { bombaY = null; }, 15e3); }); };
+// Adımlar [saniye, kayıt, düzey, tuş]: her biri kendi anında, işi yapanın o andaki yerinden çalar. İş yarıda kalırsa kalan adımlar hiç duyulmaz, rakip bunu da anlar
+export const ADIM = {
+  kur: [[0, 'bCirt', .6], [.42, 'bKapak', .8], [.85, 'bTus', .8, 0], [1.08, 'bTus', .8, 4], [1.27, 'bTus', .8, 2], [1.5, 'bTus', .8, 7], [1.67, 'bTus', .8, 5], [1.84, 'bTus', .8, 9], [2.02, 'bTus', .8, 11], [2.34, 'bSalter', .95], [2.62, 'bServo', .7], [2.86, 'bTus', .8, 12]],
+  imha: [[0, 'bKapak', .85], [.45, 'bCirt', .5], [.95, 'bVida', .8], [1.75, 'bVida', .8], [2.5, 'bCek', .7], [3.05, 'bPense', .7], [3.5, 'bKes', 1], [3.56, 'bArk', .5], [4.1, 'bCek', .6], [4.55, 'bPense', .7], [4.95, 'bKes', 1], [5.02, 'bArk', .6], [5.45, 'bTus', .8, 3], [5.62, 'bTus', .8, 6], [5.79, 'bTus', .8, 8], [6.0, 'bPense', .8], [6.4, 'bSalter', .8]]
+};
+/** İşin a ile b saniyesi arasına düşen adımları çalar. p: yapanın yeri, kendimsem null */
+export function is(k, a, b, p) {
+  if (!ok()) return; for (const [s, ad, v, n] of ADIM[k]) if (s >= a && s < b) { const { g, d, t } = place(p, 9, !!p); if (d > 34) return; g.connect(room); if (!play(ad, g, t, v, .97 + rand() * .06)) hiss(g, t, .04, 'bandpass', 2200, 1500, .3 * v, 3); if (n !== undefined) { const f = 1180 * Math.pow(2, n / 24); tone(g, t + .012, .075, 'square', f, f, .035); tone(g, t + .012, .085, 'sine', f, f, .1); } }
+}
+/** Yarıda kalan iş: kapağın bırakılışı */
+export function isBirak(p) { if (!ok()) return; const { g, d, t } = place(p, 8, !!p); if (d < 26) play('bBirak', g, t, .7); }
+/** Bir bip; 'sonra' saniye sonra tam zamanında. asama 0–3: 20, 10 ve 7 saniye kala perde ve renk değişir (7 saniyeden az kalınca imha yetişmez) */
+export function bip(p, wall, sonra, asama) { if (!ok()) return; const { g, d, t } = place(p, 22, wall); if (d > 75) return; g.connect(room); if (!play('bBip' + 'ABCD'[asama], g, t + sonra, .8)) tone(g, t + sonra, .08, 'square', 1960, 1960, .1); }
+/** Son 0,9 saniye: kesintisiz ton. Patlamadan hemen önce kesilir, bir an sessizlik kalır */
+export function bipSon(p, wall) { if (!ok()) return; const { g, t } = place(p, 26, wall); play('bSon', g, t, .85); }
+/** Bomba kuruldu: kilit oturur, aygıt uyanır. Harita boyunca duyulur */
+export function kuruldu(p, wall) { if (!ok()) return; const { g, t } = place(p, 34, wall); g.connect(room); play('bKilit', g, t, 1); }
+/** İmha: son tel, devrenin sönüşü ve sessizlik */
+export function imhaOldu(p, wall) { if (!ok()) return; const { g, t } = place(p, 34, wall); g.connect(room); play('bKes', g, t, 1); play('bSonus', g, t + .05, 1); }
+/** Aygıtın kendi sesi: yakınında uğultu, son 10 saniyede yükselen vınlama. Dinleyici yürüdükçe yeri de değişir. p yoksa susar */
+let cih = null;
+export function cihaz(p, kalan) {
+  if (!ok()) return; const now = A.currentTime; if (!p) { if (cih) { const c = cih; cih = null; c.g.gain.cancelScheduledValues(now); c.g.gain.setTargetAtTime(0, now, .02); for (const x of c.s) x.stop(now + .2); } return; }
+  if (!cih) { const g = A.createGain(), l = A.createBiquadFilter(), s = A.createStereoPanner ? A.createStereoPanner() : null, u = A.createGain(), v = A.createGain(), o = A.createOscillator(), o2 = A.createOscillator(), b = buffer('bUgultu0'); g.gain.value = 0; v.gain.value = 0; l.type = 'lowpass'; u.connect(g); v.connect(g); g.connect(l); if (s) { l.connect(s); s.connect(out); } else l.connect(out); o.type = 'sine'; o2.type = 'triangle'; o.connect(v); o2.connect(v); o.start(); o2.start(); const L = [o, o2]; if (b) { const q = A.createBufferSource(); q.buffer = b; q.loop = true; q.connect(u); q.start(now, rand() * b.duration); L.push(q); } cih = { g, l, pan: s, u, v, o, o2, s: L, t: -9 }; }
+  if (now - cih.t < .1) return; const c = cih, ilk = c.t < 0, q = (x, v) => ilk ? x.setValueAtTime(v, now) : x.setTargetAtTime(v, now, .05); c.t = now;
+  const Y = fizik ? yol3(p) : { p, e: 0, d: Math.hypot(p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]) }, dx = Y.p[0] - pos[0], dz = Y.p[2] - pos[2], h = Math.hypot(dx, dz) || .01, y = Math.max(0, 1 - kalan / 10);
+  q(c.g.gain, kalan < .28 ? 0 : 1 - .5 * Y.e); q(c.l.frequency, Math.max(500, 14000 / (1 + Y.d * .06) * (1 - .8 * Y.e))); if (c.pan) q(c.pan.pan, Math.min(1, h) * .85 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / h);
+  q(c.u.gain, .5 / (1 + Math.pow(Y.d / 3.2, 2))); q(c.v.gain, y * y * .085 / (1 + Math.pow(Y.d / 12, 2))); const f = 420 * Math.pow(2, y * 2.4); q(c.o.frequency, f); q(c.o2.frequency, f * 1.506);
+}
+/** Bombanın patlaması: göğse vuran dip, uzun gürleme, dökülen moloz. Yakındaysan kulağın bir süre boğuk duyar */
+export function c4Patla(p) {
+  if (!ok()) return; const { g, d, t } = place(p, 60); g.connect(room); if (!play('bPatla', g, t, 1)) { boom(p, false); return; } play('patla', g, t, .7 * (1 - Math.min(1, d / 40))); if (d < 34) for (let i = 0; i < 6; i++) play('moloz', g, t + .7 + i * .25 + rand() * .2, .5, .7 + rand() * .5);
+  if (d < 26) { const k = 1 - d / 26, f = fil.frequency, u = t + .12; f.cancelScheduledValues(u); f.setValueAtTime(20000, u); f.exponentialRampToValueAtTime(20000 - 19300 * k, u + .15); f.setValueAtTime(20000 - 19300 * k, u + .7 + k); f.exponentialRampToValueAtTime(20000, u + 2 + 2 * k); if (d < 14) ring(.05, 2); }
+}
 export function pin() { if (ok()) { const { g, t } = place(); play('masa', g, t, .55); play('savur', g, t + .02, .2, .8); play('kumas', g, t, .8); } }
 /** Bomba eline alınınca pim çekilir */
 export function pull() { if (ok()) { const { g, t } = place(); play('kaldir', g, t, .5); play('pim', g, t + .09, .6, .97 + rand() * .06); } }
 /** Öldürme serisi: her basamakta bir perde yükselir, beşten sonra sabit kalır */
 export function medal(n) { if (!ok()) return; const { g, t } = place(), f = 440 * Math.pow(2, [0, 3, 5, 7, 10][Math.min(4, n - 1)] / 12); tone(g, t + .09, .22, 'sine', f, f, .13); tone(g, t + .16, .3, 'sine', f * 1.5, f * 1.5, .1); }
 /** Öne geçme, geriye düşme, son saniyeler */
-export function cue(k) { if (!ok()) return; const { g, t } = place(); ({ on: [523, 698], geri: [440, 349], son: [587, 587, 880], alan: [494, 659], bas: [392, 587], kuruldu: [784, 784, 1047], tur: [523, 659, 784] }[k] || []).forEach((f, i) => tone(g, t + i * .13, .26, 'triangle', f, f, .13)); }
+export function cue(k, sonra = 0) { if (!ok()) return; let { g, t } = place(); t += sonra; ({ on: [523, 698], geri: [440, 349], son: [587, 587, 880], alan: [494, 659], bas: [392, 587], kuruldu: [784, 784, 1047], tur: [523, 659, 784] }[k] || []).forEach((f, i) => tone(g, t + i * .13, .26, 'triangle', f, f, .13)); }
 // ---- Ortam ---- her haritanın gerçek kayıtlardan döngüsü vardır; yalnız o harita açılınca iner, ayak sesini örtmeyecek kadar kısıktır
 let air = null, gull = 0; const HAVA = {};
 const hava = no => { HAVA[no] ||= load(`saha/ortam${no}.bin?v=1`, 'o' + no).then(() => { HAVA[no].var = true; }, () => { setTimeout(() => { delete HAVA[no]; }, 15e3); }); return HAVA[no].var; };
@@ -145,6 +177,17 @@ export function tense(k) {
   if (!ok()) return; if (!k || !muz) { beat = 0; return; } if (!tune) { tune = A.createGain(); tune.gain.value = muz; tune.connect(out); } if (beat < A.currentTime) { beat = A.currentTime + .05; stepN = 0; }
   while (beat < A.currentTime + .3) { const n = stepN++ % 32, t = beat, f = [73.4, 73.4, 87.3, 65.4][n >> 3], a = .12 + .1 * k; if (n % 2 === 0 || k > .7) { const o = A.createOscillator(), l = A.createBiquadFilter(), g = A.createGain(); o.type = 'sawtooth'; o.frequency.value = n % 8 === 6 ? f * 1.5 : f; l.type = 'lowpass'; l.frequency.setValueAtTime(260 + 520 * k, t); l.frequency.exponentialRampToValueAtTime(120, t + .16); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.001, t + .19); o.connect(l); l.connect(g); g.connect(tune); o.start(t); o.stop(t + .2); } if (n % 8 === 0 || k > .5 && n % 8 === 4) tone(tune, t, .16, 'sine', 105, 44, .26 + .1 * k); if (k > .4 && n % 4 === 2) hiss(tune, t, .035, 'highpass', 7000, 5000, .05 * k); beat += 60 / 118 / 4; }
 }
+/** Bomba kuruluyken gerilim: kalp atışı 74'ten 164'e hızlanır, altında açılan pes bir ses vardır, son 10 saniyede sıkışan yaylılar girer. Adım seslerinin bandını (300–4000 Hz) boş bırakır; patlamadan önce susar. is: ben kuruyor ya da çözüyorsam kalp öne çıkar */
+let ger = null, kalpT = 0, kalpN = 0;
+export function gerilim(kalan, toplam, is = false) {
+  if (!ok()) return; const now = A.currentTime; if (!(kalan > .5) || !muz) { if (ger) { const c = ger; ger = null; c.g.gain.cancelScheduledValues(now); c.g.gain.setTargetAtTime(0, now, .04); for (const x of c.s) x.stop(now + .4); } return; }
+  if (!tune) { tune = A.createGain(); tune.gain.value = muz; tune.connect(out); } const k = 1 - kalan / toplam, y = Math.max(0, 1 - kalan / 10);
+  if (!ger) { const g = A.createGain(), l = A.createBiquadFilter(), v = A.createGain(), vl = A.createBiquadFilter(), s = []; g.gain.value = 0; g.connect(tune); l.type = 'lowpass'; l.Q.value = 1.5; const pes = A.createGain(); pes.gain.value = 0; l.connect(pes); pes.connect(g); v.gain.value = 0; vl.type = 'highpass'; vl.frequency.value = 3800; v.connect(vl); vl.connect(g); const o = (t, f, a, to) => { const x = A.createOscillator(), q = A.createGain(); x.type = t; x.frequency.value = f; q.gain.value = a; x.connect(q); q.connect(to); x.start(); s.push(x); return x; }; for (const [f, a] of [[36.7, .5], [36.95, .5], [55.1, .28], [77.8, .2]]) o('sawtooth', f, a, l); const yay = [587, 622, 932, 988].map(f => o('sawtooth', f, .25, v)); ger = { g, l, v, s, yay, pes, t: -9 }; kalpT = now + .15; kalpN = 0; }
+  if (now - ger.t > .1) { ger.t = now; const q = (x, v) => x.setTargetAtTime(v, now, .12); q(ger.g.gain, 1); q(ger.pes.gain, .035 + .1 * k * k + .05 * y); q(ger.l.frequency, 80 + 150 * k + 60 * y); q(ger.v.gain, y ? .01 + .035 * y * y : 0); ger.yay.forEach((o, i) => q(o.frequency, [587, 622, 932, 988][i] * Math.pow(2, y * y * .42))); ger.s.slice(0, 4).forEach((o, i) => q(o.frequency, [36.7, 36.95, 55.1, 77.8][i] * Math.pow(2, Math.max(0, k - .4) * .28))); }
+  while (kalpT < now + .3) { const a = (.2 + .42 * k) * (is ? 1.5 : 1), r = 1 + .16 * k; if (!play('bKalp', tune, kalpT, a, r)) tone(tune, kalpT, .16, 'sine', 95, 42, a); if (k > .3 && kalpN % 4 === 0) tone(tune, kalpT, .5, 'triangle', 73.4 * (kalpN % 8 ? 1.06 : 1), 55, .16 * k); if (y) hiss(tune, kalpT, .03, 'highpass', 8000, 6500, .05 * y); kalpN++; kalpT += 60 / (74 + 90 * Math.pow(k, 1.35)); }
+}
+/** Son 10 saniye uyarısı: iki pes vuruş ve yükselen nefes */
+export function son10() { if (!ok()) return; const { g, t } = place(); play('bUyari', g, t, .8); }
 export function horn(win) { if (!ok()) return; const { g, t } = place(); (win ? [392, 494, 587, 784] : [392, 370, 330, 262]).forEach((f, i) => tone(g, t + i * .15, .4, 'triangle', f, f, .22)); }
 
 /** Şarjörün son mermileri: mekanizmanın boşa yaklaştığı duyulur; kalan azaldıkça belirginleşir. k: 1 = son mermi */

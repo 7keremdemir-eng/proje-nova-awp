@@ -4,6 +4,9 @@ const { hypot, min, max, floor, random, abs } = Math, { sees, route, nav, spot, 
 
 /** Süreler (saniye), alanın yarıçapı, imha uzaklığı. devre: taraflar bu kadar turdan sonra değişir */
 export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11, bos: 15, perde: 8 };
+/** Kurulu bombanın bip anları, patlamaya kalan saniye olarak: ara 1 saniyeden 0,1 saniyeye iner. Herkes aynı listeyi kullanır; ses, bombanın ışığı ve ekrandaki süre birlikte atar */
+export const BIPLER = (() => { const l = []; for (let t = KS.bomba - 1; t > .92; t -= .1 + .9 * t / KS.bomba) l.push(t); return l; })();
+export const asama = left => left > 20 ? 0 : left > 10 ? 1 : left > KS.imha ? 2 : 3;
 export const HARF = ['A', 'B'], BOYLAR = [3, 5], siteler = () => G.MAPS[G.MAP].site;
 /** Hangi alanın içinde: 0, 1 ya da -1 */
 export const alanda = p => siteler().findIndex(([x, z, y = 0]) => hypot(p[0] - x, p[2] - z) < KS.r && abs(p[1] - y) < .6);
