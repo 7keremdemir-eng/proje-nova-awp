@@ -19,5 +19,10 @@
 | Işın izleme yok | Tarayıcı WebGPU'sunda donanım ışın izleme yok | WebGPU belirtimi |
 | Gövdeye 4 isabet (göğüs 32, karın 28) | Eski değerle göğse 2 isabet 92 ms'de öldürüyordu: insan tepkisinin (~220 ms) altında, karşılık verilemez | Test `oldurme_suresi_refleksten_uzun`: 276 ms |
 | Koşarken çapraz taşıma, namlu yukarıda | Namlu aşağıdayken silah birinci şahısta hiç görünmüyordu | Test `kosarken_eller_silahta`: el sapması 0,0 mm |
+| Beton gürültüsü bir kez dokuya pişer | Ekranın çoğu zemin ve duvar; piksel başına 27 gürültü hesaplanıyordu | Önce/sonra süresi BENIOKU'da |
+| Kare bütçesi ekranın ölçülen hızından | 60 Hz ekranda 120 kare hedefi çözünürlüğü boşuna yarıya indiriyordu | Gerçek bilgisayardan gelen görüntü: 960 × 540 |
+| Son geçiş ekranın kendi çözünürlüğünde (FXAA ya da keskinleştirme) | İç çözünürlük inse de kenarlar ekran netliğinde kalır | |
+| Kumaş bedene yaylı bağlı (w² = g / sarkma) | Yalnız mesafe sınırıyla noktaların %93-98'i sınıra dayanıp ceketi şişiriyordu | `deneme/kumas.mjs`: sınırda %0, sarkma 4 mm |
+| `pow` yerine kırpılmış çarpım | 1'i aşan nokta çarpımı eksi tabanlı `pow`, gerçek kartta NaN ve siyah leke | Yuvarlama denemesi: yüzü dönük normallerin %19'u 1'i aşıyor |
 
 Reddedilenler: hazır fizik motoru (belirli sonuç garantisi yok), WebRTC (sunucu mimarisinde ICE yükü), istek listesindeki "gecikmesiz" sözü (ışık hızı ve yol; saklanır, yok edilemez).

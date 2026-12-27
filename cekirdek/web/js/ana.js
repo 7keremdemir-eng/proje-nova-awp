@@ -23,7 +23,8 @@ async function basla() {
     $('yukle').remove();
     document.body.classList.add('hazir');
     $('kademe').value = kad;
-    $('kademe').onchange = e => r.ayarla({ ...KADEME[e.target.value] });
+    let elle = q.has('kademe'), bekle = 0;
+    $('kademe').onchange = e => { elle = true; r.ayarla({ ...KADEME[e.target.value] }); };
     let kip = q.get('kip') === 'oyna' ? 'oyna' : 'incele';
     let tas = null;
     const deg = (i) => +$(i).value;
@@ -286,7 +287,7 @@ async function basla() {
             const sr = [...sure].sort((a, c) => a - c);
             const v1 = (i, k) => D[i].toFixed(k);
             yaz('o_fps', `${fps.toFixed(0)} kare/s, en yavaş %1 ${(sr[Math.floor(sr.length * 0.99)] ?? 0).toFixed(1)} ms`);
-            yaz('hiz', `${fps.toFixed(0)} kare/s, ${cv.width} × ${cv.height}`);
+            yaz('hiz', `${fps.toFixed(0)} kare/s, ${r.en} × ${r.boy}`);
             yaz('o_cpu', `${cpu.toFixed(2)} ms${m.cok ? `, ${m.x.isci_sayisi()} yardımcı` : ', tek iş parçacığı'}`);
             yaz('o_gpu', r.gpuMs.hepsi ? `${r.gpuMs.hepsi.toFixed(2)} ms (kumaş ${r.gpuMs.kumas.toFixed(2)}, gölge ${r.gpuMs.golge.toFixed(2)}, ana ${r.gpuMs.ana.toFixed(2)}, deri ve son ${r.gpuMs.son.toFixed(2)})` : 'tarayıcı vermiyor');
             const top = cpu + r.gpuMs.hepsi;
@@ -308,15 +309,27 @@ async function basla() {
                 yaz('o_ag', `${tas.durum}, ${(bA * 8 / 1000).toFixed(0)} kbit/s iner, ${(bG * 8 / 1000).toFixed(0)} kbit/s çıkar`);
                 yaz('o_duz', `${v1(C.DUZELT, 0)} düzeltme, kayma ${(D[C.KAYMA] * 1000).toFixed(1)} mm, ${v1(C.KAYIP, 0)} kayıp görüntü`);
             }
-            // çözünürlük bütçeye göre ayarlanır: yalnız ölçüm varsa ve yavaşça (gözle seçilen sıçrama olmasın)
-            if ($('oto').checked && r.gpuMs.hepsi > 0) {
-                const h = Math.max(kal('gpuButce'), 1000 / kal('hedefKare') * 0.8);
-                if (r.gpuMs.hepsi > h * 1.1)
-                    r.olcek = Math.max(0.5, r.olcek - 0.05);
-                else if (r.gpuMs.hepsi < h * 0.75)
+            // Bütçe ekranın kendi hızına göre: 60 Hz ekranda 120 kare için çözünürlük kısılmaz. Önce biraz çözünürlük, sonra kademe, en son yine çözünürlük iner.
+            const hz = kis(1000 / (sr[Math.floor(sr.length * 0.1)] ?? 16.7), 60, kal('hedefKare')), h = 1000 / hz * 0.78, sec = $('kademe');
+            const yuk_ = r.gpuMs.hepsi || (fps < hz * 0.85 && cpu < 5 ? h * 1.2 : 0);
+            if (bekle > 0)
+                bekle--;
+            else if ($('oto').checked && yuk_ > 0) {
+                if (yuk_ > h * 1.08) {
+                    const alt = { yuksek: 'orta', orta: 'dusuk' }[sec.value];
+                    if (r.olcek > 0.82 || elle || !alt)
+                        r.olcek = Math.max(0.5, r.olcek - (yuk_ > h * 1.5 ? 0.12 : 0.05));
+                    else {
+                        sec.value = alt;
+                        r.ayarla({ ...KADEME[alt] });
+                        r.olcek = 1;
+                        bekle = 6;
+                    }
+                }
+                else if (yuk_ < h * 0.72)
                     r.olcek = Math.min(1, r.olcek + 0.05);
             }
-            else
+            else if (!$('oto').checked)
                 r.olcek = 1;
         }
         requestAnimationFrame(kare);

@@ -2,6 +2,7 @@
 // iki loblu deri parlaması, ekran uzayında deri altı saçılma, kırılmalı iris ve GPU'da Verlet kumaş (SDF çarpışmalı).
 const PI = 3.14159265;
 const KEMIK = 80u;
+override KENAR: f32 = 0.0;   // 1: örneksiz çizim (ince teller nokta nokta kalır, kenarlar son geçişte yumuşar)
 const EL_L0 = 19u; const EL_L1 = 39u; const EL_R0 = 51u; const EL_R1 = 71u;   // el kemikleri (iskelet.rs sırası)
 const BAS0 = 7u; const BAS1 = 13u;                                            // boyun üstü ve baş
 
@@ -40,6 +41,8 @@ struct Kapsul { a: vec3f, ra: f32, b: vec3f, rb: f32 }
 @group(1) @binding(3) var tGozenek: texture_2d<f32>;
 @group(1) @binding(4) var tGolge: texture_depth_2d;
 @group(1) @binding(5) var ornGolge: sampler_comparison;
+@group(1) @binding(6) var tZem: texture_2d<f32>;   // beton: yükseklik, eğim xy, geniş leke (4 m'lik karo)
+@group(1) @binding(7) var tYerAo: texture_2d<f32>; // yerde kutu diplerinin gölgesi
 
 // ------------------------------------------------------------------ yardımcılar
 fn qmul(a: vec4f, b: vec4f) -> vec4f { return vec4f(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
@@ -108,7 +111,9 @@ fn golge(p: vec3f, n: vec3f, piksel: vec2f) -> f32 {
   if (K.golgeAcik < 0.5) { return 1.0; }
   let q = K.isikvp * vec4f(p + n * 0.006, 1.0); let u = q.xy * vec2f(0.5, -0.5) + 0.5; if (any(u < vec2f(0.0)) || any(u > vec2f(1.0)) || q.z > 1.0) { return 1.0; }
   let f = fract(52.9829189 * fract(dot(piksel, vec2f(0.06711056, 0.00583715)))) * 6.2831853; let r = mat2x2f(cos(f), sin(f), -sin(f), cos(f)); let en = 2.2 / f32(textureDimensions(tGolge).x); var s = 0.0;
-  for (var i = 0; i < 12; i++) { s += textureSampleCompareLevel(tGolge, ornGolge, u + r * POI[i] * en, q.z - 0.0006); } return s / 12.0;
+  // önce dört dış örnek: hepsi aynıysa kenar yoktur, kalan sekizine gerek kalmaz
+  for (var i = 8; i < 12; i++) { s += textureSampleCompareLevel(tGolge, ornGolge, u + r * POI[i] * en, q.z - 0.0006); } if (s < 0.001 || s > 3.999) { return s * 0.25; }
+  for (var i = 0; i < 8; i++) { s += textureSampleCompareLevel(tGolge, ornGolge, u + r * POI[i] * en, q.z - 0.0006); } return s / 12.0;
 }
 /// Çözümlü ortam: gök, ufuk, yer ve yan pencere. puruz büyüdükçe yumuşar.
 fn ortam(d: vec3f, puruz: f32) -> vec3f {
@@ -117,11 +122,13 @@ fn ortam(d: vec3f, puruz: f32) -> vec3f {
 }
 fn yayilan(n: vec3f) -> vec3f { let a = mix(K.gokA, K.gokU, n.y * 0.5 + 0.5); return a + vec3f(1.0, 0.965, 0.92) * K.yanGuc * 0.16 * kare(max(dot(n, K.yan) * 0.5 + 0.5, 0.0)); }
 fn ggx(nh: f32, nv: f32, nl: f32, r: f32) -> f32 { let a = r * r; let a2 = a * a; let d = nh * nh * (a2 - 1.0) + 1.0; let v = 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2) + 1e-5); return a2 / (PI * d * d) * v; }
-fn fres(f0: f32, c: f32) -> f32 { return f0 + (1.0 - f0) * pow(1.0 - c, 5.0); }
+/// (1 - c)^5. c yuvarlamayla 1'i aşabilir; eksi sayının pow'u gerçek ekran kartında NaN verir, saçılma onu leke olarak yayar.
+fn bes(c: f32) -> f32 { let x = clamp(1.0 - c, 0.0, 1.0); let y = x * x; return y * y * x; }
+fn fres(f0: f32, c: f32) -> f32 { return f0 + (1.0 - f0) * bes(c); }
 fn ortamCarpan(f0: vec3f, r: f32, nv: f32) -> vec3f { let c = r * vec4f(-1.0, -0.0275, -0.572, 0.022) + vec4f(1.0, 0.0425, 1.04, -0.04); let a = min(c.x * c.x, exp2(-9.28 * nv)) * c.x + c.y; let ab = vec2f(-1.04, 1.04) * a + c.zw; return f0 * ab.x + ab.y; }
 
 struct Cik { @location(0) yay: vec4f, @location(1) oz: vec4f }
-fn cik(yay: vec3f, sss: f32, oz: vec3f, p: vec3f) -> Cik { return Cik(vec4f(yay, sss), vec4f(oz, 1.0 / max(distance(p, K.goz), 0.05))); }
+fn cik(yay: vec3f, sss: f32, oz: vec3f, p: vec3f) -> Cik { return Cik(vec4f(clamp(yay, vec3f(0.0), vec3f(400.0)), sss), vec4f(clamp(oz, vec3f(0.0), vec3f(400.0)), 1.0 / max(distance(p, K.goz), 0.05))); }
 /// Doku türevlerinden teğet takım: köşe teğeti taşımaya gerek yok.
 fn egil(n: vec3f, dp1: vec3f, dp2: vec3f, du1: vec2f, du2: vec2f, e: vec2f) -> vec3f { let a = cross(dp2, n); let b = cross(n, dp1); let t = a * du1.x + b * du2.x; let c = a * du1.y + b * du2.y; let m = max(dot(t, t), dot(c, c)); if (m < 1e-20) { return n; } let k = inverseSqrt(m); return normalize(n + (t * e.x + c * e.y) * k); }
 
@@ -141,6 +148,7 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
   let td = textureSample(tDeri, orn, v.uv).rgb; let tn = textureSample(tDeriN, orn, v.uv).rgb; let gz = textureSample(tGozenek, orn, v.uv * 9.0).rgb; let gz2 = textureSample(tGozenek, orn, v.uv * 23.0 + 0.37).rgb;
   var s = golge(v.p, n, v.c.xy); let uzak = distance(v.p, K.goz);
   if (mal == 3u && v.renk > 0.5 && v.yerel.y > 0.925) { discard; }          // ceketin altında kalan pantolon kuşağı
+  if (KENAR > 0.5 && mal == 2u && v.renk < 0.9 && v.yerel.y < 1.655) { discard; } // sakal telleri
   if (mal == 0u) { // ---------------- deri
     let yakin = smoothstep(5.0, 0.8, uzak); let gn = n; let el = step(v.yerel.y, 1.4); let e = (tn.xy - 0.50196) * 1.15 + (gz.xy - 0.50196) * 0.85 * yakin * (1.0 - 0.45 * tn.z) + (gz2.xy - 0.50196) * 0.30 * yakin;
     var kil = td.b; let bon = 1.0 - smoothstep(0.02, 0.35, kil); n = egil(n, dp1, dp2, du1, du2, -e * mix(0.4, 1.0, bon));
@@ -162,7 +170,7 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
     let nlp = max(dot(nd, L), 0.0); let nhd = max(dot(nd, H), 0.0); let oyuk = mix(1.0, gz.z, 0.55 * yakin); var sp = K.gunesR * s * nlp * F * (0.72 * ggx(nhd, nv, nlp + 1e-4, r) + 0.28 * ggx(nhd, nv, nlp + 1e-4, min(r * 1.75, 0.95)));
     let R = reflect(-V, nd); sp += ortam(R, r) * ortamCarpan(vec3f(f0), r, nv) * mix(1.0, ao, 0.85) * clamp(ao * 1.4 - 0.15, 0.0, 1.0); sp *= oyuk * mix(1.0, 0.35, kil);
     // şeftali tüyü: kenarda ince ışık
-    sp += yayilan(gn) * alb * pow(1.0 - nv, 4.0) * 0.30 * ao * (1.0 - islak);
+    sp += yayilan(gn) * alb * kare(kare(max(1.0 - nv, 0.0))) * 0.30 * ao * (1.0 - islak);
     return cik(yay, 1.0 - 0.6 * kil, sp, v.p);
   }
   if (mal == 1u) { // ---------------- göz
@@ -196,8 +204,8 @@ fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 
     let kes = 1.6165 + (0.151 - v.yerel.z) * 0.10; let ust = v.yerel.y > kes; let ay = atan2(v.yerel.x / 0.035, (v.yerel.z - 0.104) / 0.050); let dg = select(0.178, 0.236, ust) * (1.0 + 0.10 * abs(ay)); let u = fract(ay / dg); let kenar = min(u, 1.0 - u) * dg * 0.035;
     let boy = max(abs(v.yerel.y - kes) - 0.0025, 0.0); let et = smoothstep(0.0095, 0.0106, boy + 0.0022 * kare(2.0 * u - 1.0)); let ara = smoothstep(0.00012, 0.00055, kenar + 0.0004 * smoothstep(0.0025, 0.0060, boy));
     alb = mix(mix(vec3f(0.44, 0.39, 0.30), vec3f(0.36, 0.29, 0.20), smoothstep(0.002, 0.008, boy)) * mix(0.10, 1.0, ara), vec3f(0.30, 0.085, 0.080), et); n = normalize(n + vec3f(cos(ay), 0.0, -sin(ay)) * (u - 0.5) * 0.9); r = 0.20 + 0.25 * et; golgelik = ao * 0.55 * smoothstep(0.118, 0.152, v.yerel.z); s *= golgelik * 1.4; }
-  let H = normalize(L + V); let nv = max(dot(n, V), 0.03); let nl = max(dot(n, L), 0.0); let f0 = mix(vec3f(0.04), alb, met); let F = f0 + (1.0 - f0) * pow(1.0 - max(dot(V, H), 0.0), 5.0); let dif = alb * (1.0 - met); var c = dif * (K.gunesR * nl * s / PI + yayilan(n) * golgelik) + K.gunesR * nl * s * F * ggx(max(dot(n, H), 0.0), nv, nl + 1e-4, r) + ortam(reflect(-V, n), r) * ortamCarpan(f0, r, nv) * golgelik;
-  if (tuy > 0.0) { let si = 1.0 - kare(dot(n, H)); c += tuy * alb * (K.gunesR * nl * s * pow(si, 1.6) * 0.20 + yayilan(n) * golgelik * pow(1.0 - nv, 3.0) * 0.8); }
+  let H = normalize(L + V); let nv = max(dot(n, V), 0.03); let nl = max(dot(n, L), 0.0); let f0 = mix(vec3f(0.04), alb, met); let F = f0 + (1.0 - f0) * bes(max(dot(V, H), 0.0)); let dif = alb * (1.0 - met); var c = dif * (K.gunesR * nl * s / PI + yayilan(n) * golgelik) + K.gunesR * nl * s * F * ggx(max(dot(n, H), 0.0), nv, nl + 1e-4, r) + ortam(reflect(-V, n), r) * ortamCarpan(f0, r, nv) * golgelik;
+  if (tuy > 0.0) { let si = max(1.0 - kare(dot(n, H)), 1e-4); c += tuy * alb * (K.gunesR * nl * s * pow(si, 1.6) * 0.20 + yayilan(n) * golgelik * pow(max(1.0 - nv, 1e-4), 3.0) * 0.8); }
   return cik(vec3f(0.0), 0.0, c, v.p);
 }
 fn kareV(x: vec3f) -> vec3f { return x * x; }
@@ -219,7 +227,20 @@ fn sac(uv: vec2f, yon: vec2f) -> vec4f {
 // ACES (Hill uyarlaması) + filmsi hafif karartma
 fn aces(x: vec3f) -> vec3f { let a = mat3x3f(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x; let b = (a * (a + 0.0245786) - 0.000090537) / (a * (0.983729 * a + 0.4329510) + 0.238081); return clamp(mat3x3f(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * b, vec3f(0.0), vec3f(1.0)); }
 @fragment fn fs_son(v: TE) -> @location(0) vec4f {
-  let a = textureSampleLevel(tYay, ornK, v.uv, 0.0); let b = textureSampleLevel(tOz, ornK, v.uv, 0.0); var c = (a.rgb + b.rgb) * K.pozlama; let e = v.uv - 0.5; c *= 1.0 - dot(e, e) * 0.35; c = aces(c); let g = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(g + (karma(vec3f(v.c.xy, K.t)) - 0.5) / 255.0, 1.0);
+  let a = textureSampleLevel(tYay, ornK, v.uv, 0.0); let b = textureSampleLevel(tOz, ornK, v.uv, 0.0); var c = (a.rgb + b.rgb) * K.pozlama; let e = v.uv - 0.5; c *= 1.0 - dot(e, e) * 0.35; c = aces(c); let g = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(g, 1.0);
+}
+
+/// Ekrana son geçiş, ekranın kendi çözünürlüğünde: örneksiz çizimde kenar yumuşatma (FXAA), küçük çizimde keskinleştirme.
+fn parl(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
+@fragment fn fs_ekran(v: TE) -> @location(0) vec4f {
+  let b = 1.0 / vec2f(textureDimensions(tYay)); let m = textureSampleLevel(tYay, ornK, v.uv, 0.0).rgb;
+  let a0 = textureSampleLevel(tYay, ornK, v.uv + vec2f(-b.x, -b.y), 0.0).rgb; let a1 = textureSampleLevel(tYay, ornK, v.uv + vec2f(b.x, -b.y), 0.0).rgb; let a2 = textureSampleLevel(tYay, ornK, v.uv + vec2f(-b.x, b.y), 0.0).rgb; let a3 = textureSampleLevel(tYay, ornK, v.uv + b, 0.0).rgb;
+  let l0 = parl(a0); let l1 = parl(a1); let l2 = parl(a2); let l3 = parl(a3); let lm = parl(m); let az = min(lm, min(min(l0, l1), min(l2, l3))); let cok = max(lm, max(max(l0, l1), max(l2, l3))); var c = m;
+  if (KENAR > 0.5 && cok - az > max(0.031, cok * 0.11)) {
+    var y = vec2f(-((l0 + l1) - (l2 + l3)), (l0 + l2) - (l1 + l3)); let kis = max((l0 + l1 + l2 + l3) * 0.03125, 0.0078); y = clamp(y / (min(abs(y.x), abs(y.y)) + kis), vec2f(-8.0), vec2f(8.0)) * b;
+    let d1 = 0.5 * (textureSampleLevel(tYay, ornK, v.uv - y / 6.0, 0.0).rgb + textureSampleLevel(tYay, ornK, v.uv + y / 6.0, 0.0).rgb); let d2 = d1 * 0.5 + 0.25 * (textureSampleLevel(tYay, ornK, v.uv - y * 0.5, 0.0).rgb + textureSampleLevel(tYay, ornK, v.uv + y * 0.5, 0.0).rgb); let ld = parl(d2); c = select(d2, d1, ld < az || ld > cok);
+  } else { let ort = (a0 + a1 + a2 + a3) * 0.25; c = clamp(m + (m - ort) * 0.38, min(m, min(min(a0, a1), min(a2, a3))), max(m, max(max(a0, a1), max(a2, a3)))); }
+  return vec4f(c + (karma(vec3f(v.c.xy, K.t)) - 0.5) / 255.0, 1.0);
 }
 
 // ------------------------------------------------------------------ GPU kumaşı: Verlet + Jacobi kısıtları + SDF çarpışması
@@ -242,8 +263,9 @@ fn cHarman(k0: u32, b: vec4u, w: vec4f) -> Dq { var r = cPalet[(k0 + b.x) * 2u] 
   let q = cHarman(ks * KEMIK, vec4u(s.b & 255u, (s.b >> 8u) & 255u, (s.b >> 16u) & 255u, s.b >> 24u), unpack4x8unorm(s.w)); let h = dqNokta(q, s.p); let onceH = hedefP[j].xyz; var x = A[j].xyz; var e = eski[j].xyz; hedefP[j] = vec4f(h, s.serbest);
   if (C.sifir[y >> 2u][y & 3u] == 1u || distance(x, h) > 0.35) { A[j] = vec4f(h, 0.0); eski[j] = vec4f(h, 0.0); Bt[j] = vec4f(h, 0.0); return; }
   // hız: dünya hızının bir kısmı bedenden alınır (hava sürüklemesi kumaşı bedenle birlikte taşır)
-  let hb = h - onceH; var hz = (x - e) * C.oran; hz = mix(hz, hb, 0.10); let hl = length(hz); hz *= min(1.0, 0.12 / max(hl, 1e-6)); let ru = vec3f(sin(C.t * 1.7 + h.x * 3.0) * 0.7 + sin(C.t * 4.3 + h.y * 9.0) * 0.3, 0.0, cos(C.t * 1.3 + h.z * 3.0)) * C.ruzgar;
-  eski[j] = vec4f(x, 0.0); x += hz * 0.985 + (vec3f(0.0, -9.81, 0.0) + ru) * C.dt * C.dt; A[j] = vec4f(x, 0.0);
+  // Kumaş omuza ve kola yaslanır: her nokta kendi payının ~1/3'ünde dengelenen bir yayla bedenine bağlı (w² = g / sarkma). Hız bedene göre söner, beden yürürken kumaş geride kalmaz.
+  let hb = h - onceH; let w2 = 9.81 / max(s.serbest * 0.35, 0.001); let sn = clamp(0.7 * sqrt(w2) * C.dt, 0.05, 0.75); var hz = hb + ((x - e) * C.oran - hb) * (1.0 - sn); hz *= min(1.0, 0.35 / max(length(hz), 1e-6)); let ru = vec3f(sin(C.t * 1.7 + h.x * 3.0) * 0.7 + sin(C.t * 4.3 + h.y * 9.0) * 0.3, 0.0, cos(C.t * 1.3 + h.z * 3.0)) * C.ruzgar;
+  eski[j] = vec4f(x, 0.0); x += hz + (vec3f(0.0, -9.81, 0.0) + ru) * C.dt * C.dt; x += (h - x) * min(w2 * C.dt * C.dt, 0.85); A[j] = vec4f(x, 0.0);
 }
 fn sdf(p: vec3f, k: Kapsul) -> vec4f { let e = k.b - k.a; let t = clamp(dot(p - k.a, e) / max(dot(e, e), 1e-8), 0.0, 1.0); let r = p - k.a - e * t; let l = max(length(r), 1e-5); return vec4f(r / l, l - mix(k.ra, k.rb, t)); }
 /// 2) Uzunluk, çapraz (kesme) ve eğilme kısıtları; ardından beden mesafesi sınırı ve kapsül SDF'i.

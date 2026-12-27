@@ -59,13 +59,14 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 
 ## Bilinen sınırlar
 
-- Gerçek ekran kartında ve telefonda denenmedi. Bu makinede ekran kartı yok; WebGPU yazılımla çizildi. **GPU süresi ve 60-120 kare/s doğrulanmadı.** Sayfadaki "Ekran kartı" satırı gerçek süreyi gösterir.
+- Geliştirme makinesinde ekran kartı yok; WebGPU yazılımla çizildi. İlk gerçek deneme (bir bilgisayar, ilk sürüm): 60 kare/s ama iç çözünürlük 960 × 540'a inmişti. O sürümden sonra yapılan hızlandırma gerçek kartta ve telefonda henüz ölçülmedi.
 - "Sıfır gecikme", "%0 takılma" ve "hile yapılamaz" sözü verilemez. Oyuncunun kendi hareketi beklemez, rakipler ~50 ms geriden çizilir. Sunucu yetkilidir; nişan yardımı gibi hileler ayrıca tespit ister.
 - Binlerce oyuncu sayısı benzetim yüküdür; şifreleme ve ağ kartı yükü hariçtir, internet üzerinde yük testi yapılmadı.
+- Orta ve düşük kademede yüze çok yakından bakınca çenede tek tük koyu nokta kalır.
+- Son hızlandırma, yazılımla çizimde aynı karede 870 ms'den 760 ms'ye indi (%13). Gerçek karttaki kazanç bilinmiyor.
 - Yüz yakından hâlâ bilgisayar yapımı olduğunu belli eder: tarama değil, üretilmiş dokudur.
 - Bölüm 6'daki üç değer henüz hedef: görüş gecikmesi, maç süresi, bot isabet oranı. Maç bitişi yok, oyun sürekli akar.
 - Dokunmatik denetim yalnız taklit telefon ekranında denendi.
-- Düşük kalite kademesinde yakından bakınca çene ve omuz çizgisinde tek tük koyu noktalar görünür.
 - Eski tarayıcı (WebGPU yok) açılmaz, nedenini yazar.
 
 ## Kaynaklar
