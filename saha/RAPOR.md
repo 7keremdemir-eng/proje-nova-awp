@@ -238,3 +238,9 @@ Bomba moduna özel, 64 × 72 metrelik yeni harita. Ölçütler, sonuçlar ve kay
 Denendi: 80 kural testi, 3.000 turluk son denge ölçümü, on kişilik gerçek bağlantılı 5v5 (Kervan ve Liman), 8 oda 80 kişi, geç gelen, ayrılan ve kuran devri (3v3, 5v5), harita ve mod değişimi, üç ekran boyu, Derbi odası.
 
 Kalan: gerçek telefonda ve insanlarla denenmedi; Gar 3v3'te saldıran %60; turuncu takım Kervan'da maviden biraz zor seçilir; bağımsız eleştirmen bu haritayı puanlamadı.
+
+## 19. tur: bombanın sesi, final, eller
+
+Kurma, imha, geri sayım, gerilim ve patlama sesleri baştan yapıldı; bomba modu yalnız Kervan'da. Bağımsız eleştirmen iki kez puanladı: önce 8,1 (15 bulgu), düzeltmelerden sonra 8,2. İkinci raporda kritik bir hata buldu: savunma tükenince puan yazılıyor ama patlama ne görünüyor ne duyuluyordu. Kural testi bunu yakalamamıştı; düzeltildi ve gerçek sayfada sayan `yapim/bomba-final.cjs` eklendi. Bu son düzeltmelerden sonra yeniden puan alınmadı; eleştirmenin tahmini 8,5.
+
+Kalan: kulakla dinleme, gerçek telefon, gerçek oyuncu; karakter yüzleri, yakın duvar dokusu, ikinci bomba haritası, sözlü telsiz sesleri.

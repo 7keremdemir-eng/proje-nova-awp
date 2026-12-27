@@ -3,7 +3,7 @@ import * as G from './oyun.js?v=27';
 const { hypot, min, max, floor, random, abs } = Math, { sees, route, nav, spot, yon } = G;
 
 /** Süreler (saniye), alanın yarıçapı, imha uzaklığı. devre: taraflar bu kadar turdan sonra değişir */
-export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11, bos: 15, final: 6 };
+export const KS = { hazir: 5, tur: 90, bomba: 35, kur: 3, imha: 7, ara: 5, kaz: 6, devre: 5, r: 3, yakin: 1.7, etki: 11, bos: 15, final: 10.5 };
 /** Kurulu bombanın bip anları, patlamaya kalan saniye olarak: ara 1 saniyeden 0,1 saniyeye iner. Herkes aynı listeyi kullanır; ses, bombanın ışığı ve ekrandaki süre birlikte atar */
 export const BIPLER = (() => { const l = []; for (let t = KS.bomba - 1; t > .92; t -= .1 + .9 * t / KS.bomba) l.push(t); return l; })();
 export const asama = left => left > 20 ? 0 : left > 10 ? 1 : left > KS.imha ? 2 : 3;
@@ -146,7 +146,7 @@ export class Plan {
       const b = mac.yer, sav = bot.filter(m => m.team !== mac.sal), insan = men.some(m => !m.bot && m.alive && mac.is && mac.is.id === m.id), yak = insan ? null : sav.slice().sort((x, y) => (mac.is && mac.is.id === x.id ? -9 : 0) - (mac.is && mac.is.id === y.id ? -9 : 0) || uz(P(x), b) - uz(P(y), b))[0];
       // geri alma birlikte yapılır: savunanlar yaklaşınca birbirini bekler, vakit azalınca beklemeden girer
       if (!this.bas) { const u = sav.map(m => uz(P(m), b)); this.bas = mac.left < Plan.bas || sav.some(m => m.ai.vis) || u.every(x => x < 17); }
-      for (const m of bot) { m.kul = false; const y = this.yer.get(m.id) || { p: b }; if (m.team === mac.sal) { gorev(m, mac.left < KS.final + .5 && uz(P(m), b) < KS.etki + 2 ? [G.SPAWNS[0][0][0], 0, G.SPAWNS[0][0][1]] : y.p, y.bak); continue; }
+      for (const m of bot) { m.kul = false; const y = this.yer.get(m.id) || { p: b }; if (m.team === mac.sal) { gorev(m, (mac.kesin ? mac.left < 9 : mac.left < 6) && uz(P(m), b) < KS.etki + 2 ? [G.SPAWNS[0][0][0], 0, G.SPAWNS[0][0][1]] : y.p, y.bak); continue; }
         const gec = !(mac.is && mac.is.id === m.id) && mac.left < KS.imha - .5; if (gec) { gorev(m, [G.SPAWNS[1][0][0], 0, G.SPAWNS[1][0][1]]); continue; } if (!this.bas && uz(P(m), b) < 14) { gorev(m, P(m).slice(), b); continue; } if (m === yak) { const ok = uz(P(m), b) < KS.yakin - .3 && gorur(P(m), b); gorev(m, b, null, ok ? 1.1 : .5); m.kul = ok && (!m.ai.vis || mac.left < KS.imha + 1.5 || mac.is && mac.is.t > KS.imha - 1.5); } else gorev(m, y.p); } }
     for (const m of bot) mac.kullan(m.id, m.kul);
   }

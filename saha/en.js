@@ -25,8 +25,7 @@ Bomba düştü, üstünden geçen alır|The bomb was dropped, walk over it to pi
 Son 20 saniye|Last 20 seconds
 Patlamaya 10 saniye|10 seconds to detonation
 İmhaya süre yetmez, uzaklaşın|Too late to defuse, get away
-Savunma bitti, bombadan uzaklaşın|Defenders down, get clear of the bomb
-Savunma bitti, bomba patlıyor|Defenders down, the bomb is going off
+Savunma bitti, patlamaya 10 saniye|Defenders down, 10 seconds to detonation
 Turu aldınız|You won the round
 Turu kaybettiniz|You lost the round
 Rakip takım tükendi|The enemy team is out

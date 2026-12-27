@@ -222,7 +222,7 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 |---|---|---|
 | Düzey her evrede artar | evet | −30, −28, −23, −21 dB |
 | Patlamadan önceki sessizlik | en az 6 dB düşüş | 8 dB |
-| Patlama son evreden yüksek | en az 6 dB | 7 dB |
+| Patlama son evreden yüksek | en az 6 dB | 9 dB |
 | Müzik, adım bandında (300–4000 Hz) rakip adımının altında | en az 5 dB | 6 dB |
 
 - **Denenip bırakılan:** ilk ayarda pes ses baştan en yüksek düzeydeydi (−14 dB): gerilim tırmanmıyor, patlama öne çıkmıyordu.
@@ -233,8 +233,8 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 
 ### Eleştirmenin 15 bulgusundan sonra (ilk puan 8,1)
 
-- **Final artık yaşanıyor.** Botlarla oynanan 449 kurulu turun 2'sinde son on saniyeye varılmıştı, hiç patlama yoktu: savunma tükenince tur anında bitiyordu. Şimdi tur kesinleşir, bomba son 6 saniyeye atlar ve patlar; puan bir kez yazılır, o patlamada ölmek karneye işlemez. 1.000'er turda kurulan turların %66–72'si son on saniyeyi yaşar.
-- **Denge korundu:** Kervan 5v5 %54,5, 3v3 %54 saldıran (1.000'er tur, ±3,1).
+- **Final artık yaşanıyor.** Botlarla oynanan 449 kurulu turun 2'sinde son on saniyeye varılmıştı, hiç patlama yoktu: savunma tükenince tur anında bitiyordu. Şimdi tur kesinleşir, bomba 10,5 saniyeye atlar, on saniye uyarısı ve hızlanan bipler duyulur, sonra patlar (ilk denemede 6 saniyeydi: bipler birden beş kat hızlanıyordu); puan bir kez yazılır, o patlamada ölmek karneye işlemez. 1.000'er turda kurulan turların %63–70'si son on saniyeyi yaşar.
+- **Denge korundu:** Kervan 5v5 %52,5, 3v3 %54 saldıran (1.000'er tur, ±3,1).
 - **Süreler (global örneklerle).** Patlama 35, kurma 3, imha 7 sn. CS2: 40 sn, 10 sn (setle 5), kurma yaklaşık 3 sn; Valorant: 45 sn, 7 sn, 4 sn. İmhanın patlamaya oranı bizde %20; CS2'de %25, Valorant'ta %16. Harita ve tur daha kısa olduğu için süreler de kısaldı, oran arada tutuldu.
 - **Patlamanın kendi ses yolu var.** Telefon hoparlörü 200 Hz altını veremez; eski patlama 500 Hz üstünde tüfekle aynıydı. Gövde (150–900 Hz) ve çatlak (1–4 kHz) eklendi, öteki sesler 0,6 sn geri çekilir.
 - **Eller seslerle aynı listeden oynar (`ADIM`).** Kurarken parmak o anda çalan tuşa basar, imhada kablolar ses anında kesilir.
@@ -245,6 +245,6 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 |---|---|---|
 | Patlama kendi tüfeğimden yüksek (tüm bant / 500 Hz üstü) | – / 0 dB | 9 / 7 dB |
 | Bip 53 m'de, duvar arkasında | −55 dB | −35 dB |
-| Son on saniyeyi gören kurulu tur | %0,4 | %66–72 |
+| Son on saniyeyi gören kurulu tur | %0,4 | %63–70 |
 
 - **Yapılmayan:** sözlü telsiz sesleri. Seslendirme kaydı yok; makine sesi oyunu ucuzlatırdı.
