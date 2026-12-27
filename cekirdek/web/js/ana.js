@@ -286,6 +286,7 @@ async function basla() {
             const sr = [...sure].sort((a, c) => a - c);
             const v1 = (i, k) => D[i].toFixed(k);
             yaz('o_fps', `${fps.toFixed(0)} kare/s, en yavaş %1 ${(sr[Math.floor(sr.length * 0.99)] ?? 0).toFixed(1)} ms`);
+            yaz('hiz', `${fps.toFixed(0)} kare/s, ${cv.width} × ${cv.height}`);
             yaz('o_cpu', `${cpu.toFixed(2)} ms${m.cok ? `, ${m.x.isci_sayisi()} yardımcı` : ', tek iş parçacığı'}`);
             yaz('o_gpu', r.gpuMs.hepsi ? `${r.gpuMs.hepsi.toFixed(2)} ms (kumaş ${r.gpuMs.kumas.toFixed(2)}, gölge ${r.gpuMs.golge.toFixed(2)}, ana ${r.gpuMs.ana.toFixed(2)}, deri ve son ${r.gpuMs.son.toFixed(2)})` : 'tarayıcı vermiyor');
             const top = cpu + r.gpuMs.hepsi;
