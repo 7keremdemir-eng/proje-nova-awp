@@ -285,3 +285,12 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 - **Hareket:** tetik ayrı parça, parmakla döner ve bırakılır. Şarjör önden kurtulup yatarak çıkar, yerine oturunca avuç vurur; tüfek ve makinelide kurma kolu çekilip bırakılır. Bombada on tuş ayrı ayrı 4 mm iner, işaret parmağı tuşun üstüne oturur; imhada pense avuçta, sapları keserken kapanır. Süreler değişmedi.
 - **Protokol 21:** kapı ve delme kuralı değiştiği için eski sürümle aynı odaya girilmez.
 - **Kare süresi** (ekran kartsız, yazılımla çizim, en yüksek kademe, 9 asker; önce → sonra): Liman 218 → 230, Kasaba 225 → 252, Gar 260 → 288, Kervan 244 → 258 ms (%6–12). En hafif kademe 79–95 ms. Gerçek ekran kartı ve telefonda ölçülmedi; yavaş cihazda oyun kademeyi kendisi düşürür.
+
+## 22. tur: çekirdek'in insanı Saha'da
+
+- **Karar:** çekirdek'teki karakter Saha'ya WebGL ağı olarak taşındı, WebGPU bağımlılığı alınmadı: Saha her telefonda açılmalı. İki iskelet aynı MakeHuman iskeletinden geldiği için yalnız ağırlıklar eşlendi. İsabet bölgesi, hareket, silah tutuşu ve protokol değişmedi.
+- **Dört yüz:** ana yüz çekirdek'inki; ötekiler MakeHuman yüz hedeflerinden 84 KB'lık kayma ızgarasıyla türer (deri, göz, saç birlikte kayar). Piyade'nin başı açık, ötekilerde bere, kep, miğfer sürer. Gözlük artık yüzü saran cam; yeni oyuncuda gözlüksüz başlar.
+- **Takım rengi:** yelek yakında daha doygunsuz, uzakta kural aynı. Rakip ile çevresinin renk farkı (ΔE ortanca, 40 örnek, önce → sonra): Liman 39,8 → 39,3, Kasaba 39,7 → 39,0; 10'un altında örnek yok.
+- **Yük:** tel tel saç yalnız en yakın iki askerde ve düz kademede hiç yok; teller gölgeye çizilmez. Sekiz askerli kare (yazılımsal çizim, tek ölçüm, yalnız kıyas; önce → sonra): 3 m 248 → 305, 8 m 162 → 181, 20 m 103 → 120 ms; düz kademede 87 → 99, 62 → 71, 39 → 48 ms. Gerçek ekran kartında ölçülmedi.
+- **İndirme:** 909 KB yerine 1.432 KB. Yeni dosyalardan biri inmezse ya da tarayıcı gzip açamazsa eski asker (kisi.bin) yüklenir; bu yüzden o dosya silinmez.
+- **Üretim sırası** (yapim/insan): yuzler.py, techizat.py, doku.py, kivrim.py, donustur.mjs. Kaynak: cekirdek/yapim/insan.py'nin ara dosyaları. Hız kıyası: hiz.cjs.
