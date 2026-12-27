@@ -1,11 +1,12 @@
 // Saha: çatışma alanının görüntüsü. Kutular oyun.js'ten, dokular doku/ klasöründen, seken ışık isik.webp'ten gelir.
 // Süsler (vinç, gemi, lamba, yazı) yalnız görüntüdür; çarpışma kutusu dışına en çok 3 cm taşar.
 import * as T from './three.module.min.js';
-import { BOXES, MAP, HALF, PI, sin, cos, random, max } from './oyun.js?v=26';
-import { FACES, SIZE, spot, lay } from './atlas.js?v=23';
+import { BOXES, MAP, MAPS, HALF, PI, sin, cos, random, max } from './oyun.js?v=27';
+import { FACES, SIZE, spot, lay } from './atlas.js?v=24';
 import { indir, kur } from './fabrika.js?v=8';
 import { kasaba } from './kasaba.js?v=4';
 import { gar } from './gar.js?v=2';
+import { kervan } from './kervan.js?v=1';
 import { duvarlar } from './duvar.js?v=1';
 const A = {}, KINDS = ['zemin', 'beton', 'duvar', 'sac', 'tahta', 'sandik'], K = .44, SUNC = [2.75, 2.34, 1.8], SEK = 1.65, SUN = new T.Vector3(-22, 28, 18).normalize(), V = '?v=3';
 export const LIGHT = { dir: SUN };
@@ -21,7 +22,7 @@ const get = (n, srgb, wrap = true) => { const L = new T.TextureLoader(); return 
 let KAS = null, GAR = null; const LIT = {};
 /** Seçili haritanın hazır ışığını indirir (bir kez) */
 export async function lights() {
-  const i = MAP, n = ['', 3, 4, 5][i], L = new T.TextureLoader(); LIT[i] ||= Promise.all(['isik', 'gunes'].map(k => L.loadAsync(`saha/doku/${k}${n}.webp${['?v=5', '?v=4', '?v=1', '?v=2'][i]}`).then(t => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.channel = 1; return t; }))).catch(() => { delete LIT[i]; return [150, 255].map(c => { const t = new T.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.channel = 1; t.needsUpdate = true; return t; }); }); const [[a, b]] = await Promise.all([LIT[i], i === 1 ? indir(T) : i === 2 ? KAS ||= Promise.all(['parke', 'siva', 'tas', 'kiremit'].flatMap(k => [get(k, true), get(k + '-nr')])).catch(e => { KAS = null; throw e; }) : i === 3 ? GAR ||= Promise.all([...['kar', 'vagon', 'siva', 'tas'].flatMap(k => [get(k, true), get(k + '-nr')]), get('gok3', true, false)]).then(() => { A.kar2 = A.kar; A['kar2-nr'] = A['kar-nr']; A.gok3.wrapS = T.RepeatWrapping; }).catch(e => { GAR = null; throw e; }) : 0]); if (i === MAP) { A.isik = a; A.gunes = b; }
+  const i = MAP, n = ['', 3, 4, 5, 6][i], L = new T.TextureLoader(); LIT[i] ||= Promise.all(['isik', 'gunes'].map(k => L.loadAsync(`saha/doku/${k}${n}.webp${['?v=5', '?v=4', '?v=1', '?v=2', '?v=1'][i]}`).then(t => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.channel = 1; return t; }))).catch(() => { delete LIT[i]; return [150, 255].map(c => { const t = new T.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.channel = 1; t.needsUpdate = true; return t; }); }); const [[a, b]] = await Promise.all([LIT[i], i === 1 ? indir(T) : i === 2 || i === 4 ? KAS ||= Promise.all(['parke', 'siva', 'tas', 'kiremit'].flatMap(k => [get(k, true), get(k + '-nr')])).catch(e => { KAS = null; throw e; }) : i === 3 ? GAR ||= Promise.all([...['kar', 'vagon', 'siva', 'tas'].flatMap(k => [get(k, true), get(k + '-nr')]), get('gok3', true, false)]).then(() => { A.kar2 = A.kar; A['kar2-nr'] = A['kar-nr']; A.gok3.wrapS = T.RepeatWrapping; }).catch(e => { GAR = null; throw e; }) : 0]); if (i === MAP) { A.isik = a; A.gunes = b; }
 }
 // Kendi ışık haritamız kök alınmış (0..2) durur; ortam ışığının yerine geçer. Normalin z'si ve pürüzlülük "nr" resminden açılır.
 const NMAP = T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.z = sqrt( max( .02, 1. - dot( mapN.xy, mapN.xy ) ) ); mapN.xy *= normalScale;'), ROUGH = T.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g', 'texelRoughness.b');
@@ -94,7 +95,7 @@ const signer = scene => (t, w, h, x, y, z, ry, c = '#e9e5d8', size = .7, note) =
 /** Sahayı kurar; her karede çağrılacak canlandırmayı döndürür */
 export function level(scene, weld) {
   if (MAP === 1) return kur({ T, scene, lit, isi: 2 * K * SEK, gun: SUNC.map(x => x * K), yon: SUN });
-  lay(); seed = 5; if (MAP > 1) { const by = {}; for (const f of FACES) (by[kind(f.q)] ||= []).push(f); duvarlar({ T, scene, draw }, MAP); return (MAP === 3 ? gar : kasaba)({ T, scene, weld, draw, B, C, at, shells, by, BOXES, A, sign: signer(scene), rust, rnd }); } const by = {}; for (const f of FACES) (by[kind(f.q)] ||= []).push(f);
+  lay(); seed = 5; if (MAP > 1) { const by = {}; for (const f of FACES) (by[kind(f.q)] ||= []).push(f); duvarlar({ T, scene, draw }, MAP); return [0, 0, kasaba, gar, kervan][MAP]({ T, scene, weld, draw, B, C, at, shells, by, BOXES, HALF, MAPS, MAP, A, sign: signer(scene), rust, rnd }); } const by = {}; for (const f of FACES) (by[kind(f.q)] ||= []).push(f);
 
   // ---- Zemin boyası ---- şeritler, taramalar, tekerlek izleri, yağ lekeleri, sayılar
   const px = 34, paint = draw(36 * px, 48 * px, (g, W, H) => {

@@ -344,6 +344,21 @@ Bahçe, cephe yolu, galerili lobi, yemekhane ve üretim.|Garden, front road, lob
 Kasaba|Old Town
 Çeşmeli meydan, dar sokaklar, içine girilen evler. Yakın çatışma.|A square with a fountain, narrow streets, houses you can enter. Close fights.
 Gar|Station
+Kervan|Caravan
+Bomba moduna özel büyük harita: uzun yol, han kapısı, mahzen ve iki alan.|A large map made for the bomb mode: the long road, the inn gate, the cellar and two sites.
+Kestirme|Shortcut
+Han geçidi|Inn passage
+Han kapısı|Inn gate
+A geçidi|A passage
+B geçidi|B passage
+Arka geçit|Back passage
+Orta yol|Middle road
+Mahzen|Cellar
+Uzun yol|Long road
+A alanı|Site A
+B alanı|Site B
+Kuzey avlusu|North yard
+Güney avlusu|South yard
 Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.|Snowy station: waiting hall, carriages you can walk through, long platforms.
 Ambar|Warehouse
 Doğu koridoru|East lane
