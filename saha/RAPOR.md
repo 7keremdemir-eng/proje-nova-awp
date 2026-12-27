@@ -244,3 +244,8 @@ Kalan: gerçek telefonda ve insanlarla denenmedi; Gar 3v3'te saldıran %60; turu
 Kurma, imha, geri sayım, gerilim ve patlama sesleri baştan yapıldı; bomba modu yalnız Kervan'da. Bağımsız eleştirmen iki kez puanladı: önce 8,1 (15 bulgu), düzeltmelerden sonra 8,2. İkinci raporda kritik bir hata buldu: savunma tükenince puan yazılıyor ama patlama ne görünüyor ne duyuluyordu. Kural testi bunu yakalamamıştı; düzeltildi ve gerçek sayfada sayan `yapim/bomba-final.cjs` eklendi. Bu son düzeltmelerden sonra yeniden puan alınmadı; eleştirmenin tahmini 8,5.
 
 Kalan: kulakla dinleme, gerçek telefon, gerçek oyuncu; karakter yüzleri, yakın duvar dokusu, ikinci bomba haritası, sözlü telsiz sesleri.
+
+## 20. tur: mermi, izler, telsiz, yakın doku
+
+Boşlukta duran mermi Fabrika'da %7,13'ten %0,04'e indi; harita değişince havada kalan 40 kan izi 0 oldu. Bomba moduna iki dilde telsiz konuşması eklendi. Kumaş, deri ve duvar yakından ayrıntılı. Testler: 80 kural testi, hal, kervan, ayak, antrenör 21/21, ateş, bomba oyunu, bomba finali, telsiz, iz, boşluk; ağda kuran devri (3 ve 5 kişilik), 4 cihazlı oda, Kervan'da 10 kişi, 8 oda 80 kişi. Kulakla dinleme ve gerçek telefon denemesi yapılmadı.
+

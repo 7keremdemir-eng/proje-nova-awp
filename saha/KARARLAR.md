@@ -247,4 +247,22 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 | Bip 53 m'de, duvar arkasında | −55 dB | −35 dB |
 | Son on saniyeyi gören kurulu tur | %0,4 | %63–70 |
 
-- **Yapılmayan:** sözlü telsiz sesleri. Seslendirme kaydı yok; makine sesi oyunu ucuzlatırdı.
+- **Yapılmayan:** sözlü telsiz sesleri (20. turda eklendi).
+
+## 20. tur: boşlukta duran mermi, havada kalan kan, telsiz
+
+- **Mermi görünmeyen engele çarpıyordu.** Neden: masa, raf, minibüs, turnike gibi eşyalar mermi için dolu bir kutuydu, çizimleri boşluklu. Çözüm: ekrandaki modelden ince mermi gövdesi çıkarıldı (`ince.js`, `yapim/ince.cjs`). Mermi, bomba, botların görüşü ve ses aynı gövdeyi kullanır; yürüyüş büyük kutuyla sürer (takılma olmasın). Harita kutuları değişirse `ince.cjs` yeniden çalıştırılmalıdır.
+- **Kan havada kalıyordu.** Asıl neden: harita değişince eski haritanın kan izleri silinmiyor, mermi izleri ilk atışta geri geliyordu. İkinci neden: iz köşeden taşıyordu. İzler artık harita değişince silinir; köşedeki iz içeri kayar, sığmazsa küçülür.
+- **Yanık izi** büyütülmüş mermi deliğiydi; ayrı bir is lekesi oldu. Patlama dumanı farklı boy ve koyulukta, toprak kolları dışa fışkırır.
+
+| Ölçüt | Önce | Sonra |
+|---|---|---|
+| Boşlukta duran mermi (12 cm içinde görünen yüzey yok, `bosluk.cjs`) | Fabrika %7,13; Gar %0,17 | %0,04; 0 (5.000'er atış; öteki üç harita 0) |
+| Harita değişince kalan eski kan izi (`iz.cjs`) | 40 | 0 |
+| Köşeden taşan kan izi | Kervan %8,3; Gar %12,2 | %0; %0,8 (en çok Fabrika %2,2) |
+
+- **Telsiz: 12 cümle, Türkçe ve İngilizce, iki takım sesi.** Arama sonucu: Freesound'da CC0 İngilizce birkaç kayıt var, ses ve dil bütünlüğü yok; Türkçe yok. OpenGameArt "Radio Soldier" CC BY-SA (paylaşım şartı), bomba cümlesi yok. Piper'ın Türkçe sesleri elendi: temel modeli yalnız araştırma için lisanslı veriyle eğitilmiş. Seçilen: Supertonic 3 (OpenRAIL-M, ticari kullanım serbest). 19. turdaki "makine sesi ucuzlatır" çekincesi telsiz süzgeciyle karşılandı; kulakla değerlendirilemedi (varsayım).
+- **Ölçü:** her cümle süzgeçten sonra konuşma tanımayla geri okundu; Türkçede en düşük benzerlik 0,96, İngilizcede 0,88 ("defused" sözcüğü sesteşiyle yazıldı). Oyunda her an tam bir kez söylenir (`telsiz.cjs`), yakında rakip adımı varsa kısılır, Ayarlar'dan kapanır. Yalnız herkesin gördüğü ya da takımın bildiği şeyi söyler.
+- **Yakın doku:** tek 77 KB'lık ayrıntı dokusu duvara, kumaşa ve deriye sekiz metreden yakında eklenir. Yazılımla çizimde kare süresi artışı %0–4; hafif kademede yok. Dokuyu yalnız yakında okuyan dallanma denendi, %30 yavaşlattı, bırakıldı.
+- **Telefonda bomba haritası radarı** 100'den 118 piksele çıktı; düğmelere değmez.
+- **Protokol 20:** mermi gövdesi değiştiği için eski sürümle aynı odaya girilmez.

@@ -74,3 +74,7 @@ Hepsi CC0; lisans indirme sırasında her kaydın kendi sayfasından okundu. Bip
 | Slow Heartbeat - Deep Steady Pulse by gionui | https://freesound.org/s/877805/ |
 | electric hum.wav by soundofsong | https://freesound.org/s/641335/ |
 | Huge Distant Explosion by Fission9 | https://freesound.org/s/476225/ |
+
+## Telsiz (`telsiz-tr.bin`, `telsiz-en.bin`; üretim: `yapim/telsiz.py`, 27 Aralık 2026)
+
+Konuşmalar **yapay sestir**, gerçek bir kişinin kaydı değildir. Model: Supertonic 3 © 2026 Supertone Inc., model lisansı OpenRAIL-M, örnek kod MIT (https://github.com/supertone-inc/supertonic). Lisans metnine bu ortamdan doğrudan erişilemedi; şartlar arama sonuçlarından okundu: ticari kullanım serbest, üretilen sese hak iddia edilmez, yapay ses olduğu belirtilir ve kullanım yasakları geçerlidir. **Ücretli yayından önce lisansın kendisi okunmalı.** Oyunda Ayarlar ve Emeği geçenler sayfasında belirtilir. Cızırtı ve tıklar sentezdir. Paketteki model dosyası: `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`.

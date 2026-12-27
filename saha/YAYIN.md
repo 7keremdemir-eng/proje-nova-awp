@@ -36,7 +36,8 @@ Kurallar: maç içinde, doğuş beklerken ve ölüm ekranında reklam yok. Zorla
 | Silah sesleri | Free Firearm SFX Library | CC0 | evet |
 | Adım, koşu, şarjör, bomba, ortam | Freesound, kayıt listesi KAYNAK-SES.md | CC0 | evet |
 | Bazı çarpma ve bıçak sesleri | Kenney | CC0 | evet |
-| Silah, kumaş dokusu | ambientCG | CC0 | evet |
+| Silah, kumaş ve yakın yüzey dokusu | ambientCG | CC0 | evet |
+| Telsiz konuşmaları (yapay ses) | Supertonic 3, Supertone Inc. | OpenRAIL-M | evet, ücretli yayından önce lisansın kendisi okunmalı |
 | Sandık tahtası | Poly Haven | CC0 | evet |
 | Savurma, sis, martı | OpenGameArt (game-sfx deposu) | CC0 | evet; tek tek sayfalarından doğrulanmadı |
 | Silah modelleri | Quaternius | CC0 | evet |
