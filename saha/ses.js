@@ -156,6 +156,10 @@ export function pin() { if (ok()) { const { g, t } = place(); play('masa', g, t,
 export function pull() { if (ok()) { const { g, t } = place(); play('kaldir', g, t, .5); play('pim', g, t + .09, .6, .97 + rand() * .06); } }
 /** Öldürme serisi: her basamakta bir perde yükselir, beşten sonra sabit kalır */
 export function medal(n) { if (!ok()) return; const { g, t } = place(), f = 440 * Math.pow(2, [0, 3, 5, 7, 10][Math.min(4, n - 1)] / 12); tone(g, t + .09, .22, 'sine', f, f, .13); tone(g, t + .16, .3, 'sine', f * 1.5, f * 1.5, .1); }
+// ---- Telsiz ---- yapay konuşma, kendi takımının sesiyle; yalnız bomba modunda iner. Aynı anda tek cümle; yakında rakip adımı varsa kısılır ki adım örtülmesin
+let telY = null, telN = null, telAcik = true; export const telsizYukle = dil => { if (telAcik) telY ||= load(`saha/telsiz-${dil}.bin?v=1`).catch(() => { setTimeout(() => { telY = null; }, 15e3); }); }, telsizAc = v => { telAcik = v; if (!v) telSus(); };
+const telSus = () => { if (telN) { try { telN.s.stop(); } catch {} telN = null; } };
+export function telsiz(k, hucum, sonra = 0) { if (!ok() || !telAcik) return false; telSus(); const g = A.createGain(), t = A.currentTime + sonra; g.gain.value = A.currentTime - kisik < 1 ? .3 : .55; g.connect(out); telN = play('t' + (hucum ? 'H' : 'S') + k, g, t); return !!telN; }
 /** Öne geçme, geriye düşme, son saniyeler */
 export function cue(k, sonra = 0) { if (!ok()) return; let { g, t } = place(); t += sonra; ({ on: [523, 698], geri: [440, 349], son: [587, 587, 880], alan: [494, 659], bas: [392, 587], kuruldu: [784, 784, 1047], tur: [523, 659, 784] }[k] || []).forEach((f, i) => tone(g, t + i * .13, .26, 'triangle', f, f, .13)); }
 // ---- Ortam ---- her haritanın gerçek kayıtlardan döngüsü vardır; yalnız o harita açılınca iner, ayak sesini örtmeyecek kadar kısıktır

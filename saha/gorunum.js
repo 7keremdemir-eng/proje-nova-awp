@@ -1,10 +1,10 @@
 // Saha: çizim. Çatışma alanı sahne.js'te; silahlar silah.bin ve incesi silah2.bin (Quaternius, CC0; yapim/silah.py), askerler kisi.bin (MakeHuman bedeninden, CC0; yapim/kisi.py). Oyun kuralı bilmez.
 import * as T from './three.module.min.js';
-import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=27';
+import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=28';
 import { elYukle, eldiven, El, elAgi, DURUS } from './el.js?v=1';
 import { bombalar } from './bomba.js?v=1';
 import { Isleme } from './isleme.js?v=1';
-import { level, sky as dome, load as world, lights, LIGHT, hava } from './sahne.js?v=25';
+import { level, sky as dome, load as world, lights, LIGHT, hava, ayrinti } from './sahne.js?v=26';
 vec.lerp = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); const V = a => new T.Vector3(a[0], a[1], a[2]), UP = new T.Vector3(0, 1, 0);
 // yeşil yok: yaprakta ve fabrika duvarında kaybolur
 export const TEAM = [0xff6a14, 0x3f9bf0, 0xff5fae, 0xb06cf5, 0xf2d13c, 0x25d0c0, 0x74b83a, 0x9fb0bd, 0xb8713a, 0x6d74f0];
@@ -154,7 +154,19 @@ class Fall {
 }
 
 /** Rakip arka plandan ayrılır: kenarlarında takım renginde ince bir ışık vardır, uzakta güçlenir; gölgede de tamamen kararmaz */
-const belir = (m, c, kumas) => { m.fog = false; if (kumas) m.defines = { ...m.defines, KUMAS: 1 }; m.onBeforeCompile = s => { s.uniforms.belir = { value: new T.Color(c) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 belir;').replace('#include <opaque_fragment>', `{ float ken = pow( 1. - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0., 1. ), 2. ), uz = smoothstep( 5., 26., length( vViewPosition ) ); float kum = 1.;
+// Deri: gözenek, yanak ve burun kızarıklığı, tıraş gölgesi. Kumaş ve teçhizat: solma, toz, dikiş kiri. Altı metrede söner; takım rengi değişmez
+const KUMASTEN = `#if defined( STANDARD ) && defined( USE_MAP )
+float yk = 1. - smoothstep( 2.5, 7., length( vViewPosition ) ); vec3 yb = abs( vYon ); vec2 yu = yb.x > yb.z && yb.x > yb.y ? vYer.zy : yb.y > yb.z ? vYer.xz : vYer.xy; vec3 iri = texture2D( ayrinti, yu * 1.7 ).rgb - .5, inc = texture2D( ayrinti, yu * 7. ).rgb - .5;
+#if defined( USE_COLOR ) && ! defined( KUMAS )
+ { vec3 t = vColor.rgb; float a = t.r / max( t.g, .001 ), b = t.g / max( t.b, .001 ); ten = step( vMapUv.x, .006 ) * smoothstep( 1.15, 1.35, a ) * ( 1. - smoothstep( 2.4, 2.9, a ) ) * smoothstep( 1.1, 1.3, b ) * smoothstep( .012, .03, t.r ); }
+#endif
+ if ( ten > .01 ) { float yanak = smoothstep( .05, .0, length( vec2( abs( vYer.x ) - .036, vYer.y - .012 ) ) ) * step( vYer.z, 0. ), sakal = smoothstep( -.012, -.04, vYer.y ) * smoothstep( .03, -.03, vYer.z ); diffuseColor.rgb *= mix( vec3( 1. ), vec3( 1.04, .9, .88 ), yanak * ten ) * ( 1. + ( iri.b * .16 + inc.b * .22 ) * yk * ten ); diffuseColor.rgb *= 1. - sakal * ten * yk * ( .16 + inc.b * .3 ); }
+ else { diffuseColor.rgb *= 1. + ( iri.b * .42 + inc.b * .3 ) * yk; float gri = dot( diffuseColor.rgb, vec3( .3, .55, .15 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( gri ) * vec3( 1.12, 1.02, .86 ), clamp( iri.b * .5 + .06, 0., .22 ) * yk ); }
+#endif`;
+const PURUZ = `#if defined( STANDARD ) && defined( USE_MAP )
+{ vec3 dx = dFdx( vViewPosition ), dy = dFdy( vViewPosition ); vec2 ux = dFdx( yu ), uy = dFdy( yu ); vec3 Tn = normalize( dx * uy.y - dy * ux.y + 1e-7 ), Bn = normalize( dy * ux.x - dx * uy.x + 1e-7 ); normal = normalize( normal - ( Tn * inc.x + Bn * inc.y ) * yk * ( ten > .01 ? .55 : .8 ) ); roughnessFactor = mix( roughnessFactor + inc.b * .12 * yk, .52 + inc.b * .3, ten ); }
+#endif`;
+const belir = (m, c, kumas) => { m.fog = false; if (kumas) m.defines = { ...m.defines, KUMAS: 1 }; m.onBeforeCompile = s => { s.uniforms.belir = { value: new T.Color(c) }; s.uniforms.ayrinti = { value: ayrinti() }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYer, vYon;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYer = position; vYon = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 belir; uniform sampler2D ayrinti; varying vec3 vYer, vYon; float ten = 0.;').replace('#include <color_fragment>', '#include <color_fragment>\n' + KUMASTEN).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PURUZ).replace('#include <opaque_fragment>', `{ float ken = pow( 1. - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0., 1. ), 2. ), uz = smoothstep( 5., 26., length( vViewPosition ) ); float kum = 1.;
 #ifdef KUMAS
  kum = vMapUv.x > .97 ? .25 : 1.; float parlak = dot( outgoingLight, vec3( .3, .55, .15 ) ); outgoingLight = mix( outgoingLight, belir * ( .05 + parlak * 1.25 ), .88 * smoothstep( 4., 12., length( vViewPosition ) ) * kum );
 #else
@@ -216,7 +228,14 @@ export class View {
       }
     });
   }
-  mark(mesh, n, p, d, size) { const m = new T.Matrix4(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), V(d)); q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), random() * 6)); m.compose(V(p).addScaledVector(V(d), .004), q, new T.Vector3(1, 1, 1).multiplyScalar(size)); const k = mesh.instanceMatrix.count, i = this[n]++ % k; mesh.setMatrixAt(i, m); mesh.count = min(k, this[n]); mesh.instanceMatrix.needsUpdate = true; }
+  /** İz yüzeyden taşmaz: kenara düşen iz içeri kayar, sığmazsa küçülür. Döner: [yer, ölçek] ya da null */
+  yasla(p, d, size, R) {
+    const ax = d.findIndex(x => x), u = [0, 0, 0], w = [0, 0, 0], o = [d[0] * .05, d[1] * .05, d[2] * .05], g = [-d[0], -d[1], -d[2]]; u[(ax + 1) % 3] = 1; w[(ax + 2) % 3] = 1;
+    const var_ = (q, a, b) => { const c = [0, 1, 2].map(k => q[k] + o[k] + u[k] * a + w[k] * b), h = ray(c, g, .08); return h && Math.abs(h.t - .05) < .012; }; let q = p.slice();
+    for (let s = size; s > size * .22; s *= .74) { const r = R * s; let k = q.slice(); for (let i = 0; i < 4; i++) { let x = 0, y = 0, n = 0; for (let j = 0; j < 12; j++) { const a = j * PI / 6, e = j % 3 ? 1 : .55; if (!var_(k, cos(a) * r * e, sin(a) * r * e)) { x -= cos(a); y -= sin(a); n++; } } if (!n) return var_(k, 0, 0) ? [k, s] : null; const l = Math.hypot(x, y); if (l < .3) break; k = k.map((v, m) => v + (u[m] * x + w[m] * y) / l * r * .42); if (Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) > r * 1.3) break; } }
+    return null;
+  }
+  mark(mesh, n, p, d, size) { const yer = this.yasla(p, d, size, n === 'stainN' ? .235 : .055); if (!yer) return; [p, size] = yer; const m = new T.Matrix4(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), V(d)); q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), random() * 6)); m.compose(V(p).addScaledVector(V(d), .004), q, new T.Vector3(1, 1, 1).multiplyScalar(size)); const k = mesh.instanceMatrix.count, i = this[n]++ % k; mesh.setMatrixAt(i, m); mesh.count = min(k, this[n]); mesh.instanceMatrix.needsUpdate = true; }
   /** İsabet: kan pusu, damlalar, arkadaki yüzeyde iz. dir merminin yönü. Kan kapalıysa toz çıkar */
   burst(p, head, dir) {
     const red = this.gore; for (let i = 0; i < (head ? 16 : 9); i++) this.spark(p, [dir[0] * random() * 4 + (random() - .5) * 2.4, random() * 2.2, dir[2] * random() * 4 + (random() - .5) * 2.4], .008 + random() * .016, red ? i % 3 ? 0x6e0d08 : 0x941a10 : 0xb9ad9c, .35 + random() * .4); if (head) for (let i = 0; i < 5; i++) this.spark(p, [(random() - .5) * 5, random() * 4, (random() - .5) * 5], [.005, .005, .03], 0xffdf9a, .18);
@@ -295,7 +314,8 @@ export class View {
   /** Haritayı değiştirir. Kurallar hemen, görüntü ışığı inince geçer; arada bir daha değişirse eskisi kurulmaz */
   async change(i) {
     if (i !== MAP) pickMap(i); if (this.map === MAP) return; const want = MAP; await lights(); if (want !== MAP || this.map === MAP) return;
-    this.build(); this.sicak = false; if (this.plain) this.dress(this.alan); if (this.holes) this.holes.count = 0; this.r.shadowMap.needsUpdate = true;
+    this.build(); this.sicak = false; if (this.plain) this.dress(this.alan); if (this.holes) { this.holes.count = this.stains.count = this.holeN = this.stainN = 0; }   // eski haritanın izleri yeni haritanın boşluğunda kalmasın
+    this.r.shadowMap.needsUpdate = true;
   }
   /** Yük kademesi. 0 en iyi görüntü (ışık taşması, ışık demeti, renk tonu), 1 bunlar olmadan, 5 en hafif: küçük gölge, sonra durağan gölge, sonra düz malzeme */
   level(n) {

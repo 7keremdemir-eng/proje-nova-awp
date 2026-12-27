@@ -21,6 +21,10 @@ sonuna kadar oynadı|played to the end
 Son tur: Saldırıyorsun|Last round: you are attacking
 Son tur: Savunuyorsun|Last round: you are defending
 Bomba yerde, alın|The bomb is on the ground, pick it up
+Telsiz sesleri|Radio voices
+Bomba modunda takımının telsizi önemli anları söyler. Konuşma yapay sestir.|In bomb mode your team radio calls out key moments. The voice is synthetic.
+Telsiz konuşmaları|Radio speech
+Yapay ses: Supertonic 3 © 2026 Supertone Inc. (OpenRAIL-M).|Synthetic voice: Supertonic 3 © 2026 Supertone Inc. (OpenRAIL-M).
 Bomba düştü, üstünden geçen alır|The bomb was dropped, walk over it to pick it up
 Son 20 saniye|Last 20 seconds
 Patlamaya 10 saniye|10 seconds to detonation
@@ -278,9 +282,9 @@ Harita verisi|Map data
 © OpenStreetMap katkıcıları (ODbL). Fabrika’nın dış yerleşimi bu veriden esinlenir; içerisi kurgudur.|© OpenStreetMap contributors (ODbL). The outside of Factory is inspired by this data; the inside is fiction.
 Kitaplıklar|Libraries
 Sesler|Sounds
-Free Firearm SFX Library (Ben Jaszczak), Kenney, OpenGameArt. Hepsi kamu malı (CC0).|Free Firearm SFX Library (Ben Jaszczak), Kenney, OpenGameArt. All public domain (CC0).
+Free Firearm SFX Library (Ben Jaszczak), Kenney, OpenGameArt, Freesound. Hepsi kamu malı (CC0).|Free Firearm SFX Library (Ben Jaszczak), Kenney, OpenGameArt, Freesound. All public domain (CC0).
 Modeller|Models
-Quaternius, Kenney, MakeHuman (CC0). Hareketler: CMU Graphics Lab Motion Capture Database.|Quaternius, Kenney, MakeHuman (CC0). Motion: CMU Graphics Lab Motion Capture Database.
+Quaternius, Kenney, MakeHuman, ambientCG (CC0). Hareketler: CMU Graphics Lab Motion Capture Database.|Quaternius, Kenney, MakeHuman, ambientCG (CC0). Motion: CMU Graphics Lab Motion Capture Database.
 Yazı tipleri|Fonts
 Sofia Sans ve Saira Stencil One (SIL Open Font License 1.1).|Sofia Sans and Saira Stencil One (SIL Open Font License 1.1).
 Bu cihazda kalanlar|What stays on this device

@@ -1,5 +1,6 @@
 // Saha: oyunun çekirdeği. Harita, hareket fiziği, isabet bölgeleri, silahlar, botlar ve maç kuralları.
 // Çizim ve ağ bilmez; node içinde de çalışır. Metre, saniye, radyan. Bakış 0 iken yön −z.
+import { INCE } from './ince.js?v=1';
 export const { PI, sin, cos, abs, min, max, hypot, sqrt, atan2, floor, random } = Math;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -182,22 +183,28 @@ export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, grid
 export const ROOMS = [[['Ambar', 13.8, -6, 18, 6], ['Ambar', -18, -6, -13.8, 6], ['Doğu koridoru', 6, -24, 18, 24], ['Batı koridoru', -18, -24, -6, 24], ['Orta avlu', -6, -24, 6, 24]], [['Yemekhane', 4, 6.45, 18, 24], ['Üretim', 4, -24, 18, -6.45], ['Lobi', 4, -6.45, 18, 6.45], ['Cephe yolu', -9.6, -24, 4, 24], ['Bahçe', -18, -24, -9.6, 24]], [['Doğu evi', 7, 5, 14, 12], ['Batı evi', -14, -12, -7, -5], ['Çeşme meydanı', -6.4, -13, 6.4, 13], ['Doğu seti', 12.8, -4.2, 18, 4.2], ['Batı seti', -18, -4.2, -12.8, 4.2], ['Güney sokağı', -18, 13, 18, 24], ['Kuzey sokağı', -18, -24, 18, -13], ['Doğu sokağı', 6.4, -24, 18, 24], ['Batı sokağı', -18, -24, -6.4, 24]], [['Bekleme salonu', -5, -5.5, 5, 5.5], ['Yeşil vagon', -11.5, -1.7, -8.5, 10.3], ['Vişne vagon', 8.5, -10.3, 11.5, 1.7], ['Güney ambarları', -18, 14.5, 18, 24], ['Kuzey ambarları', -18, -24, 18, -14.5], ['Batı peronu', -8.6, -14.5, -5, 14.5], ['Doğu peronu', 5, -14.5, 8.6, 14.5], ['Batı yükleme yolu', -18, -24, -8.5, 24], ['Doğu yükleme yolu', 8.5, -24, 18, 24], ['Güney meydanı', -18, 5, 18, 24], ['Kuzey meydanı', -18, -24, 18, -5]]];
 ROOMS[4] = [['Kestirme', 5, -7, 13, 1], ['Han geçidi', -12, -10.6, -5, -7.6], ['A geçidi', 1.9, -24, 10, -20.5], ['B geçidi', -12, -19, -1.9, -15.5], ['Arka geçit', -1.9, -27, 1.9, -12], ['Han kapısı', -5, 0, 5, 4], ['Orta yol', -5, -12, 5, 26], ['Mahzen', -27, -6, -5, 27], ['Uzun yol', 20, -7, 28, 27], ['A alanı', 10, -29, 28, -7], ['B alanı', -28, -29, -10, -6], ['Kuzey avlusu', -20, -35, 20, -27], ['Güney avlusu', -26, 26, 28, 35]];
 export const place = p => (ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d) || [''])[0];
-export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= m.kutu(); SPAWNS = m.dog; ZONES = m.alan; grid = null; HALF[0] = m.yari ? m.yari[0] : 18; HALF[1] = m.yari ? m.yari[1] : 24; NX = 2 * HALF[0]; NZ = 2 * HALF[1]; }
+export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= incelt(i, m.kutu()); SPAWNS = m.dog; ZONES = m.alan; grid = null; HALF[0] = m.yari ? m.yari[0] : 18; HALF[1] = m.yari ? m.yari[1] : 24; NX = 2 * HALF[0]; NZ = 2 * HALF[1]; }
 let NX = 36, NZ = 48;   // yol ızgarası: bir metrelik kareler
 pickMap(0);
 
+// Delikli eşyanın (masa, raf, araç) yürüyüşte büyük kutusu, mermide ve görüşte ekrandaki biçimine uyan ince parçaları kullanılır
+function incelt(i, l) { for (const q of l) { const s = INCE[i] && INCE[i][q.a.map(v => +v.toFixed(2)).join()]; if (s) q.ince = s.split(',').map(k => { const [a, b, c, d, e, f] = k.split(' ').map(v => v / 100); return { a: [q.a[0] + a, q.a[1] + b, q.a[2] + c], b: [q.a[0] + d, q.a[1] + e, q.a[2] + f], m: q.m, g: q.g, ana: q }; }); } return l; }
+let EKS = 0; function giris(q, o, d, t) { let lo = 0, hi = t; EKS = -1; for (let i = 0; i < 3; i++) { if (abs(d[i]) < 1e-9) { if (o[i] < q.a[i] || o[i] > q.b[i]) return -1; continue; } let x = (q.a[i] - o[i]) / d[i], y = (q.b[i] - o[i]) / d[i]; if (x > y) { const z = x; x = y; y = z; } if (x > lo) { lo = x; EKS = i; } if (y < hi) hi = y; if (lo > hi) return -1; } return lo; }
 /** Işının kutulara ilk çarptığı yer: { t, n, box } ya da null */
 export function ray(o, d, far = 200, skip = null) {
-  let best = null, t = far;
+  let box = null, t = far, ax = 0;
   for (const q of SOLID) {
-    if (q === skip) continue; let lo = 0, hi = t, ax = -1; for (let i = 0; i < 3; i++) { if (abs(d[i]) < 1e-9) { if (o[i] < q.a[i] || o[i] > q.b[i]) { lo = 1; hi = 0; break; } continue; } let x = (q.a[i] - o[i]) / d[i], y = (q.b[i] - o[i]) / d[i]; if (x > y) [x, y] = [y, x]; if (x > lo) { lo = x; ax = i; } if (y < hi) hi = y; if (lo > hi) break; }
-    if (lo <= hi && ax >= 0 && lo < t) { t = lo; const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? -1 : 1; best = { t, n, box: q }; }
+    if (q === skip) continue; const lo = giris(q, o, d, t); if (lo < 0) continue;
+    if (!q.ince) { if (EKS >= 0 && lo < t) { t = lo; ax = EKS; box = q; } continue; }
+    for (const k of q.ince) { if (k === skip) continue; const l = giris(k, o, d, t); if (l >= 0 && EKS >= 0 && l < t) { t = l; ax = EKS; box = k; } }
   }
-  return best;
+  if (!box) return null; const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? -1 : 1; return { t, n, box };
 }
 export const sees = (a, b) => { const d = sub(b, a), l = len(d); return !ray(a, unit(d), l - .01); };
 
 // Işının bir kutudan çıktığı yer
+/** Merminin girdiği eşyadan çıktığı yer; bitişik parçalar tek kalınlıktır */
+function cikis(o, d, q) { let c = leave(o, d, q); for (let k = 0; k < 60; k++) { const p = add(o, d, c.t + .004), y = q.ana && q.ana.ince.find(w => p[0] > w.a[0] - .003 && p[0] < w.b[0] + .003 && p[1] > w.a[1] - .003 && p[1] < w.b[1] + .003 && p[2] > w.a[2] - .003 && p[2] < w.b[2] + .003); if (!y) break; const n = leave(o, d, y); if (n.t <= c.t + 1e-4) break; c = n; } return c; }
 function leave(o, d, q) { let hi = 1e9, ax = 0; for (let i = 0; i < 3; i++) { if (abs(d[i]) < 1e-9) continue; const y = max((q.a[i] - o[i]) / d[i], (q.b[i] - o[i]) / d[i]); if (y < hi) { hi = y; ax = i; } } const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? 1 : -1; return { t: hi, n }; }
 /** Bir noktadaki yüzeyin malzemesi: ayak sesi ve mermi izi buna göre seçilir */
 export function stuff(p, n = [0, 1, 0]) { const x = p[0] - n[0] * .03, y = p[1] - n[1] * .03, z = p[2] - n[2] * .03; for (let i = SOLID.length - 1; i >= 0; i--) { const q = SOLID[i]; if (x > q.a[0] && x < q.b[0] && y > q.a[1] && y < q.b[1] && z > q.a[2] && z < q.b[2]) return q.m; } return 'zemin'; }
@@ -364,7 +371,7 @@ export function shoot(shot, foes) {
       const wall = ray(o, d, 120 - gone, skip); let t = wall ? wall.t : 120 - gone, who = null, part = ''; for (const e of foes) { const h = strike(o, d, e.s, t); if (h) { t = h.t; who = e; part = h.part; } }
       const end = { p: add(o, d, t), n: who ? null : wall && wall.n, m: who ? 'et' : wall ? wall.box.m : '' }; ends.push(end);
       if (who) { end.kafa = part === 'kafa'; const x = sum.get(who.id) || { id: who.id, dmg: 0, part: 'bacak', dist: gone + t, wall: j }; x.dmg += damage(shot.w, part, gone + t) * k; if (PART[part] > PART[x.part]) x.part = part; sum.set(who.id, x); break; }
-      if (j || !wall || !g.pen || !SOFT[wall.box.m]) break; const out = leave(o, d, wall.box); if (out.t - t > 2) break; end.x = 1; ends.push({ p: add(o, d, out.t), n: out.n, m: wall.box.m, x: 1 }); o = add(o, d, out.t); gone += out.t; k = g.pen * SOFT[wall.box.m]; skip = wall.box;
+      if (j || !wall || !g.pen || !SOFT[wall.box.m]) break; const out = cikis(o, d, wall.box); if (out.t - t > 2) break; end.x = 1; ends.push({ p: add(o, d, out.t), n: out.n, m: wall.box.m, x: 1 }); o = add(o, d, out.t); gone += out.t; k = g.pen * SOFT[wall.box.m]; skip = wall.box;
     }
   }
   return { ends, hits: [...sum.values()] };
@@ -375,7 +382,7 @@ export const BOMB = [{ ad: 'El bombası', fuse: 2.2, n: 1 }, { ad: 'Sis', fuse: 
 const r2 = x => Math.round(x * 100) / 100;
 /** yakin: elden yakına bırakma */
 export function toss(s, yakin) { const f = look(s.yaw, s.pitch), o = eye(s), k = ray(o, f, .5) ? .1 : .45, h = yakin ? 6.5 : 15.5; return { p: add(o, f, k).map(r2), v: [f[0] * h + s.v[0] * .5, f[1] * h + (yakin ? 1.6 : 2.6), f[2] * h + s.v[2] * .5].map(r2) }; }
-const inside = (p, r = .07) => { for (const q of BOXES) if (p[0] > q.a[0] - r && p[0] < q.b[0] + r && p[1] > q.a[1] - r && p[1] < q.b[1] + r && p[2] > q.a[2] - r && p[2] < q.b[2] + r) return q; return null; };
+const inside = (p, r = .07) => { const v = q => p[0] > q.a[0] - r && p[0] < q.b[0] + r && p[1] > q.a[1] - r && p[1] < q.b[1] + r && p[2] > q.a[2] - r && p[2] < q.b[2] + r; for (const q of BOXES) if (v(q)) { if (!q.ince) return q; const k = q.ince.find(v); if (k) return k; } return null; };
 /** Bombayı bir adım (1/60 sn) uçurur; sekmişse çarptığı malzemeyi döndürür */
 export function fly(b) { let m = null; for (let k = 0; k < 2; k++) { b.v[1] -= 14 / 120; for (let i = 0; i < 3; i++) { const o = b.p[i]; b.p[i] += b.v[i] / 120; const q = inside(b.p) || (i !== 1 && abs(b.p[i]) > (i ? HALF[1] : HALF[0]) - .1 ? BOXES[0] : null); if (q) { b.p[i] = o; if (abs(b.v[i]) > 1.2) m = q.m; b.v[i] *= i === 1 ? -.36 : -.45; for (let j = 0; j < 3; j++) if (j !== i) b.v[j] *= i === 1 ? .8 : .9; if (i === 1 && abs(b.v[1]) < .5) b.v[1] = 0; } } } return m; }
 /** Patlamanın bir bedene verdiği hasar: siper arkasındakine değmez */

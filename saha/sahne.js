@@ -1,21 +1,21 @@
 // Saha: çatışma alanının görüntüsü. Kutular oyun.js'ten, dokular doku/ klasöründen, seken ışık isik.webp'ten gelir.
 // Süsler (vinç, gemi, lamba, yazı) yalnız görüntüdür; çarpışma kutusu dışına en çok 3 cm taşar.
 import * as T from './three.module.min.js';
-import { BOXES, MAP, MAPS, HALF, PI, sin, cos, random, max } from './oyun.js?v=27';
-import { FACES, SIZE, spot, lay } from './atlas.js?v=24';
+import { BOXES, MAP, MAPS, HALF, PI, sin, cos, random, max } from './oyun.js?v=28';
+import { FACES, SIZE, spot, lay } from './atlas.js?v=25';
 import { indir, kur } from './fabrika.js?v=8';
 import { kasaba } from './kasaba.js?v=4';
 import { gar } from './gar.js?v=2';
 import { kervan } from './kervan.js?v=1';
 import { duvarlar } from './duvar.js?v=1';
 const A = {}, KINDS = ['zemin', 'beton', 'duvar', 'sac', 'tahta', 'sandik'], K = .44, SUNC = [2.75, 2.34, 1.8], SEK = 1.65, SUN = new T.Vector3(-22, 28, 18).normalize(), V = '?v=3';
-export const LIGHT = { dir: SUN };
+export const LIGHT = { dir: SUN }, ayrinti = () => A.ayrinti;
 // Haritanın havası: güneşin rengi (c), sis, gök, yerden seken renk. Gar'da soluk kış güneşi, ötekilerde ikindi
 const GUNLUK = { c: SUNC, sis: 0xd6c4a8, gok: 'gok', yer: 0xb9b4aa, ust: 0xcfe2f5, hemi: 1.35, el: 0xffe2b8, alt: 0x6b5f4e }, KIS = { c: [1.85, 1.8, 1.78], sis: 0xccd6df, gok: 'gok3', yer: 0xc3ccd6, ust: 0xdbe6f2, hemi: 1.3, el: 0xf3f1ee, alt: 0xb9c3cd };
 export const hava = () => { const h = MAP === 3 ? KIS : GUNLUK, m = Math.max(...h.c); return { ...h, renk: new T.Color(...h.c.map(x => x / m)), guc: m * K * PI, doku: A[h.gok] }; };
 /** Dokuları indirir; renkler sRGB, geri kalanı ham sayı */
 export async function load() {
-  await Promise.all([...KINDS.flatMap(k => [get(k, true), get(k + '-nr')]), get('gok', true, false)]); A.gok.wrapS = T.RepeatWrapping; await lights();
+  await Promise.all([...KINDS.flatMap(k => [get(k, true), get(k + '-nr')]), get('gok', true, false), get('ayrinti')]); A.gok.wrapS = T.RepeatWrapping; A.ayrinti.anisotropy = 1; await lights();
 }
 const get = (n, srgb, wrap = true) => { const L = new T.TextureLoader(); return L.loadAsync(`saha/doku/${n}.webp${V}`).then(t => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (wrap) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; } else { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } A[n] = t; }, () => { throw new Error(n + '.bin inmedi'); });
  };
@@ -34,15 +34,19 @@ function ground(s, F, plain) {
 }
 // ışık dokusu parçanın içinden okunur; yoksa kenar yumuşatma komşu parçanın ışığını nokta nokta taşır
 const LM = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\ncentroid varying vec2 vLm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLm = uv1;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec2 vLm;'); };
+// Yakından bakılan yüzeye ince doku eklenir (sekiz metrede söner). s: bir doku karosunun metre boyu
+const YAKIN = 'float yk = 1. - smoothstep( 2., 8., length( vViewPosition ) ); vec3 inc = texture2D( ayrinti, vMapUv * inceK ).rgb - vec3( .502, .502, .5 ); diffuseColor.rgb *= 1. + inc.b * yk * inceG;';
 function lit(o, floor) {
-  const m = new T.MeshStandardMaterial({ lightMap: A.isik, vertexColors: true, ...o }); m.customProgramCacheKey = () => 'isik' + !!floor;
-  m.onBeforeCompile = s => { LM(s); s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `vec3 sek = texture2D( lightMap, vLm ).rgb; sek *= sek * ${(2 * K * SEK).toFixed(3)}; reflectedLight.indirectDiffuse = sek * diffuseColor.rgb; reflectedLight.indirectSpecular *= clamp( dot( sek, vec3( 1.1 ) ), 0., 1. );`); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', NMAP).replace('#include <roughnessmap_fragment>', ROUGH); if (floor) ground(s, floor, false); };
+  const boy = o.boy || 0, sert = o.sert || 1; delete o.boy; delete o.sert;
+  const m = new T.MeshStandardMaterial({ lightMap: A.isik, vertexColors: true, ...o }); m.customProgramCacheKey = () => 'isik' + !!floor + !!boy;
+  m.onBeforeCompile = s => { LM(s); s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `vec3 sek = texture2D( lightMap, vLm ).rgb; sek *= sek * ${(2 * K * SEK).toFixed(3)}; reflectedLight.indirectDiffuse = sek * diffuseColor.rgb; reflectedLight.indirectSpecular *= clamp( dot( sek, vec3( 1.1 ) ), 0., 1. );`); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', NMAP).replace('#include <roughnessmap_fragment>', ROUGH); if (floor) ground(s, floor, false);
+    if (boy) { Object.assign(s.uniforms, { ayrinti: { value: A.ayrinti }, inceK: { value: boy / .6 }, inceG: { value: sert } }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D ayrinti; uniform float inceK, inceG;').replace('#include <map_fragment>', '#include <map_fragment>\n' + YAKIN).replace('mapN.xy *= normalScale;', 'mapN.xy = mapN.xy * normalScale + inc.xy * yk * inceG * 1.5;'); } };
   // hafif kademe: gölge haritası yok, güneş gölgesi de resimden okunur
   const G = hava().c, p = new T.MeshBasicMaterial({ map: m.map, color: m.color, vertexColors: true, lightMap: A.isik }); p.customProgramCacheKey = () => 'isikduz' + !!floor + (MAP === 3);
   p.onBeforeCompile = s => { LM(s); s.uniforms.gunes = { value: A.gunes }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float yuz; varying float vYuz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYuz = yuz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYuz; uniform sampler2D gunes;').replace('#include <aomap_fragment>', `vec3 sek = texture2D( lightMap, vLm ).rgb; reflectedLight.indirectDiffuse = ( sek * sek * ${(2 * K * SEK).toFixed(3)} + vec3( ${G.map(x => (x * K).toFixed(3)).join()} ) * vYuz * texture2D( gunes, vLm ).r );`); if (floor) ground(s, floor, true); };
   m.userData.plain = p; return m;
 }
-const TILE = { kar: 5, kar2: 3, vagon: 2.4, parke: 4, siva: 3, tas: 2, zemin: 4, beton: 2, duvar: 2.5, sac: 3, tahta: 1.5, boya: 2.4, yaprak: 1.1, trapez: 1.6 }, ONE = /sandik/, SKIN = { metal: 'beton', direk: 'beton' }, kind = q => q.s === 'bitki' ? 'yaprak' : q.g === 'agac' ? 'beton' : q.s || SKIN[q.m] || q.m;
+const SERT = { sac: .35, vagon: .35, boya: .4, trapez: .35, tahta: .5, sandik: .5, parke: .8, kar: .5, kar2: .5, yaprak: .3 }, TILE = { kar: 5, kar2: 3, vagon: 2.4, parke: 4, siva: 3, tas: 2, zemin: 4, beton: 2, duvar: 2.5, sac: 3, tahta: 1.5, boya: 2.4, yaprak: 1.1, trapez: 1.6 }, ONE = /sandik/, SKIN = { metal: 'beton', direk: 'beton' }, kind = q => q.s === 'bitki' ? 'yaprak' : q.g === 'agac' ? 'beton' : q.s || SKIN[q.m] || q.m;
 // Yüzün başka kutularla örtülen yeri çizilmez: çizilirse birleşme yerinden ince karanlık çizgi sızar. Açık kalan dikdörtgenleri [s0, t0, s1, t1] döndürür
 function acik(f) {
   const ax = f.n.findIndex(x => x), a = f.u.findIndex(x => x), b = f.v.findIndex(x => x), p = f.o[ax] + f.n[ax] * .01, l = []; for (const q of BOXES) if (q !== f.q && p > q.a[ax] && p < q.b[ax]) { const s = [q.a[a], q.b[a]].map(x => (x - f.o[a]) / f.u[a]).sort((x, y) => x - y), t = [q.a[b], q.b[b]].map(x => (x - f.o[b]) / f.v[b]).sort((x, y) => x - y); if (s[1] > .001 && s[0] < .999 && t[1] > .001 && t[0] < .999) l.push([s[0], t[0], s[1], t[1]]); }
@@ -89,7 +93,7 @@ const rust = (g, w, h, n) => { g.globalCompositeOperation = 'destination-out'; f
 // Çarpışma kutularının kendisi: malzeme başına tek parça
 function shells(scene, by, F) {
   scene.userData.zemin = [F.paint, F.pool];   // malzemenin dışında kalan dokular; harita sökülürken silinir
-  for (const [k, list] of Object.entries(by)) { if (!list.length || k === 'gizli') continue; const own = k === 'zemin' || k === 'parke' || k === 'kar', m = new T.Mesh(geo(list), lit({ map: A[k], ...(A[k + '-nr'] && { normalMap: A[k + '-nr'], roughnessMap: A[k + '-nr'] }), roughness: k === 'boya' || k === 'trapez' || k === 'vagon' ? .5 : 1, metalness: k === 'sac' ? .12 : 0, envMapIntensity: k === 'sac' ? 1 : .55 }, own && F)); m.castShadow = !own; m.receiveShadow = true; scene.add(m); }
+  for (const [k, list] of Object.entries(by)) { if (!list.length || k === 'gizli') continue; const own = k === 'zemin' || k === 'parke' || k === 'kar', m = new T.Mesh(geo(list), lit({ map: A[k], boy: A[k + '-nr'] && (ONE.test(k) ? 1.2 : TILE[k] || 1), sert: SERT[k] || 1, ...(A[k + '-nr'] && { normalMap: A[k + '-nr'], roughnessMap: A[k + '-nr'] }), roughness: k === 'boya' || k === 'trapez' || k === 'vagon' ? .5 : 1, metalness: k === 'sac' ? .12 : 0, envMapIntensity: k === 'sac' ? 1 : .55 }, own && F)); m.castShadow = !own; m.receiveShadow = true; scene.add(m); }
 }
 const signer = scene => (t, w, h, x, y, z, ry, c = '#e9e5d8', size = .7, note) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: draw(Math.round(w * 110), Math.round(h * 110), (g, W, H) => { g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${H * size}px sans-serif`; g.fillText(t, W / 2, note ? H * .4 : H / 2, W * .96); if (note) { g.font = `600 ${H * .17}px sans-serif`; g.fillText(note, W / 2, H * .86, W); } rust(g, W, H, W * H / 90); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; m.renderOrder = 2; scene.add(m); };
 /** Sahayı kurar; her karede çağrılacak canlandırmayı döndürür */
