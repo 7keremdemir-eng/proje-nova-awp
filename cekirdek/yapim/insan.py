@@ -26,7 +26,7 @@ def hedef(ad):
     return d
 V = V + hedef('caucasian-male-young') + .45 * hedef('universal-male-young-maxmuscle-averageweight') + .55 * hedef('universal-male-young-averagemuscle-averageweight')
 YUZ = {'head-rectangular': .06, 'head-square': .12, 'head-fat-decr': .06, 'chin-width-incr': .05, 'chin-bones-incr': .12, 'chin-prominent-incr': .12, 'nose-scale-vert-incr': .02, 'nose-width2-decr': .25, 'nose-point-up': .12, 'nose-hump-incr': .10, 'mouth-lowerlip-volume-incr': .15, 'mouth-philtrum-volume-incr': .25, 'eyebrows-trans-down': .50, 'eyebrows-angle-down': .40, 'chin-height-incr': -.35, 'mouth-scale-horiz-decr': .14, 'mouth-upperlip-height-decr': -.10, 'eyebrows-trans-forward': .35, 'neck-scale-horiz-incr': .20,
-       **{f'{s}-{k}': a for s in 'lr' for k, a in {'cheek-bones-incr': .22, 'cheek-volume-decr': -.05, 'cheek-inner-decr': .05, 'eye-scale-incr': .06, 'eye-height2-incr': .02, 'eye-push1-in': .15, 'ear-wing-decr': .20, 'ear-scale-incr': .35}.items()}}   # özgün yüz: köşeli çene, çıkık elmacık, çökük yanak, öne gelen kaş kemiği
+       **{f'{s}-{k}': a for s in 'lr' for k, a in {'cheek-bones-incr': .22, 'cheek-volume-decr': -.05, 'cheek-inner-decr': .05, 'eye-scale-incr': .06, 'eye-height2-incr': -.15, 'eye-push1-in': .15, 'ear-wing-decr': .20, 'ear-scale-incr': .35}.items()}}   # özgün yüz: köşeli çene, çıkık elmacık, çökük yanak, öne gelen kaş kemiği
 for a_, k_ in YUZ.items(): V = V + k_ * hedef(a_)
 bv = np.unique(F['body'][:, :, 0]); lo = V[bv, 1].min(); OL = 1.80 / (V[bv, 1].max() - lo); V = (V - [0, lo, 0]) * OL
 # gerçek kafa taraması: biçimin bir bölümü ve bütün deri dokusu ondan gelir (tarama.py)
@@ -132,9 +132,14 @@ def kaldir(P_, a_):
         d_ = Q_ - c; te = np.arctan2(d_[:, 1], d_[:, 2]); ye = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
         w_ = ye(te, .02, .16) * (1 - ye(te, .55, 1.15)) * (1 - ye(np.abs(d_[:, 0]) / r, .75, 1.25)) * (1 - ye(np.linalg.norm(d_, axis=1) / r, 1.25, 1.7)) * a_; cs, sn = np.cos(w_), np.sin(w_); Q_[:, 1] = c[1] + d_[:, 1] * cs + d_[:, 2] * sn; Q_[:, 2] = c[2] + d_[:, 2] * cs - d_[:, 1] * sn
     return Q_
-SV0 = SV; SAC = 0 * SAC; ka_ = np.linspace(0, .24, 13); ko_ = []
+def kose_(P_):   # dış köşe sivrilir: kapaklar köşeye doğru birbirine yaklaşır (iç köşede daha az)
+    Q_ = P_.copy()
+    for c, r in yari.values():
+        d_ = P_ - c; x_ = d_[:, 0] * np.sign(c[0]) / r; yk = np.clip(1 - (np.linalg.norm(d_, axis=1) / r - 1.02) / .55, 0, 1) * (d_[:, 2] > -.1 * r); t_ = np.clip((x_ - .40) / .50, 0, 1) ** 1.5 * .72 + np.clip((-x_ - .55) / .40, 0, 1) ** 1.5 * .35; yc = c[1] + .02 * r + .06 * r * np.clip(x_, 0, 1); Q_[:, 1] = P_[:, 1] + (yc - P_[:, 1]) * t_ * yk * np.exp(-(d_[:, 1] / r / .62) ** 4)
+    return Q_
+V = it(kose_(V)); SV = it(kose_(SV)); SV0 = SV; SAC = 0 * SAC; ka_ = np.linspace(0, .34, 13); ko_ = []
 for a in ka_: SV = it(kaldir(SV0, a)); ko_.append(ortme(0))
-kal_ = float(np.interp(-.20, -np.array(ko_), ka_)); SV = it(kaldir(SV0, kal_)); V = it(kaldir(V, kal_)); SD = np.array([it(SV + d_) - SV if n_.startswith('eye-') else d_ for n_, d_ in zip(MO, SD)]); print('kapak kaldırma', np.round(ko_, 2).tolist(), 'açı', round(kal_, 3), 'örtme', round(ortme(0), 3)); SN = normal(SV, q1)
+kal_ = float(np.interp(-.18, -np.array(ko_), ka_)); SV = it(kaldir(SV0, kal_)); V = it(kaldir(V, kal_)); SD = np.array([it(SV + d_) - SV if n_.startswith('eye-') else d_ for n_, d_ in zip(MO, SD)]); print('kapak kaldırma', np.round(ko_, 2).tolist(), 'açı', round(kal_, 3), 'örtme', round(ortme(0), 3)); SN = normal(SV, q1)
 # ---- doku: konum haritası üstünde anatomi boyası (melanin, kan, kıl gölgesi) ----
 N = 2048; PM = np.zeros((N, N, 3), np.float32); NMAP = np.zeros((N, N, 3), np.float32); MK = np.zeros((N, N), bool)
 def boya(uv, tri, vi_):
@@ -153,7 +158,12 @@ zb = np.zeros_like(x); burunU = z[(ax < .004) & (y > my) & (y < ey)].max(); by_ 
 kav = .0085 * np.clip(1 - (ax / mw) ** 2, 0, 1) ** .5; ust = my + kav * (1 - .28 * np.exp(-(ax / .0035) ** 2)); alt = my - kav * 1.22
 dudak = np.clip((ust - y) / .0016 + .5, 0, 1) * np.clip((y - alt) / .002 + .5, 0, 1) * (ax < mw) * (z > ez - .03) * yuz
 g1 = fbm(p, 45, 4); g2 = fbm(p + 3, 260, 3); g3 = fbm(p + 9, 900, 2)
-N4 = 4096; F4, H4, O4 = tarama.pisir(ST, normal(ST, q1), q1, SU, tq1, TAR, KAY, N4); kucult = lambda a: a.reshape(N, 2, N, 2, *a.shape[2:]).mean((1, 3)); F2, O2 = kucult(F4), kucult(O4); fo, ok_ = F2[MK].astype(float), O2[MK].astype(float); lum = fo @ [.3, .55, .15]
+yum_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); N4 = 4096; F4, H4, O4 = tarama.pisir(ST, normal(ST, q1), q1, SU, tq1, TAR, KAY, N4); kucult = lambda a: a.reshape(N, 2, N, 2, *a.shape[2:]).mean((1, 3)); kiz_ = F4[..., 2] / np.maximum(F4[..., 1], 1e-3); F4[..., 2] = np.where(kiz_ > .86, F4[..., 1] * (.86 + .25 * (kiz_ - .86)), F4[..., 2])   # stüdyo flaşının sakal altına verdiği mor kayma
+F2, O2 = kucult(F4), kucult(O4)
+# fotoğraftaki kirpik ve kapak gölgesi lekesi: göz çevresinde komşusundan koyu kalan yer, komşu tonuna çekilir (kirpiği zaten teller çiziyor)
+from scipy.ndimage import gaussian_filter as gf_
+kl_ = np.zeros((N, N)); kl_[MK] = np.minimum(yum_(1.9, 1.35, np.min([np.linalg.norm((p - c) * [.8, 1, .8], axis=1) / r for c, r in yari.values()], 0)), yum_(.0135, .0095, y - ey)); L2 = F2 @ [.3, .55, .15]; gm = (O2 > .5) & (kl_ > 0); ort_ = np.median(L2[gm]); iyi = (gm & (L2 > ort_ * .80)).astype(float); den = gf_(iyi, 14) + 1e-4; hed_ = np.stack([gf_(F2[..., k] * iyi, 14) / den for k in range(3)], 2); hed_[den < .02] = [np.median(F2[..., k][gm]) for k in range(3)]; kr_ = kl_ * np.clip((1 - L2 / np.maximum(hed_ @ [.3, .55, .15], 1e-3) - .06) / .12, 0, 1) * (O2 > .5); kr_ = gf_(kr_, 1.5)[..., None]; F2 = F2 * (1 - kr_) + hed_ * kr_; k4_ = np.kron(kr_[..., 0], np.ones((2, 2)))[..., None]; F4 = (F4 * (1 - k4_) + np.kron(hed_, np.ones((2, 2, 1))) * k4_).astype(np.float32); print('kirpik lekesi giderilen piksel', int((kr_ > .5).sum()))
+fo, ok_ = F2[MK].astype(float), O2[MK].astype(float); lum = fo @ [.3, .55, .15]
 kir_ = (fo[:, 0] - fo[:, 1]) / (fo.sum(1) + 1e-3); dudF = np.clip((kir_ - .27) / .10, 0, 1) * (ax < mw + .004) * (abs(y - my) < .019) * (z > ez - .03) * yuz; dudak = np.where(ok_ > .5, dudF, dudak)
 mel = .118 + .018 * g1 + .012 * g2; hb = .122 + .026 * fbm(p + 5, 60, 3) + .040 * g2 + .020 * fbm(p + 8, 140, 3)
 hb += .045 * G(.043, ey - .04, .021) + .065 * G(0, by_, .014) + .02 * G(0, ey + .055, .05, .02) + .035 * G(ex, ey - .002, .022, .012) + .09 * np.exp(-((ax - .078) / .014) ** 2) * (z < ez - .05) * yuz; mel += .022 * G(ex, ey - .012, .017, .007) + .012 * G(ex, ey + .006, .02, .008)
@@ -290,8 +300,8 @@ sac(9900, 900, lambda p: sacli(p) * (ustluk(p) <= .5), 3, .00013, 1)
 ortu = lambda p: yum(.10, .95, sacli(p)) * yum(.007, .016, uzunluk(p)); qm = ortu(SV)[q1].max(1) > .02; ku_, kq = sik(q1[qm]); kv = SV[ku_]; ke_ = np.sort(np.stack([kq, np.roll(kq, -1, 1)], 2).reshape(-1, 2), 1); kE, kc = np.unique(ke_, axis=0, return_counts=True); kn_y = np.unique(kE[kc == 1]); uz_ = cKDTree(kv[kn_y]).query(kv)[0]
 KH = yukseklik(kv) * .60 * np.clip(uz_ / .026, 0, 1) ** 1.1 + .0003; kv2, kn2 = kv + SN[ku_] * KH[:, None], None; kn2 = normal(kv2, kq); ot = okt(bir_(teg(tarak(kv), SN[ku_])))
 ekle(kv2, kn2, uc(kq), np.stack([ortu(kv), np.clip(uzunluk(kv) * .4 / .09, 0, 1)], 1), SW[ku_], 2, np.clip(.30 + KH * 12, 0, .75), ot[:, 0], ot[:, 1], None, None, .5, 2)
-def kasyon(p, n): s = np.sign(p[:, :1]); a = np.abs(p[:, 0]); y_ = np.interp(a, [.012, .022, .05], [.95, .35, -.28]); return teg(np.stack([s[:, 0] * np.interp(a, [.012, .022], [.35, 1]), y_ + (kasy(a) - p[:, 1]) * 90, 0 * a], 1), n) + n * .32
-tel(lambda p: kasli(p) ** 1.6, 2720, lambda p: np.full(len(p), .0080), .000080, kasyon, 3, 1, .1)
+def kasyon(p, n): s = np.sign(p[:, :1]); a = np.abs(p[:, 0]); y_ = np.interp(a, [.012, .022, .05], [.80, .12, -.34]); return teg(np.stack([s[:, 0] * np.interp(a, [.012, .022], [.35, 1]), y_ + (kasy(a) - p[:, 1]) * 90, 0 * a], 1), n) + n * .16
+tel(lambda p: kasli(p) ** 1.6, 1500, lambda p: np.full(len(p), .0066), .000058, kasyon, 3, 1, .1)
 bvhS = BVHTree.FromPolygons([tuple(a) for a in SV], [tuple(int(i) for i in f) for f in q1])
 for s, D_ in zip('lr', 'LR'):   # kirpik
     c, r = yari[s]

@@ -25,7 +25,9 @@ export const KALIBRASYON = {
   vurusGorus: d(1.5, '°', 0, 2, 'varsayim', 'arayuz', 'Başa isabette ve ölümde görüş bu kadar daralıp 120 ms içinde döner. Hareketi azalt ayarı açıksa kapalı.'),
   geriTepmeTepe: d(35, 'ms', 25, 50, 'olcum', 'cekirdek', 'Silah 34 ms\'de en geride, 140 ms\'de %5\'in altında (testle ölçülür).'),
   egilme: d(0.32, 's', 0.2, 0.45, 'olcum', 'cekirdek', 'Q ve E ile eğilmenin %95\'ine varma süresi; kritik sönümlü, taşmaz.'),
-  macSuresi: d(300, 's', 180, 900, 'varsayim', 'arayuz', 'Kısa ve kapanışı olan maç. Süre baskısı, günlük ödül zinciri ve kayıp korkusu yok (ürün ilkesi).'),
+  turSuresi: d(75, 's', 45, 180, 'varsayim', 'arayuz', 'Kısa tur: her ölüm ve her öldürme sonucu değiştirir. Sahibin isteği 75 s.'),
+  turSayisi: d(5, 'tur', 1, 9, 'varsayim', 'arayuz', 'Beş turdan sonra maç kapanır ve durma noktası gelir. Süre baskısı, günlük ödül zinciri ve kayıp korkusu yok (ürün ilkesi).'),
+  turArasi: d(1.2, 's', 0.8, 1.5, 'varsayim', 'arayuz', 'Sonuç okunacak kadar; yükleme yok, fare kilidi bırakılmaz.'),
   botUyum: d(0.05, 'oran', 0, 0.12, 'varsayim', 'arayuz', 'Her öldürmede botların becerisi bu kadar artar, her ölümde o kadar iner: mücadele yarı yarıya yaklaşır. Ekranda açıkça yazar, kapatılabilir.'),
 } satisfies Record<string, Deger>;
 export const kal = (a: keyof typeof KALIBRASYON): number => KALIBRASYON[a].deger;

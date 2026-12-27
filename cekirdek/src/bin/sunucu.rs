@@ -43,7 +43,7 @@ fn dongu(s: Arc<Vec<Salon>>, n: Arc<Sayac>) {
     loop {
         let simdi = Instant::now(); if simdi < sira { std::thread::sleep(sira - simdi); } else if simdi - sira > adim * 8 { sira = simdi; }
         sira += adim; let t = Instant::now();
-        for x in s.iter() { let mut d = x.oda.lock().unwrap(); if d.bag.iter().all(|b| b.is_none()) { continue; } let d = &mut *d; d.o.ilerle(&kv, |_, _| ()); if d.o.tik % YAYIN != 0 { continue; } for i in 0..ODA { if let Some(c) = &d.bag[i] { let u = d.o.paket(i, &mut p); if u > 0 { match c.send_datagram(&p[..u]) { Ok(()) => { n.giden.fetch_add(u as u64, Relaxed); } Err(_) => { n.atilan.fetch_add(1, Relaxed); } } } } } }
+        for x in s.iter() { let mut d = x.oda.lock().unwrap(); if d.bag.iter().all(|b| b.is_none()) { continue; } let d = &mut *d; d.o.ilerle(&kv, |_, _| ()); if d.o.tik % YAYIN != 0 { continue; } for i in 0..ODA { if let Some(c) = &d.bag[i] { let u = d.o.paket(i, &mut p); if u > 0 { match c.send_datagram(&p[..u]) { Ok(()) => { n.giden.fetch_add(u as u64, Relaxed); } Err(_) => { n.atilan.fetch_add(1, Relaxed); } } } if d.o.tik % (YAYIN * 32) == 0 { let u = d.o.tablo(&mut p); if c.send_datagram(&p[..u]).is_ok() { n.giden.fetch_add(u as u64, Relaxed); } } } } }
         let us = t.elapsed().as_micros() as u64; n.enkotu.fetch_max(us, Relaxed); n.toplam.fetch_add(us, Relaxed); n.adim.fetch_add(1, Relaxed);
     }
 }

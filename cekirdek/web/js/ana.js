@@ -72,6 +72,18 @@ async function basla() {
         uz = kis(uz * Math.exp(e.deltaY * 0.001), 0.35, 3);
         e.preventDefault();
     } }, { passive: false });
+    // ---- dışarıdan tarama: .glb ve istenirse yanında fotoğraf dokusu
+    $('b_tarama').onclick = () => $('tarama').click();
+    $('tarama').onchange = async (e) => { const l = [...(e.target.files ?? [])], g = l.find(f => f.name.toLowerCase().endsWith('.glb')); if (!g) {
+        yaz('t_sonuc', 'Bir .glb dosyası seç.');
+        return;
+    } yaz('t_sonuc', 'Yerleştiriliyor'); try {
+        const s = await r.tarama(await g.arrayBuffer(), l.find(f => f.type.startsWith('image/')));
+        yaz('t_sonuc', `${s.tamBeden ? 'Tam beden' : 'Baş'} oturdu, ortanca sapma ${(s.hata * 1000).toFixed(1)} mm. Üçgen: ${s.ucgen.join(', ')}.`);
+    }
+    catch (h) {
+        yaz('t_sonuc', h instanceof Error ? h.message : String(h));
+    } };
     // ---- ses
     const ses = new Ses(kok + 'ses.bin');
     const uyan = () => ses.uyan();
@@ -93,13 +105,40 @@ async function basla() {
     sesD.oninput = () => { ses.duzeyVer(+sesD.value); sakla('cekirdek-ses', sesD.value); };
     document.addEventListener('visibilitychange', () => { if (document.hidden)
         ses.sus(); });
+    const D = m.cikti;
     // ---- maç: süresi ve sonu olan tur; botların becerisi açıkça gösterilir
     const az = matchMedia('(prefers-reduced-motion: reduce)');
     let macT = 0, atis = 0, atisO = -1, isa = 0, basI = 0, skorO = -1, olduO = -1, sk0 = 0, ol0 = 0, vurO = 0, punch = 9, beceri = 0.5, bosO = false;
-    const mac = () => +(q.get('sure') ?? kal('macSuresi'));
+    const mac = () => +(q.get('sure') ?? kal('turSuresi')), turSay = +(q.get('tur') ?? kal('turSayisi'));
+    let turNo = 1, ara = -1, aldi = 0, verdi = 0, tabT = 0, tabAcik = false;
+    /** Skor satırları: çekirdeğin çözdüğü tablo (yerel odada ve sunucuda aynı paket). */
+    const satirlar = () => { const l = []; for (let i = 0; i < 32; i++) {
+        const t = m.x.tablo(i);
+        if (t >>> 24)
+            l.push({ no: t & 63, takim: t >> 6 & 1, bot: (t >> 7 & 1) === 1, v: t >> 8 & 255, o: t >> 16 & 255 });
+    } return l.sort((a, c) => c.v - a.v || a.o - c.o); };
+    const takimSkor = () => { const b = D[C.TAKIM]; let k = 0, y = 0; for (const s of satirlar())
+        if (s.takim === b)
+            k += s.v;
+        else
+            y += s.v; return [k, y]; };
+    const tabYaz = () => { const b = D[C.TAKIM], no = D[C.NO], [k, y] = takimSkor(); const l = satirlar(); const bol = (ad, t, n) => `<table><caption>${ad}, ${n} vuruş</caption><tr><th>Oyuncu</th><th>Vurdu</th><th>Öldü</th></tr>${l.filter(s => (s.takim === b) === t).map(s => `<tr${s.no === no ? ' class="ben"' : ''}><td>${s.no === no ? 'Sen' : `${s.bot ? 'Bot' : 'Oyuncu'} ${s.no}`}</td><td>${s.v}</td><td>${s.o}</td></tr>`).join('')}</table>`; $('skorT').innerHTML = bol('Takımın', true, k) + bol('Rakip', false, y); };
+    const tabGoster = (a) => { tabAcik = a; if (a)
+        tabYaz(); $('skorT').hidden = !a; };
+    const tabloAl = () => { if (tas instanceof YerelTasima)
+        m.x.paket_ver(m.x.yerel_tablo()); };
     const becYaz = () => { m.x.bot_beceri(beceri); yaz('o_bot', tas instanceof YerelTasima ? `Bot becerisi %${(beceri * 100).toFixed(0)}. Vurdukça artar, vuruldukça iner.` : ''); };
-    const macBasla = () => { macT = 0; atis = isa = basI = 0; atisO = -1; sk0 = m.cikti[C.SKOR]; ol0 = m.cikti[C.OLDU]; $('son').hidden = true; };
-    const macBitir = () => { const v = m.cikti[C.SKOR] - sk0, o = m.cikti[C.OLDU] - ol0; const en = Math.max(v, +(oku('cekirdek-en') ?? 0)); const yeni = v > +(oku('cekirdek-en') ?? 0); sakla('cekirdek-en', String(en)); yaz('n_vur', String(v)); yaz('n_ol', String(o)); yaz('n_isa', atis ? `%${(100 * Math.min(1, isa / atis)).toFixed(0)} (${isa} / ${atis})` : 'atış yok'); yaz('n_bas', String(basI)); yaz('n_en', `${en} vuruş`); yaz('n_not', yeni ? 'Bu maç şimdiye kadarki en iyin.' : 'Burada durmak için iyi bir an. İstersen bir maç daha oyna.'); $('son').hidden = false; tus = tus2 = 0; if (document.pointerLockElement)
+    const macBasla = () => { macT = 0; turNo = 1; ara = -1; aldi = verdi = 0; $('tur').hidden = true; atis = isa = basI = 0; atisO = -1; sk0 = ol0 = 0; $('son').hidden = true; };
+    /** Tur biter: sonuç 1,2 s görünür, sonra yükleme olmadan yeni tur. Son turda maç kapanır. */
+    const turBitir = () => { tabloAl(); const [k, y] = takimSkor(); if (k > y)
+        aldi++;
+    else if (y > k)
+        verdi++; sk0 += D[C.SKOR]; ol0 += D[C.OLDU]; ara = kal('turArasi'); $('tur').innerHTML = `${k > y ? 'Turu aldınız' : k < y ? 'Turu rakip aldı' : 'Tur berabere'}, ${k} - ${y}<small>${turNo < turSay ? `Turlar ${aldi} - ${verdi}. Tur ${turNo + 1} başlıyor` : `Maç bitti, turlar ${aldi} - ${verdi}`}</small>`; $('tur').hidden = false; };
+    const turGec = () => { ara = -1; $('tur').hidden = true; if (turNo >= turSay) {
+        macBitir();
+        return;
+    } turNo++; macT = 0; m.x.yerel_tur(); tabloAl(); skorO = olduO = -1; ilk = true; };
+    const macBitir = () => { const v = sk0, o = ol0; const en = Math.max(v, +(oku('cekirdek-en') ?? 0)); const yeni = v > +(oku('cekirdek-en') ?? 0); sakla('cekirdek-en', String(en)); yaz('n_vur', String(v)); yaz('n_ol', String(o)); yaz('n_isa', atis ? `%${(100 * Math.min(1, isa / atis)).toFixed(0)} (${isa} / ${atis})` : 'atış yok'); yaz('n_bas', String(basI)); yaz('n_en', `${en} vuruş`); yaz('son_b', aldi > verdi ? `Maçı aldınız, ${aldi} - ${verdi}` : aldi < verdi ? `Maçı rakip aldı, ${verdi} - ${aldi}` : `Maç berabere, ${aldi} - ${verdi}`); yaz('n_not', yeni ? 'Bu maç şimdiye kadarki en iyin.' : 'Burada durmak için iyi bir an. İstersen bir maç daha oyna.'); $('son').hidden = false; tus = tus2 = 0; if (document.pointerLockElement)
         document.exitPointerLock(); };
     // ---- oyna
     let yaw = 0, pitch = 0, tus = 0, tus2 = 0, ilk = true, isabet = 0, isT = 9;
@@ -121,8 +160,16 @@ async function basla() {
     else
         tus = a ? tus | t[1] : tus & ~t[1]; };
     addEventListener('keydown', e => bas(e, true));
+    addEventListener('keydown', e => { if (e.code === 'Tab' && kip === 'oyna' && kilitli()) {
+        e.preventDefault();
+        if (!e.repeat)
+            tabGoster(true);
+    } });
+    addEventListener('keyup', e => { if (e.code === 'Tab')
+        tabGoster(false); });
+    $('b_skor').onclick = () => tabGoster(!tabAcik);
     addEventListener('keyup', e => bas(e, false));
-    addEventListener('blur', () => { tus = tus2 = 0; });
+    addEventListener('blur', () => { tus = tus2 = 0; tabGoster(false); });
     // pointerrawupdate, mousemove'dan önce gelir: aynı karedeki en taze fare hareketi kullanılır
     const fare = (e) => { if (kip !== 'oyna' || !kilitli())
         return; const h = 0.0011 * deg('s_fare') / (m.cikti[C.NISAN] > 0.5 ? kal('yakinlastirma') : 1); yaw -= e.movementX * h; pitch = kis(pitch - e.movementY * h, -1.45, 1.45); };
@@ -201,7 +248,7 @@ async function basla() {
         document.body.classList.toggle('kapali', k === 'oyna'); $('k_incele').setAttribute('aria-pressed', String(k === 'incele')); $('k_oyna').setAttribute('aria-pressed', String(k === 'oyna')); if (k === 'oyna') {
         if (!tas)
             baglan();
-        if (!$('son').hidden || macT >= mac()) {
+        if (!$('son').hidden) {
             baglan();
             macBasla();
         }
@@ -218,7 +265,6 @@ async function basla() {
     let once_ = performance.now(), cpu = 0, fps = 60, say = 0, agT = 0, agG = 0, agA = 0, bG = 0, bA = 0;
     const sabit = q.has('sabit') ? +q.get('sabit') : 0;
     const sure = [];
-    const D = m.cikti;
     $('oto').checked = !sabit;
     const kare = (t) => {
         const gdt = kis((t - once_) / 1000, 0.0005, 0.25);
@@ -292,11 +338,12 @@ async function basla() {
             }
             if (!$('son').hidden)
                 tus = tus2 = 0;
+            const dur = ara >= 0;
             if (q.has('oto')) {
                 yaw += dt * 0.5;
                 tus = 1 | (Math.floor(t / 900) % 3 === 0 ? 64 : 0);
             }
-            g.set([tus, tus2, yaw, pitch, D[C.GOZ], D[C.GOZ + 1], D[C.GOZ + 2], 900, 1]);
+            g.set([dur ? 0 : tus, dur ? 0 : tus2, yaw, pitch, D[C.GOZ], D[C.GOZ + 1], D[C.GOZ + 2], 900, 1]);
             n = m.x.oyun_karesi(dt);
             tas?.yolla();
             const ni = D[C.NISAN], os = kal('basSallanti'), od = D[C.OLUM] >= 0;
@@ -348,8 +395,22 @@ async function basla() {
             if ($('son').hidden && D[C.HAZIR] > 0.5) {
                 if (kilitli() || tel || q.has('sure'))
                     macT += dt;
-                if (macT >= mac() && tas instanceof YerelTasima)
-                    macBitir();
+                if (tas instanceof YerelTasima) {
+                    if (ara >= 0) {
+                        ara -= dt;
+                        if (ara < 0)
+                            turGec();
+                    }
+                    else if (macT >= mac())
+                        turBitir();
+                }
+            }
+            tabT += dt;
+            if (tabT > 0.5) {
+                tabT = 0;
+                tabloAl();
+                if (tabAcik)
+                    tabYaz();
             }
             $('nisan').style.opacity = String(1 - ni);
         }
@@ -401,7 +462,7 @@ async function basla() {
             if (kip === 'oyna' && tas) {
                 yaz('can', v1(C.CAN, 0));
                 yaz('mermi', D[C.DOLUM] >= 0 ? 'dolduruyor' : `${v1(C.MERMI, 0)} / 30`);
-                yaz('skor', `${v1(C.SKOR, 0)} vuruş, ${v1(C.OLDU, 0)} ölüm`);
+                yaz('skor', `Tur ${turNo}/${turSay}, takım ${takimSkor().join(' - ')}`);
                 {
                     const kl = Math.max(0, mac() - macT);
                     yaz('sure', tas instanceof YerelTasima ? `${Math.floor(kl / 60)}:${String(Math.floor(kl % 60)).padStart(2, '0')}` : '');
@@ -445,6 +506,6 @@ async function basla() {
         requestAnimationFrame(kare);
     };
     requestAnimationFrame(kare);
-    Object.assign(globalThis, { cekirdek: { m, r, D, C, sec, bak: (a, p, u = 1) => { acY = a; acP = p; uz = u; }, kipSec, kare: () => say, cpu: () => cpu, ates: () => { atesT = 0.45; }, dolum: (v) => { dolum = v; }, tus: (a, b2 = 0) => { tus = a; tus2 = b2; }, bakis: (y, p) => { yaw = y; pitch = p; }, tas: () => tas, ses, beceri: () => beceri } });
+    Object.assign(globalThis, { cekirdek: { m, r, D, C, sec, bak: (a, p, u = 1) => { acY = a; acP = p; uz = u; }, kipSec, kare: () => say, cpu: () => cpu, ates: () => { atesT = 0.45; }, dolum: (v) => { dolum = v; }, tus: (a, b2 = 0) => { tus = a; tus2 = b2; }, bakis: (y, p) => { yaw = y; pitch = p; }, tas: () => tas, ses, beceri: () => beceri, tur: () => [turNo, ara, macT], tabGoster, satirlar } });
 }
 basla().catch((e) => { console.error(e); const h = document.getElementById('yukle') ?? document.body.appendChild(document.createElement('div')); h.id = 'yukle'; h.innerHTML = '<p></p>'; h.firstElementChild.textContent = 'Açılamadı. ' + (e instanceof Error ? e.message : String(e)); });

@@ -1,5 +1,6 @@
+import { glbOku, hizala, kemikle, sadelestir } from './glb.js';
 import { ortamYap, ORT_DUZEY } from './ortam.js';
-export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, kumas: 0, olcek: 0.75, dpr: 1.25 }, orta: { ornek: 1, golge: 1536, sac: true, kumas: 2, olcek: 0.85, dpr: 1.75 }, yuksek: { ornek: 4, golge: 2048, sac: true, kumas: 6, olcek: 1, dpr: 2 } };
+export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, ort: false, kumas: 0, olcek: 0.75, dpr: 1.25 }, orta: { ornek: 1, golge: 1536, sac: true, ort: true, kumas: 2, olcek: 0.85, dpr: 1.75 }, yuksek: { ornek: 4, golge: 2048, sac: true, ort: true, kumas: 6, olcek: 1, dpr: 2 } };
 /** Ayrıntı eşikleri: bir metre ekranda kaç piksel. SIRA: önce kendi beden, sonra yakından uzağa. */
 const ESIK = [420, 200, 100, 45], SIRA = [5, 0, 1, 2, 3, 4];
 const F = 'rgba16float', DR = 'depth24plus', SY = 'depth32float', YUVA = 6;
@@ -38,11 +39,14 @@ export class Cizer {
     parB;
     vb;
     ib;
+    modelAl = () => Promise.reject(new Error('model yok'));
+    taramaT;
     kutuB;
     kP;
     kN;
     bas;
     ibas;
+    dokuKur = () => undefined;
     kutuN;
     p;
     hes;
@@ -86,6 +90,7 @@ export class Cizer {
         if (ht.length)
             throw new Error('WGSL: ' + ht.map(x => `${x.lineNum}:${x.linePos} ${x.message}`).join('\n'));
         const c = new Cizer(cv, d, m, modul, v, r, [ortamYap(d, h1, 0.42, 40), ortamYap(d, h2, 0.62, 24, [0.21, 0.195, 0.17])], ayar, zaman);
+        c.modelAl = veri;
         c.kart = [a.info?.vendor, a.info?.architecture, a.info?.description].filter(Boolean).join(' ');
         const e = await d.popErrorScope();
         if (e)
@@ -95,6 +100,47 @@ export class Cizer {
         d.addEventListener('uncapturederror', x => console.error('WebGPU:', x.error.message));
         return c;
     }
+    taramaYap(w, h) { return this.d.createTexture({ size: [w, h], format: 'rgba8unorm', mipLevelCount: 1 + Math.floor(Math.log2(Math.max(w, h))), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT }); }
+    /** Dışarıdan insan taraması (.glb): hizalar, 77 kemiğe ve mimiklere bağlar, üç kademeye sadeleştirir, kendi derimizin yerine koyar. renk: dosyada fotoğraf yoksa ayrı görüntü. */
+    async tarama(b, renk) {
+        const a = await glbOku(b, async () => (await import(new URL('./meshopt_decoder.js', import.meta.url).href)).MeshoptDecoder);
+        const v = await this.modelAl(), hn = new DataView(v).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(v, 4, hn))), B = H.kosebayt, kb = H.kose * B, kose = new Uint8Array(v, 4 + hn, kb);
+        const u = hizala(a, kose, B), yeni = kemikle(a, kose, B), L = await sadelestir(a, (await import(new URL('./meshopt_simplifier.js', import.meta.url).href)).MeshoptSimplifier);
+        const dv = new DataView(v, 4 + hn, kb), gizli = new Uint8Array(H.kose);
+        for (let i = 0; i < H.kose; i++)
+            gizli[i] = kose[i * B + 28] === 0 && (u.tamBeden || dv.getFloat32(i * B + 4, true) > u.alt + 0.012 && Math.abs(dv.getFloat32(i * B, true)) < 0.13) ? 1 : 0;
+        let o = 4 + hn + kb;
+        const li = H.kademe.map((n, k) => { const x = new Uint32Array(v.slice(o, o + n * 4)); o += n * 4; const t = k < 5 ? L[[0, 1, 1, 2, 2][k]] : new Uint32Array(0), y = new Uint32Array(n + t.length); let m = 0; for (let i = 0; i < n; i += 3) {
+            if (k < 5 && gizli[x[i]] && gizli[x[i + 1]] && gizli[x[i + 2]])
+                continue;
+            y[m++] = x[i];
+            y[m++] = x[i + 1];
+            y[m++] = x[i + 2];
+        } for (let i = 0; i < t.length; i++)
+            y[m++] = t[i] + H.kose; return y.subarray(0, m); });
+        const d = this.d, U = GPUBufferUsage, vb = d.createBuffer({ size: kb + yeni.length, usage: U.VERTEX | U.COPY_DST }), ib = d.createBuffer({ size: li.reduce((t, x) => t + x.byteLength, 0), usage: U.INDEX | U.COPY_DST });
+        d.queue.writeBuffer(vb, 0, kose);
+        d.queue.writeBuffer(vb, kb, yeni);
+        let it = 0;
+        this.ibas = li.map(x => { d.queue.writeBuffer(ib, it * 4, x); const e = it; it += x.length; return e; });
+        this.bas.kademe = li.map(x => x.length);
+        this.vb.destroy();
+        this.ib.destroy();
+        this.vb = vb;
+        this.ib = ib;
+        const g = renk ?? (a.renk ? new Blob([a.renk.bayt], { type: a.renk.tur }) : null);
+        if (g) {
+            const r = await createImageBitmap(g, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+            this.taramaT = this.taramaYap(r.width, r.height);
+            d.queue.copyExternalImageToTexture({ source: r }, { texture: this.taramaT }, [r.width, r.height]);
+        }
+        else
+            d.queue.writeTexture({ texture: this.taramaT }, new Uint8Array([201, 158, 140, 255]), {}, [1, 1]);
+        this.mip([this.taramaT]);
+        this.dokuKur();
+        return { ...u, ucgen: L.map(x => x.length / 3) };
+    }
+    ortDoku(w, h) { const t = this.d.createTexture({ size: [w, h], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }); this.hedef.push(t); return t.createView(); }
     constructor(cv, d, m, modul, v, res, ort, ayar, zaman) {
         this.cv = cv;
         this.m = m;
@@ -117,7 +163,7 @@ export class Cizer {
         this.ib = koy(it * 4, U.INDEX);
         const mor = koy(H.morbayt, U.STORAGE);
         const nok = koy(H.kumbayt, U.STORAGE);
-        this.kamB = yap(400, U.UNIFORM);
+        this.kamB = yap(416, U.UNIFORM);
         this.gokB = yap(48, U.UNIFORM);
         this.parB = yap(96, U.UNIFORM);
         this.paletB = yap(m.EN * m.paletB, U.STORAGE);
@@ -141,14 +187,15 @@ export class Cizer {
         this.mip();
         const V = GPUShaderStage.VERTEX, R = GPUShaderStage.FRAGMENT, X = GPUShaderStage.COMPUTE;
         const B = (l, ek = []) => d.createBindGroupLayout({ entries: [...l.map(([binding, visibility, type]) => ({ binding, visibility, buffer: { type } })), ...ek] });
-        this.L = { kisi: B([[0, V | R, 'uniform'], [1, V, 'read-only-storage'], [2, V | R, 'read-only-storage'], [3, V, 'read-only-storage'], [4, V, 'read-only-storage'], [5, V, 'read-only-storage'], [6, V, 'read-only-storage'], [7, V, 'read-only-storage']]), doku: B([], [{ binding: 0, visibility: R, sampler: {} }, ...[1, 2, 3].map(binding => ({ binding, visibility: R, texture: {} })), { binding: 4, visibility: R, texture: { sampleType: 'depth' } }, { binding: 5, visibility: R, sampler: { type: 'comparison' } }, ...[6, 7, 8, 9, 10].map(binding => ({ binding, visibility: R, texture: {} }))]),
-            sahne: B([[0, V | R, 'uniform'], [2, V, 'read-only-storage'], [7, V, 'read-only-storage'], [11, V | R, 'read-only-storage'], [12, R, 'uniform']]), son: B([[0, R, 'uniform']], [{ binding: 8, visibility: R, texture: {} }, { binding: 9, visibility: R, texture: {} }, { binding: 10, visibility: R, sampler: {} }, { binding: 13, visibility: R, texture: {} }]),
+        this.L = { kisi: B([[0, V | R, 'uniform'], [1, V, 'read-only-storage'], [2, V | R, 'read-only-storage'], [3, V, 'read-only-storage'], [4, V, 'read-only-storage'], [5, V, 'read-only-storage'], [6, V, 'read-only-storage'], [7, V, 'read-only-storage']]), doku: B([], [{ binding: 0, visibility: R, sampler: {} }, ...[1, 2, 3].map(binding => ({ binding, visibility: R, texture: {} })), { binding: 4, visibility: R, texture: { sampleType: 'depth' } }, { binding: 5, visibility: R, sampler: { type: 'comparison' } }, ...[6, 7, 8, 9, 10, 11].map(binding => ({ binding, visibility: R, texture: {} }))]),
+            sahne: B([[0, V | R, 'uniform'], [2, V, 'read-only-storage'], [7, V, 'read-only-storage'], [11, V | R, 'read-only-storage'], [12, R, 'uniform']]), son: B([[0, R, 'uniform']], [{ binding: 8, visibility: R, texture: {} }, { binding: 9, visibility: R, texture: {} }, { binding: 10, visibility: R, sampler: {} }, { binding: 13, visibility: R, texture: {} }, { binding: 14, visibility: R, texture: {} }]),
             hes: B([[20, X, 'uniform'], [21, X, 'read-only-storage'], [22, X, 'read-only-storage'], [23, X, 'read-only-storage'], [24, X, 'storage'], [25, X, 'storage'], [26, X, 'storage'], [27, X, 'storage']]), nor: B([[20, X, 'uniform'], [23, X, 'read-only-storage'], [26, X, 'storage'], [28, X, 'storage']]) };
         const bg = (l, e) => d.createBindGroup({ layout: l, entries: e.map(([binding, buffer]) => ({ binding, resource: { buffer } })) });
         const hb = (a) => [[20, this.parB], [21, this.paletB], [22, this.kapB], [23, nok], [24, hed], [25, eski], [26, this.kP[a]], [27, this.kP[1 - a]]];
         this.g = { kisi: bg(this.L['kisi'], [[0, this.kamB], [1, this.paletB], [2, this.kisiB], [3, this.kavB], [4, mor], [5, this.kP[0]], [6, this.kN], [7, this.listeB]]), sahne: bg(this.L['sahne'], [[0, this.kamB], [2, this.kisiB], [7, this.listeB], [11, this.kutuB], [12, this.gokB]]), h0: bg(this.L['hes'], hb(0)), h1: bg(this.L['hes'], hb(1)), nor: bg(this.L['nor'], [[20, this.parB], [23, nok], [26, this.kP[0]], [28, this.kN]]) };
         const hp = (e, l) => d.createComputePipeline({ layout: d.createPipelineLayout({ bindGroupLayouts: [this.L[l]] }), compute: { module: modul, entryPoint: e } });
         this.hes = { ilerlet: hp('kumas_ilerlet', 'hes'), coz: hp('kumas_coz', 'hes'), normal: hp('kumas_normal', 'nor') };
+        this.taramaT = this.taramaYap(1, 1);
         this.sorgu = zaman ? d.createQuerySet({ type: 'timestamp', count: 8 }) : null;
         this.sorguB = zaman ? d.createBuffer({ size: 64, usage: U.QUERY_RESOLVE | U.COPY_SRC }) : null;
         if (zaman)
@@ -174,7 +221,7 @@ export class Cizer {
         d.queue.submit([e.finish()]);
     }
     /** Doku küçültmeleri: her düzey bir öncekinin kutu süzgeci. */
-    mip() {
+    mip(l = this.dokular) {
         const d = this.d;
         const m = d.createShaderModule({ code: `@group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler; struct O { @builtin(position) c: vec4f, @location(0) u: vec2f } @vertex fn v(@builtin(vertex_index) i: u32) -> O { let u = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return O(vec4f(u * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0), u); } @fragment fn f(o: O) -> @location(0) vec4f { return textureSampleLevel(t, s, o.u, 0.0); }` });
         const p = d.createRenderPipeline({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [{ format: 'rgba8unorm' }] } });
@@ -199,7 +246,7 @@ export class Cizer {
         const ana = (l, v, f, k, ds, t = iki, cull = 'none', yum = 0) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, fragment: { module: M, entryPoint: f, targets: t, constants: { KENAR: n > 1 ? 0 : 1, YUMUSAK: yum } }, primitive: { cullMode: cull }, depthStencil: { format: DR, depthWriteEnabled: true, depthCompare: 'less', ...ds }, multisample: { count: n } });
         const golge = (l, v, k) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, primitive: { cullMode: 'none' }, depthStencil: { format: SY, depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2.2 } });
         const tam = (f, fm, constants) => ({ layout: yer('son'), vertex: { module: M, entryPoint: 'vs_tam' }, fragment: { module: M, entryPoint: f, targets: [{ format: fm }], ...(constants ? { constants } : {}) } });
-        return { kisi: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}), kisiI: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}, iki, 'none', n > 1 ? 1 : 0), kutu: ana(yer('sahne', 'doku'), 'vs_kutu', 'fs_kutu', [], {}), gok: ana(yer('sahne', 'doku'), 'vs_gok', 'fs_gok', [], { depthWriteEnabled: false, depthCompare: 'less-equal' }), alev: ana(yer('sahne', 'doku'), 'vs_alev', 'fs_alev', [], { depthWriteEnabled: false }, [{ format: F, blend: ek }, { format: F, blend: ek }, { format: 'rgba8unorm', writeMask: 0 }]), kisiG: golge(yer('kisi'), 'vs_golge', [vb]), kutuG: golge(yer('sahne'), 'vs_kutu_golge', []), sx: tam('fs_sacx', F), sy: tam('fs_sacy', F), son: tam('fs_son', 'rgba8unorm'), ekran: tam('fs_ekran', this.fmt, { KENAR: n > 1 ? 0 : 1 }) };
+        return { kisi: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}), kisiI: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}, iki, 'none', n > 1 ? 1 : 0), kutu: ana(yer('sahne', 'doku'), 'vs_kutu', 'fs_kutu', [], {}), gok: ana(yer('sahne', 'doku'), 'vs_gok', 'fs_gok', [], { depthWriteEnabled: false, depthCompare: 'less-equal' }), alev: ana(yer('sahne', 'doku'), 'vs_alev', 'fs_alev', [], { depthWriteEnabled: false }, [{ format: F, blend: ek }, { format: F, blend: ek }, { format: 'rgba8unorm', writeMask: 0 }]), kisiG: golge(yer('kisi'), 'vs_golge', [vb]), kutuG: golge(yer('sahne'), 'vs_kutu_golge', []), sx: tam('fs_sacx', F), sy: tam('fs_sacy', F), ort: tam('fs_ort', F), son: tam('fs_son', 'rgba8unorm'), ekran: tam('fs_ekran', this.fmt, { KENAR: n > 1 ? 0 : 1 }) };
     }
     boruKur() { const t = this.tarif(this.ayar.ornek); this.p = {}; for (const k of Object.keys(t))
         this.p[k] = this.d.createRenderPipeline(t[k]); this.baglar(); }
@@ -208,7 +255,8 @@ export class Cizer {
         this.golgeT?.destroy();
         this.golgeT = d.createTexture({ size: [this.ayar.golge, this.ayar.golge], format: SY, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
         const s = d.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 8 });
-        this.ort.forEach((ot, k) => { this.g['doku' + k] = d.createBindGroup({ layout: this.L['doku'], entries: [{ binding: 0, resource: s }, ...this.dokular.map((t, i) => ({ binding: [1, 2, 3, 8, 9, 6, 7][i], resource: t.createView() })), { binding: 10, resource: ot.doku.createView() }, { binding: 4, resource: this.golgeT.createView() }, { binding: 5, resource: d.createSampler({ compare: 'less', minFilter: 'linear', magFilter: 'linear' }) }] }); });
+        this.dokuKur = () => this.ort.forEach((ot, k) => { this.g['doku' + k] = d.createBindGroup({ layout: this.L['doku'], entries: [{ binding: 11, resource: this.taramaT.createView() }, { binding: 0, resource: s }, ...this.dokular.map((t, i) => ({ binding: [1, 2, 3, 8, 9, 6, 7][i], resource: t.createView() })), { binding: 10, resource: ot.doku.createView() }, { binding: 4, resource: this.golgeT.createView() }, { binding: 5, resource: d.createSampler({ compare: 'less', minFilter: 'linear', magFilter: 'linear' }) }] }); });
+        this.dokuKur();
         this.en = 0;
     }
     /** Kademe değişimi: programlar arka planda derlenir, hazır olunca tek karede geçilir; o ana dek eski kademe çizer. */
@@ -239,14 +287,15 @@ export class Cizer {
         const d = this.d, n = this.ayar.ornek;
         const yap = (f, s, u) => { const t = d.createTexture({ size: [w, h], format: f, sampleCount: s, usage: GPUTextureUsage.RENDER_ATTACHMENT | u }); this.hedef.push(t); return t.createView(); };
         const T = GPUTextureUsage.TEXTURE_BINDING;
-        this.gor = { yay: yap(F, 1, T), oz: yap(F, 1, T), alb: yap('rgba8unorm', 1, T), a: yap(F, 1, T), b: yap(F, 1, T), z: yap(DR, n, 0) };
+        this.gor = { yay: yap(F, 1, T), oz: yap(F, 1, T), alb: yap('rgba8unorm', 1, T), ort: this.ortDoku(Math.max(1, w >> 1), Math.max(1, h >> 1)), bos: this.ortDoku(1, 1), a: yap(F, 1, T), b: yap(F, 1, T), z: yap(DR, n, 0) };
         if (n > 1) {
             this.gor['yayM'] = yap(F, n, 0);
             this.gor['ozM'] = yap(F, n, 0);
             this.gor['albM'] = yap('rgba8unorm', n, 0);
         }
         const s = d.createSampler({ minFilter: 'linear', magFilter: 'linear' });
-        const g = (y) => d.createBindGroup({ layout: this.L['son'], entries: [{ binding: 0, resource: { buffer: this.kamB } }, { binding: 8, resource: this.gor[y] }, { binding: 9, resource: this.gor['oz'] }, { binding: 10, resource: s }, { binding: 13, resource: this.gor['alb'] }] });
+        const g = (y, o = 'ort') => d.createBindGroup({ layout: this.L['son'], entries: [{ binding: 0, resource: { buffer: this.kamB } }, { binding: 8, resource: this.gor[y] }, { binding: 9, resource: this.gor['oz'] }, { binding: 10, resource: s }, { binding: 13, resource: this.gor['alb'] }, { binding: 14, resource: this.gor[o] }] });
+        this.g['ort'] = g('yay', 'bos');
         {
             const t = d.createTexture({ size: [w, h], format: 'rgba8unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT | T });
             this.hedef.push(t);
@@ -281,7 +330,7 @@ export class Cizer {
         const gi = [-gun[0], -gun[1], -gun[2]], gs = bir(cap(gi, [0, 1, 0])), gy = cap(gs, gi), r = b.golgeYari, tx = 2 * r / this.ayar.golge;
         const c0 = b.golgeMerkez, u0 = Math.round(ic(c0, gs) / tx) * tx, v0 = Math.round(ic(c0, gy) / tx) * tx, w0 = ic(c0, gi) - 24, gg = [gs[0] * u0 + gy[0] * v0 + gi[0] * w0, gs[1] * u0 + gy[1] * v0 + gi[1] * w0, gs[2] * u0 + gy[2] * v0 + gi[2] * w0];
         const gvp = carp(new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / 48, 0, 0, 0, 0, 1]), bakisM(gg, gs, gy, gi));
-        const kb = new Float32Array(100);
+        const kb = new Float32Array(104);
         kb.set(vp, 0);
         kb.set(gvp, 16);
         kb.set([...b.goz, this.saat], 32);
@@ -298,7 +347,11 @@ export class Cizer {
             kb.set([Math.cos(a), Math.sin(a), ORT_DUZEY - 1, 0], 60);
             kb.set(o.sh.map(x => x * li), 64);
         }
-        q.writeBuffer(this.kamB, 0, kb.buffer, 0, 400);
+        {
+            const nk = (v) => gun[0] * v[0] + gun[1] * v[1] + gun[2] * v[2];
+            kb.set([nk(sag), nk(yuk), -nk(ile), this.ayar.ort ? 1 : 0], 100);
+        }
+        q.writeBuffer(this.kamB, 0, kb.buffer, 0, 416);
         const tg = 1 / izd;
         q.writeBuffer(this.gokB, 0, new Float32Array([sag[0] * tg * or, sag[1] * tg * or, sag[2] * tg * or, 0, yuk[0] * tg, yuk[1] * tg, yuk[2] * tg, 0, ...ile, 0]));
         // kademeler: görünmeyenler elenir, her kademe tek çizim çağrısı
@@ -414,6 +467,8 @@ export class Cizer {
             tam(this.gor['a'], 'sx', 'sx', S ? { timestampWrites: { querySet: S, beginningOfPassWriteIndex: 6 } } : {});
             tam(this.gor['b'], 'sy', 'sy', {});
         }
+        if (this.ayar.ort)
+            tam(this.gor['ort'], 'ort', 'ort', {});
         tam(this.ldr, 'son', 'son', S && !this.ayar.sac ? { timestampWrites: { querySet: S, beginningOfPassWriteIndex: 6 } } : {});
         tam(this.bag.getCurrentTexture().createView(), 'ekran', 'ekran', S ? { timestampWrites: { querySet: S, endOfPassWriteIndex: 7 } } : {});
         const ok = this.okuB.find(x => x.bos);

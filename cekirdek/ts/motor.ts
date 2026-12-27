@@ -1,10 +1,10 @@
 /** WASM çekirdeğine ince köprü. Kemik paleti, kişi kaydı ve kapsüller JS'e hiç kopyalanmaz; görünümler doğrudan WASM belleğine bakar. */
 export interface Disa {
   memory?: WebAssembly.Memory; kur(k: number): void; yerlesim(i: number): number; oyun_karesi(dt: number): number; inceleme_karesi(dt: number, ates: number, olum: number, kanama: number): void; biyo_sar(s: number): void; darbe_ver(x: number, z: number): void;
-  girdi_paketi_al(): number; paket_ver(n: number): number; istemci_sifirla(): void; yerel_oda(bot: number): void; yerel_girdi(n: number): void; yerel_adim(): number; isci_sayisi(): number; yardim(): number; vur_ver(bolge: number, x: number, z: number): void; durus(egil: number, kay: number): void; bot_beceri(b: number): void;
+  girdi_paketi_al(): number; paket_ver(n: number): number; istemci_sifirla(): void; yerel_oda(bot: number): void; yerel_tablo(): number; yerel_tur(): void; tablo(i: number): number; yerel_girdi(n: number): void; yerel_adim(): number; isci_sayisi(): number; yardim(): number; vur_ver(bolge: number, x: number, z: number): void; durus(egil: number, kay: number): void; bot_beceri(b: number): void;
 }
 /** cikti dizisinin alanları (wasm_ecs_core.rs, bitir) */
-export const C = { YER: 0, GOZ: 3, GOZR: 6, CAN: 9, MERMI: 10, DOLUM: 11, NISAN: 12, OLUM: 13, SKOR: 14, OLDU: 15, ISABET: 16, DUZELT: 17, HATA: 18, KAYMA: 19, GECIK: 20, KUYRUK: 21, KAYIP: 22, ALINAN: 23, TIK: 24, HAZIR: 25, NABIZ: 26, ADR: 27, SPO2: 28, LAKTAT: 29, SOLUK: 30, BEBEK: 31, TER: 32, KIZAR: 33, SOLGUN: 34, TITRE: 35, KAN: 36, TEPME: 45, TEPMEY: 46, SEKME: 47, ATES: 48, ZEMIN: 49, TAKIM: 53, OLAY: 55, BOLGE: 56, EGIL: 57, KAY: 58, VUR: 59, BURK: 60, ZMP: 61, NISANGOZ: 62 } as const;
+export const C = { YER: 0, GOZ: 3, GOZR: 6, CAN: 9, MERMI: 10, DOLUM: 11, NISAN: 12, OLUM: 13, SKOR: 14, OLDU: 15, ISABET: 16, DUZELT: 17, HATA: 18, KAYMA: 19, GECIK: 20, KUYRUK: 21, KAYIP: 22, ALINAN: 23, TIK: 24, HAZIR: 25, NABIZ: 26, ADR: 27, SPO2: 28, LAKTAT: 29, SOLUK: 30, BEBEK: 31, TER: 32, KIZAR: 33, SOLGUN: 34, TITRE: 35, KAN: 36, TEPME: 45, TEPMEY: 46, SEKME: 47, ATES: 48, ZEMIN: 49, TAKIM: 53, NO: 54, OLAY: 55, BOLGE: 56, EGIL: 57, KAY: 58, VUR: 59, BURK: 60, ZMP: 61, NISANGOZ: 62 } as const;
 const SAYFA = 65536;
 
 export class Motor {

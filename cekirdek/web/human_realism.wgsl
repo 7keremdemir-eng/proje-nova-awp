@@ -20,6 +20,7 @@ struct Kam {
   ekran: vec2f, stil: f32, kumasN: f32,
   ort: vec4f,                     // 360° ışığın dönüşü (cos, sin), en pürüzlü düzey
   sh: array<vec4f, 9>,            // aynı ışığın yayılan payı (SH9)
+  gun: vec4f,                     // güneş yönü, görüş uzayında; w: ortam örtmesi açık
 }
 struct Kisi {
   yer: vec3f, kumas: f32,
@@ -51,6 +52,7 @@ struct Kapsul { a: vec3f, ra: f32, b: vec3f, rb: f32 }
 @group(1) @binding(7) var tYerAo: texture_2d<f32>; // yerde kutu diplerinin gölgesi
 @group(1) @binding(9) var tRenk: texture_2d<f32>;  // gerçek kafa taramasının fotoğraf rengi (elde aynı tona ayarlı model)
 @group(1) @binding(10) var tOrtam: texture_2d<f32>;
+@group(1) @binding(11) var tTarama: texture_2d<f32>; // dışarıdan yüklenen taramanın kendi fotoğrafı
 @group(1) @binding(8) var tKiris: texture_2d<f32>; // mimik kırışığının eğimi (xy), sakal bölgesi (z)
 
 // ------------------------------------------------------------------ yardımcılar
@@ -114,7 +116,7 @@ fn bagla(g: KG, no: u32) -> Son {
   if (mal == 0u || (mal == 3u && (g.kum < 0 || k.kumas < 0.0))) { let t = no * KEMIK; p += kasSis(g.p, dirsek(palet[(t + UK2_L) * 2u], palet[(t + OK1_L) * 2u]), dirsek(palet[(t + UK2_R) * 2u], palet[(t + OK1_R) * 2u]), k.sac.w); }
   let q = harman(no * KEMIK, g.b, g.w);
   if (mal == 1u) {                                          // göz: kendi merkezinde döner
-    let mer = select(vec3f(-0.0302, 1.69046, 0.13089), vec3f(0.0302, 1.69046, 0.13089), g.p.x > 0.0);
+    let mer = select(vec3f(-0.03057, 1.68886, 0.12951), vec3f(0.03057, 1.68886, 0.12951), g.p.x > 0.0);
     let b = sakkad(k); let y = vec4f(0.0, sin(b.x * 0.5), 0.0, cos(b.x * 0.5)); let x = vec4f(-sin(b.y * 0.5), 0.0, 0.0, cos(b.y * 0.5)); let d = qmul(y, x); p = mer + qdon(d, p - mer); n = qdon(d, n); o.q = qmul(q.r, d);
   }
   o.p = dqNokta(q, p); o.n = qdon(q.r, n); if (mal == 2u && g.m.w == 0u) { let u = f32(1.0) * g.uv.y * g.uv.y * 2.6; o.p += (k.sac.xyz + vec3f(sin(K.t * 5.3 + g.p.x * 60.0), 0.3 * sin(K.t * 7.9 + g.p.z * 70.0), cos(K.t * 4.1 + g.p.z * 50.0)) * 0.0011 * (1.0 - K.stil * 0.6)) * min(u, 1.0); }
@@ -235,17 +237,17 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
   if (mal == 0u && abs(v.yerel.x) < 0.16 && v.yerel.y > 1.38 && v.yerel.y < tYaka(v.yerel) - 0.030) { discard; }   // tişörtün altındaki deri: yaka kenarını delemez
   var s = golge(v.p, n, v.c.xy);   // atılacak pikseller elendikten sonra
   if (mal == 0u) { // ---------------- deri
-    let td = textureSample(tDeri, orn, v.uv).rgb; let tn = textureSample(tDeriN, orn, v.uv).rgb; let gz = textureSample(tGozenek, orn, v.uv * 9.0).rgb; let gz2 = textureSample(tGozenek, orn, v.uv * 23.0 + 0.37).rgb; let kr = textureSample(tKiris, orn, v.uv).rgb;
+    let tara = v.renk > 0.5; let td = select(textureSample(tDeri, orn, v.uv).rgb, vec3f(0.12, 0.13, 0.0), tara); let tn = select(textureSample(tDeriN, orn, v.uv).rgb, vec3f(0.50196, 0.50196, 0.3), tara); let gz = textureSample(tGozenek, orn, v.uv * 9.0).rgb; let gz2 = textureSample(tGozenek, orn, v.uv * 23.0 + 0.37).rgb; let kr = select(textureSample(tKiris, orn, v.uv).rgb, vec3f(0.50196, 0.50196, 0.0), tara);
     let yakin = smoothstep(5.0, 0.8, uzak); let gn = n; let el = step(v.yerel.y, 1.4); let e = (tn.xy - 0.50196) * 1.15 + ((gz.xy - 0.50196) * mix(0.16, 0.85, el) * (1.0 - 0.45 * tn.z) + (gz2.xy - 0.50196) * 0.22) * yakin + (kr.xy - 0.50196) * clamp(0.22 - v.ger * 3.2, 0.0, 1.35) * 1.15;
-    // kısa sakal: 1.1 mm aralıklı kökler, her birinden aşağı kısa kıl; uzakta aynı örtmeyle ton olur
-    let sk = sakalKil(v.uv * vec2f(480.0, 440.0), kr.z, max(max(abs(du1.x), abs(du2.x)), max(abs(du1.y), abs(du2.y))) * 460.0); var kil = max(td.b, sk.x * 0.55); let bon = 1.0 - smoothstep(0.02, 0.35, td.b); n = egil(n, dp1, dp2, du1, du2, -e * mix(0.4, 1.0, bon) + vec2f(sk.y, 0.0) * yakin);
+    // kısa sakal fotoğrafın içinde; ayrıca çizilmez
+    let kil = td.b; let bon = 1.0 - smoothstep(0.02, 0.35, td.b); n = egil(n, dp1, dp2, du1, du2, -e * mix(0.4, 1.0, bon));
     // ter: damlacıklar, eşiği terle inen hücreler
     let dam = gurultu(v.yerel * 900.0) * 0.6 + gurultu(v.yerel * 420.0) * 0.4; let damla = smoothstep(0.86 - 0.30 * k.ter, 0.92 - 0.27 * k.ter, dam) * k.ter * yakin * (1.0 - el * 0.5);
     // kan ve melanin: Beer-Lambert soğurma
     let bolge = v.ek.y; let dudak = smoothstep(0.42, 0.6, td.g); var hb = td.g * (1.0 - 0.55 * k.solgun * (1.0 - 0.35 * dudak)) + bolge * (0.34 * k.kizar + 0.030 * k.nabiz * (0.4 + k.kizar)) - 0.06 * k.solgun * bolge; hb = max(hb * (1.0 - 0.80 * v.ek.w), 0.015);
     let mor = clamp((0.975 - k.kavrama.y) * 9.0, 0.0, 1.0); let sigH = vec3f(0.36 + 1.5 * mor, 1.95, 1.72 - 0.5 * mor); let mel = td.r * (0.55 + k.ten * 8.0);
     // temel renk fotoğraftır; melanin ve kan yalnız fotoğrafın çekildiği andan farkı kadar soğurur (kızarma, solma, basınç, ten)
-    let foto = pow(textureSample(tRenk, orn, v.uv).rgb, vec3f(2.2)); var alb = foto * exp(-(mel - td.r * 1.35) * 1.55 * vec3f(1.0, 1.50, 2.35)) * exp(-hb * sigH + td.g * vec3f(0.36, 1.95, 1.72)); alb = mix(alb, alb * vec3f(1.05, 1.02, 0.90), 0.30 * k.solgun);
+    var fr = textureSample(tRenk, orn, v.uv).rgb; if (tara) { fr = textureSampleGrad(tTarama, orn, v.uv, du1, du2).rgb; } let foto = pow(fr, vec3f(2.2)); var alb = foto * exp(-(mel - td.r * 1.35) * 1.55 * vec3f(1.0, 1.50, 2.35)) * exp(-hb * sigH + td.g * vec3f(0.36, 1.95, 1.72)); alb = mix(alb, alb * vec3f(1.05, 1.02, 0.90), 0.30 * k.solgun);
     alb *= 1.0 - kr.z * vec3f(0.10, 0.09, 0.07); alb = mix(alb, vec3f(0.030, 0.021, 0.016), kil * 0.92); alb *= mix(1.0, 0.80, (1.0 - gz.z) * yakin * 0.6);
     let nl = dot(n, L); let nlg = dot(gn, L); let nv = max(dot(n, V), 0.02); let H = normalize(L + V); let nh = max(dot(n, H), 0.0); let vh = max(dot(V, H), 0.0);
     // yayılan ışık: kırmızı en geniş sarar (ön bütünleştirilmiş saçılma yaklaşımı), ekran uzayı bulanıklığı üstüne gelir
@@ -310,19 +312,13 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
   if (tuy > 0.0) { c += tuy * sqrt(alb) * 0.42 * (K.gunesR * nl * s * charlie(max(dot(n, H), 0.0), nv, nl, 0.42) + yayilan(n) * golgelik * pow(max(1.0 - nv, 1e-4), 3.0) * 0.5); }   // pamuk tüyü: Charlie parlaması
   return cik(vec3f(0.0), 0.0, c, v.p);
 }
-/// Sakal kökleri. Dönen: örtme, yan eğim.
-fn sakalKil(u: vec2f, b: f32, fw: f32) -> vec2f {
-  if (b < 0.02) { return vec2f(0.0); } let ince = 1.0 - smoothstep(0.30, 0.75, fw); let ort = 0.36 * smoothstep(0.05, 0.75, b); if (ince <= 0.0) { return vec2f(ort, 0.0); }
-  let t = floor(u); var o = 0.0; var eg = 0.0;
-  for (var i = -1; i <= 0; i++) { for (var j = -1; j <= 1; j++) { let h = t + vec2f(f32(j), f32(i)); let a = karma(vec3f(h, 3.0)); let c = karma(vec3f(h, 11.0)); if (karma(vec3f(h, 23.0)) > b * 1.15) { continue; } let q = u - h - vec2f(a, c); let yn = vec2f((a - 0.5) * 0.7, 1.0); let s = clamp(q.y, 0.0, 0.62); let w = q - yn * s; let y = w.x; let k = (1.0 - smoothstep(0.045, 0.115 + fw * 0.5, length(w))) * (1.0 - 0.45 * s); if (k > o) { o = k; eg = clamp(y * 14.0, -1.0, 1.0) * k; } } }
-  return vec2f(mix(ort, o, ince), eg * 0.9 * ince);
-}
 fn kareV(x: vec3f) -> vec3f { return x * x; }
 
 // ------------------------------------------------------------------ ekran uzayında deri altı saçılma (iki geçiş, 13 örnek)
 @group(0) @binding(8) var tYay: texture_2d<f32>;
 @group(0) @binding(9) var tOz: texture_2d<f32>;
 @group(0) @binding(13) var tAlb: texture_2d<f32>;
+@group(0) @binding(14) var tOrt: texture_2d<f32>;
 @group(0) @binding(10) var ornK: sampler;
 struct TE { @builtin(position) c: vec4f, @location(0) uv: vec2f }
 @vertex fn vs_tam(@builtin(vertex_index) i: u32) -> TE { let u = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return TE(vec4f(u * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0), u); }
@@ -335,10 +331,25 @@ fn sac(uv: vec2f, yon: vec2f) -> vec4f {
 }
 @fragment fn fs_sacx(v: TE) -> @location(0) vec4f { return sac(v.uv, vec2f(1.0, 0.0)); }
 @fragment fn fs_sacy(v: TE) -> @location(0) vec4f { return sac(v.uv, vec2f(0.0, 1.0)); }
+/// Ekran uzayında görünürlük, yarım çözünürlük. r: GTAO (Jimenez 2016, iki dilim, kosinüs ağırlıklı kapalı integral), g: güneşe doğru kısa temas gölgesi, b: 1 / uzaklık (büyütürken kenar korumak için).
+fn gorYer(uv: vec2f) -> vec3f { let u = 1.0 / max(textureSampleLevel(tOz, ornK, uv, 0.0).a, 1e-3); let d = vec3f((uv.x * 2.0 - 1.0) * K.ekran.x / K.ekran.y, 1.0 - uv.y * 2.0, -K.izd); return normalize(d) * u; }
+fn acosH(x: f32) -> f32 { let y = abs(x); let a = (1.5707963 - 0.1565827 * y) * sqrt(max(1.0 - y, 0.0)); return select(PI - a, a, x >= 0.0); }
+@fragment fn fs_ort(v: TE) -> @location(0) vec4f {
+  let iz = textureSampleLevel(tOz, ornK, v.uv, 0.0).a; if (iz < 0.02) { return vec4f(1.0, 1.0, iz, 1.0); }
+  let p = gorYer(v.uv); let b = 1.0 / K.ekran; let xa = gorYer(v.uv + vec2f(b.x, 0.0)) - p; let xb = p - gorYer(v.uv - vec2f(b.x, 0.0)); let ya = gorYer(v.uv - vec2f(0.0, b.y)) - p; let yb = p - gorYer(v.uv + vec2f(0.0, b.y)); let n = normalize(cross(select(xb, xa, dot(xa, xa) < dot(xb, xb)), select(yb, ya, dot(ya, ya) < dot(yb, yb)))); let V = normalize(-p);
+  let ig = fract(52.9829189 * fract(dot(v.c.xy, vec2f(0.06711056, 0.00583715)))); let yar = clamp(0.35 * length(p), 0.035, 0.45); let ey = yar * K.izd * 0.5 / -p.z; let el = vec2f(K.ekran.y / K.ekran.x, 1.0) * min(ey, 0.12); var top = 0.0;
+  for (var s = 0; s < 2; s++) { let fi = (f32(s) + ig) * 1.5707963; let y = vec2f(cos(fi), sin(fi)); let yd = vec3f(y, 0.0); let ok = yd - V * dot(yd, V); let ek = normalize(cross(yd, V)); let pn = n - ek * dot(n, ek); let pl = max(length(pn), 1e-4); let g = sign(dot(ok, pn)) * acosH(clamp(dot(pn, V) / pl, -1.0, 1.0)); var h = vec2f(-1.0);
+    for (var t = 0; t < 4; t++) { let a = (f32(t) + fract(ig * 7.0 + 0.35)) * 0.25; let o = y * vec2f(1.0, -1.0) * el * (a * a + 0.006); let d1 = gorYer(v.uv + o) - p; let d2 = gorYer(v.uv - o) - p; let l1 = length(d1); let l2 = length(d2); let k = clamp(vec2f(2.0) - 2.0 * vec2f(l1, l2) / yar, vec2f(0.0), vec2f(1.0)); h = max(h, mix(vec2f(-1.0), vec2f(dot(d1, V) / max(l1, 1e-5), dot(d2, V) / max(l2, 1e-5)), k)); }
+    let h1 = g + clamp(acosH(h.x) - g, -1.5707963, 1.5707963); let h2 = g + clamp(-acosH(h.y) - g, -1.5707963, 1.5707963); let cg = dot(pn, V) / pl; let sg = sin(g); top += pl * 0.25 * ((-cos(2.0 * h1 - g) + cg + 2.0 * h1 * sg) + (-cos(2.0 * h2 - g) + cg + 2.0 * h2 * sg)); }
+  var tem = 1.0; if (K.stil < 0.5 && dot(n, K.gun.xyz) > 0.12) { let boy = clamp(0.035 * length(p), 0.02, 0.10); for (var i = 0; i < 8; i++) { let q = p + n * (0.0025 * length(p)) + K.gun.xyz * boy * (f32(i) + 0.3 + ig * 0.7) / 8.0; let e = vec2f(q.x * K.ekran.y / K.ekran.x, -q.y) * K.izd / -q.z * 0.5 + 0.5; if (any(e < vec2f(0.0)) || any(e > vec2f(1.0))) { break; } let f = length(q) - 1.0 / max(textureSampleLevel(tOz, ornK, e, 0.0).a, 1e-3); if (f > 0.0015 * length(p) && f < boy * 0.7) { tem = f32(i) / 10.0; break; } } }
+  return vec4f(clamp(top * 0.5, 0.0, 1.0), tem, iz, 1.0);
+}
+/// Yarım çözünürlükten kenar koruyarak büyütme: 4 x 4 komşu, uzaklığı benzeyenler.
+fn ortulu(uv: vec2f, iz: f32) -> vec2f { let b = 1.0 / vec2f(textureDimensions(tOrt)); let u0 = (floor(uv / b - 0.5) + 0.5) * b; var t = vec2f(0.0); var w = 1e-4; for (var y = -1; y <= 2; y++) { for (var x = -1; x <= 2; x++) { let q = textureSampleLevel(tOrt, ornK, u0 + vec2f(f32(x), f32(y)) * b, 0.0); let k = exp(-abs(q.b / max(iz, 1e-3) - 1.0) * 60.0); t += q.rg * k; w += k; } } return (t + 1e-4) / w; }
 // ACES (Hill uyarlaması) + filmsi hafif karartma
 fn aces(x: vec3f) -> vec3f { let a = mat3x3f(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x; let b = (a * (a + 0.0245786) - 0.000090537) / (a * (0.983729 * a + 0.4329510) + 0.238081); return clamp(mat3x3f(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * b, vec3f(0.0), vec3f(1.0)); }
 @fragment fn fs_son(v: TE) -> @location(0) vec4f {
-  let a = textureSampleLevel(tYay, ornK, v.uv, 0.0); let b = textureSampleLevel(tOz, ornK, v.uv, 0.0); let q = textureSampleLevel(tAlb, ornK, v.uv, 0.0).rgb; var c = (a.rgb * q * q + b.rgb) * K.pozlama; let e = v.uv - 0.5; c *= 1.0 - dot(e, e) * 0.35; c = aces(c); let g = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(g, 1.0);
+  let a = textureSampleLevel(tYay, ornK, v.uv, 0.0); let b = textureSampleLevel(tOz, ornK, v.uv, 0.0); let q = textureSampleLevel(tAlb, ornK, v.uv, 0.0).rgb; var c = a.rgb * q * q + b.rgb; if (K.gun.w > 0.5 && b.a > 0.02) { let o = ortulu(v.uv, b.a); c *= mix(1.0, o.x, 0.62 - 0.27 * K.stil) * mix(1.0, o.y, 0.42); } c *= K.pozlama; let e = v.uv - 0.5; c *= 1.0 - dot(e, e) * 0.35; c = aces(c); let g = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(g, 1.0);
 }
 
 /// Ekrana son geçiş, ekranın kendi çözünürlüğünde: örneksiz çizimde kenar yumuşatma (FXAA), küçük çizimde keskinleştirme.

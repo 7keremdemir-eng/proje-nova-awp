@@ -139,6 +139,11 @@ unsafe fn olaylar(w: *mut Dunya) -> usize { unsafe {
 #[unsafe(no_mangle)] pub extern "C" fn yerel_girdi(n: u32) { unsafe { let w = dunya(); let n = (n as usize).min((*w).yuz.ag.len()); let i = (*w).oda_no; (*w).oda.girdi(i, &(&(*w).yuz.ag)[..n]); } }
 /// Yerel odayı bir adım yürütür; yayın adımıysa paketi ağ tamponuna yazar ve boyunu döner.
 #[unsafe(no_mangle)] pub extern "C" fn yerel_adim() -> u32 { unsafe { let w = dunya(); let kv = &(*w).kv; (*w).oda.ilerle(kv, |_, _| {}); if (*w).oda.tik % YAYIN == 0 { (*w).oda.paket((*w).oda_no, &mut (&mut (*w).yuz.ag)[..DATAGRAM]) as u32 } else { 0 } } }
+/// Yerel odanın skor tablosunu ağ tamponuna yazar (paket_ver ile okunur). tur: herkesi yeniden doğurur, sayıları sıfırlar.
+#[unsafe(no_mangle)] pub extern "C" fn yerel_tablo() -> u32 { unsafe { let w = dunya(); (*w).oda.tablo(&mut (*w).yuz.ag) as u32 } }
+#[unsafe(no_mangle)] pub extern "C" fn yerel_tur() { unsafe { (*dunya()).oda.tur(); } }
+/// Skor tablosunun i. satırı (bitler: no 0-5, takım 6, bot 7, vurduğu 8-15, öldüğü 16-23, dolu 24).
+#[unsafe(no_mangle)] pub extern "C" fn tablo(i: u32) -> u32 { unsafe { (&(*dunya()).istemci.tab).get(i as usize).copied().unwrap_or(0) } }
 
 #[cfg(test)]
 mod tests {
