@@ -4,7 +4,7 @@
 import * as G from './oyun.js?v=30';
 import { BombaMaci, Plan, KS, BIPLER, asama, basamak, HARF, BOYLAR, siteler, yapar, gizle } from './kurma.js?v=6';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
-import { View, load as models, LOOKS, tidy } from './gorunum.js?v=41';
+import { View, load as models, LOOKS, tidy } from './gorunum.js?v=42';
 import { Net, newCode, newId } from './ag.js?v=21';
 import * as KON from './hal.js?v=10';
 import * as S from './ses.js?v=17';
@@ -267,7 +267,7 @@ const uniq = (n, id) => { let s = n, i = 2; while ([...men.values()].some(m => m
 const roster = () => [...men.values()].map(m => ({ id: m.id, name: m.name, team: m.team, bot: !!m.bot, hp: Math.ceil(m.hp), alive: m.alive, wait: !!m.wait, k: m.k || 0, d: m.d || 0, y: m.y || 0, adim: m.adim || 0, gor: m.gor })), people = () => [...men.values()].filter(m => !m.bot);
 const share = to => { if (phase === 'lobi') sigdir(); if (host && phase === 'lobi' && !solo()) for (const x of men.values()) if (x.team > 1) x.team %= 2; const m = { k: 'oda', phase, size, tur, harita: G.MAP, help, kural: phase === 'lobi' ? kuralSec : kuralNo, alan: match && tur === 'bolge' ? [match.zone, match.own] : null, score, left, l: roster(), son: phase === 'son' ? last : null, bot: set.bot, tut: phase === 'mac' && tut ? late2().map(m => m.name) : null, seri: odaSeri, sn: seriNo, kur: match && match.durum ? match.durum() : null, oy: [...oylar.values()] }; if (!net) return; if (!m.kur) return to ? net.send(to, m) : net.all(m); for (const id of to ? [to] : [...net.peers.keys()]) net.send(id, { ...m, kur: gizle(m.kur, takimi(id)) }); };
 // Maç, görüntü herkeste hazır olunca başlar. tut: bekleme başladığı an; 20 saniyede inmeyen misafir beklenmez, hazır olunca doğar
-let tut = 0; const drawnMap = () => view.map === G.MAP, late2 = () => match ? people().filter(m => m.id !== ID && !m.away && (match.men.get(m.id) || {}).yuk) : [];
+let tut = 0, inis = 0, iniyor = false; const drawnMap = () => view.map === G.MAP && !iniyor, late2 = () => match ? people().filter(m => m.id !== ID && !m.away && (match.men.get(m.id) || {}).yuk) : [];
 const held = () => { if (!tut) return false; if (!drawnMap() || late2().length && now() - tut < 20) return true; tut = 0; if (net) share(); return false; };
 function loadNote() { const on = phase === 'mac' && (!drawnMap() || !!tut || !host && bekleyen !== null); if (on !== document.body.classList.contains('yuk')) document.body.classList.toggle('yuk', on); if (!on) return; const l = host ? late2().map(m => m.name) : bekleyen || []; txt($('yukad'), drawnMap() ? 'Harita hazır' : `${G.MAPS[G.MAP].ad} yükleniyor`); txt($('yuknot'), drawnMap() ? l.length ? `${l.join(', ')} için bekleniyor` : 'Maç başlıyor' : 'Maç, harita inince başlar. İlk açılışta bağlantına göre biraz sürebilir.'); }
 let bekleyen = null;
@@ -276,7 +276,8 @@ const GENEL = G.MAPS.filter(m => !m.tur).length, ozelH = t => G.MAPS.findIndex(m
 /** Mod değişince: modun kendi haritası varsa ona geçilir, moddan çıkınca önceki haritaya dönülür */
 function haritaUydur() { const oz = ozelH(set.tur); let h = G.MAP; if (oz >= 0) { if (uygun(h, '')) set.harita0 = h; h = oz; } else if (!uygun(h)) h = uygun(set.harita0, '') ? set.harita0 : 0; if (h !== G.MAP) { set.harita = h; land(h); } }
 // harita: kurallar o anda, görüntü dokular inince değişir
-function land(i, n = 0) { if (i !== G.MAP) pings.clear(); view.change(i).then(async () => { await haritaHazirla(); still = true; if (net && !host && net.hostId && drawnMap()) net.send(net.hostId, { k: 'hazir', h: G.MAP }); }, () => { if (n < 8) setTimeout(() => { if (i === G.MAP) land(i, n + 1); }, 2500); }); }
+/** Haritayı değiştirir. Yeni harita bütünüyle hazırlanana kadar maç başlamaz, yükleme ekranı durur */
+function land(i, n = 0) { const yeni = view.map !== i, no = yeni ? ++inis : inis; if (yeni) iniyor = true; if (i !== G.MAP) pings.clear(); view.change(i).then(async () => { if (yeni) try { await haritaHazirla(); } finally { if (no === inis) { iniyor = false; fps0(); } } still = true; if (net && !host && net.hostId && drawnMap()) net.send(net.hostId, { k: 'hazir', h: G.MAP }); }, () => { if (n < 8) setTimeout(() => { if (i === G.MAP) land(i, n + 1); }, 2500); }); }
 function seat(id, nm) { const c = [0, 1].map(t => people().filter(m => m.team === t && m.id !== id).length); man({ id, name: nm, team: c[0] <= c[1] ? 0 : 1, bot: false }); }
 const NAMES = ['Kerem', 'Selin', 'Bora', 'Ece', 'Tuna', 'Mert', 'Defne', 'Ozan', 'Nil', 'Arda'];
 function bots() { for (const m of [...men.values()]) if (m.bot) men.delete(m.id); let n = 0; for (const t of [0, 1]) for (let k = people().filter(m => m.team === t).length; k < size; k++) { const m = man({ id: 'bot' + n, name: 'Bot ' + NAMES[n], team: t, bot: true }); outfit(m); n++; } }
@@ -542,7 +543,7 @@ let sonGiden = 0; const ekle = dt => { if (net && !host && phase === 'mac') left
 { let last = 0; try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' }))); w.onmessage = () => { const t = now(), d = min(.1, t - last); last = t; if (document.hidden && host && net && phase === 'mac') advance(d, t); }; } catch {} }
 function frame(ms) {
   requestAnimationFrame(frame); const t = ms / 1000, dt = min(.1, t - was || .016); was = t; if (dt > 0) { fps = lerp(fps, 1 / dt, .1); ort = lerp(ort, min(dt, .034), 1 - Math.exp(-dt / 2)); } if (phase !== 'mac') { ort = 1 / 60; low = -2; } if (phase === 'mac' && !paused && !document.hidden) kareler[min(250, Math.round(dt * 1000))]++; if (net) net.busy = phase === 'mac'; loadNote(); poll(dt); if (touch && rot !== (innerHeight > innerWidth && !duzSayfa())) fit(); if (phase !== 'lobi' && keskin) { keskin = false; view.size(W, H, ratio()); } if (phase === 'lobi') { if (sub === 'asker') { still = true; if (keskin) { keskin = false; view.size(W, H, ratio()); } return shop(t, dt); } if (still) { still = false; keskin = true; view.size(W, H, min(2, Math.sqrt(3e6 / (W * H)))); for (let i = 0; i < 3; i++) manga(); etiketle(); } return; } if (phase === 'son' && !$('panel').hidden) { if (enIyi() && genisSon()) { spinA += dt * .35; vitrin(t, dt, true, enIyi()); } return; } if (replay) return playback(dt, t);
-  advance(dt, t); kosAdim(); if (phase === 'lobi') return; const T = now();
+  if (phase === 'mac' && !drawnMap()) return; advance(dt, t); kosAdim(); if (phase === 'lobi') return; const T = now();
   turn = [swipe[0], swipe[1]]; swipe = [0, 0]; const g = GUNS[gun.w], z = body.ads, want = lerp(set.fov + ((body.slide ? 6 : 0) + (hypot(body.v[0], body.v[2]) > 6 ? 4 : 0)) * set.sars, 2 * Math.atan(Math.tan(set.fov * PI / 360) / g.zoom) * 180 / PI, z); fov = lerp(fov, want, 1 - Math.exp(-18 * dt)); if (alive() && me().hp < 35 && now() - hurtT < 5 && t - beat > .95) { beat = t; S.heart(); } const ok = alive(), scoped = ok && G.durbunlu(gun.w) && z > .85; S.ear(ok ? G.eye(body) : view.cam.position.toArray(), view.cam.rotation.y);
   mood(dt); shoot(T); const list = [], bak = ok ? null : seyir(); if (ok) bakilan = null; for (const m of men.values()) { list.push({ id: m.id, hp: m.hp, look: m.gor && tidy(m.gor), name: m.name, team: m.team, s: m.id === ID ? body : m.s, w: m.id === ID ? gun.w : m.w, alive: m.alive && (m.id === ID || m.bot && host || m.buf.length > 0), safe: m.safe > T, hide: m.id === ID || m.id === bakilan }); if (m.id !== ID && m.alive) { const f = Math.floor(m.s.step / PI); if (feet.get(m.id) !== f) { feet.set(m.id, f); if (m.s.ground && hypot(m.s.v[0], m.s.v[2]) > 3 && m.s.low < .5 && me() && m.team !== me().team) heard(m.id, m.s.p, 'adim'); if (m.s.ground && m.s.low < .5 && hypot(m.s.v[0], m.s.v[2]) > 3) sesVer(m, hypot(m.s.v[0], m.s.v[2]) > 6 ? 'kosu' : 'adim'); if (m.s.ground && hypot(m.s.v[0], m.s.v[2]) > 3) S.step(m.s.p, G.stuff(m.s.p), m.s.low > .5, !G.sees(ear(), [m.s.p[0], m.s.p[1] + 1, m.s.p[2]]), hypot(m.s.v[0], m.s.v[2]) > 6); } } if (m.s.vur) m.s.vur.k *= Math.exp(-9 * dt); }
   if (kosu && kosu.riz && kosu.t >= 0) { const g = nerede(kosu.riz, kosuT()); if (g && hypot(g.p[0] - body.p[0], g.p[2] - body.p[2]) > .9) { const s = kosu.g ||= G.fresh(g.p[0], g.p[2], g.yon); s.p = g.p; s.yaw = g.yon; s.v = [-Math.sin(g.yon) * g.hiz, 0, -Math.cos(g.yon) * g.hiz]; s.step += g.hiz * dt * G.adimHizi(g.hiz); s.ground = true; list.push({ id: 'hayalet', look: set.gor, team: 0, s, w: -1, alive: true, hayal: true }); } }
@@ -606,11 +607,13 @@ function pace(dt) {
 // ---- Hazırlık ---- Gölgelendirici, kılık, silah ve ayrıntı düzeylerinin ilk çizimi ekran kartını bekletir. Hepsi yükleme ekranında bir kez çizilir, maçta ilk kez görülen bir şey kalmaz
 const ORNEK = [0, 1, 2, 3].map(i => ({ id: 'isin' + i, hp: 100, look: { d: i, b: i, y: i % 3 }, team: i % 2, alive: true })), UZAK = [[3, 20], [8, 3], [20, 8]], ELDE = [...G.SILAH, G.BICAK];
 /** k. örnek kare: dört kılık, üç uzaklık (askerin üç ayrıntı düzeyi), elde ve askerlerde sırayla bütün silahlar */
-function ornekKare(k) {
+function ornekKare(k, is = null) {
   const [x, z] = G.SPAWNS[0][0], s = G.fresh(x, z, G.yon(x, z)), d = G.look(s.yaw, 0), w = ELDE[k % ELDE.length]; view.cam.position.set(...G.eye(s)); view.cam.rotation.set(0, s.yaw, 0);
   for (const [i, o] of ORNEK.entries()) { const u = UZAK[k % 3][i >> 1], y = i % 2 ? .6 : -.6; o.w = ELDE[(k + i) % ELDE.length]; o.s = G.fresh(x + d[0] * u - d[2] * y, z + d[2] * u + d[0] * y, s.yaw + PI); }
-  view.render({ id: ID, alive: true, at: G.eye(s), s, a: { ...gun, w }, gun: GUNS[w], fov: set.fov, scoped: false, team: 0, look: set.gor, nade: -1, turn: [0, 0], running: false }, ORNEK, .016, k * .016);
+  view.render({ id: ID, alive: true, at: G.eye(s), s, a: { ...gun, w }, gun: GUNS[w], fov: set.fov, scoped: false, team: 0, look: set.gor, nade: -1, turn: [0, 0], running: false, is }, ORNEK, .016, k * .016);
 }
+/** Bomba modunun parçaları: sırttaki çanta, yerdeki bomba, kuran ve imha eden eller */
+function ornekBomba() { const p = G.SPAWNS[0][0]; view.tasiyan = ORNEK[0].id; view.c4([p[0], 0, p[1]], 5, 0); for (const k of ['kur', 'imha']) kirpmadan(() => ornekKare(0, { k, v: 1, adim: S.ADIM[k], kalan: 5, on: true })); view.tasiyan = null; view.c4(null); view.isUp = 0; ornekKare(0); }
 /** Kamera ne görürse görsün f içinde her şey çizilir */
 function kirpmadan(f) { const l = []; view.scene.traverse(o => { if (o.frustumCulled) { l.push(o); o.frustumCulled = false; } }); try { f(); } finally { for (const o of l) o.frustumCulled = true; } }
 /** Bu kademeden inince başka gölgelendirici gereken komşu kademe */
@@ -623,7 +626,7 @@ async function hazirlik(ilerle = () => {}) {
     trial = null; cap = easy = 0; climbT = 8; const zayif = view.soft(); if (zayif) lighter(5);
     for (const o of ORNEK) view.man(o.id, o.team, o.look).body.g.visible = false;
     for (let ilk = true; ; ilk = false) {
-      await view.onIsit(level()); ilerle(.6); for (let k = 0; k < (ilk ? ELDE.length : 3); k++) { kirpmadan(() => ornekKare(k)); await ara(); }
+      await view.onIsit(level(), S.ADIM.kur); ilerle(.6); for (let k = 0; k < (ilk ? ELDE.length : 3); k++) { kirpmadan(() => ornekKare(k)); await ara(); } ornekBomba(); await ara();
       if (zayif || grade >= 5) break; const f = () => ornekKare(2), t = now(), l = []; while (now() - t < .3) view.cost(f); for (let i = 0; i < 9; i++) l.push(view.cost(f)); if (l.sort((a, b) => a - b)[4] <= 14) break; lighter(1);
     }
     base = grade; ilerle(.8); const n = level(), q = komsu(); if (q > 0 && !zayif) { await view.hazirla(q); view.level(q); for (let k = 0; k < 3; k++) { kirpmadan(() => ornekKare(k)); await ara(); } view.level(n); ornekKare(0); }
@@ -645,9 +648,9 @@ async function hudProva() {
     }
   } finally { h.remove(); t.remove(); ort.remove(); }
 }
-/** Lobide harita değişince: yeni haritanın malzemeleri derlenir, bütünü bir kez çizilir */
+/** Harita değişince: yeni haritanın malzemeleri derlenir, bütünü bir kez çizilir */
 async function haritaHazirla() {
-  if (phase !== 'lobi' || hazirlaniyor) return; await view.hazirla(level()).catch(() => {}); const q = komsu(); if (q > 0) await view.hazirla(q).catch(() => {}); if (phase !== 'lobi' || hazirlaniyor) return;
+  if (hazirlaniyor) return; await view.hazirla(level()).catch(() => {}); const q = komsu(); if (q > 0) await view.hazirla(q).catch(() => {}); if (hazirlaniyor) return;
   const n = level(); for (const k of q > 0 ? [q, n] : [n]) { if (k !== n || q > 0) view.level(k); kirpmadan(() => ornekKare(0)); } view.sakla(ORNEK.map(o => o.id)); still = true;
 }
 function idle(t, dt) { const a = t * .06; view.cam.rotation.set(-.16, a + PI, 0); const p = [Math.sin(a) * -13, 6.5, Math.cos(a) * -17]; view.render({ alive: true, scoped: true, s: { ...G.fresh(p[0], p[2], a + PI), p: [p[0], 5, p[2]], pitch: -.2 }, a: gun, gun: GUNS[0], fov: 55, at: [p[0], 6.5, p[2]], team: 0 }, [], dt, t); }

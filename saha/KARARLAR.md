@@ -385,3 +385,14 @@ Oyuncu "5v5'te açılışta ve rakip görünce donuyor, fare basılıyken silah 
 | Ölünce ve doğunca basılı tuşlar unutulmaz (`birak`) | `loose()` fareyi de WASD'yi de bıraktırıyordu | Tuş basılıyken doğunca 2,5 sn'de 0 → 22 mermi, 0 → 12,4 m yol |
 
 Şarjör bitince 2,4 saniyelik doldurma (Tüfek) kuraldır, değişmedi. Telefonda ve çevrimiçi maçta ölçülmedi.
+
+## 29. tur: bomba modunda kahverengi ekran
+
+Oyuncu "ses geliyor, oyun akıyor ama ekran kahverengi" dedi. Bombayı taşıyan bot görünürken çanta askerin `sirt` parçasına takılıyordu; `don` modelli askerde o parça yok, her karede çizim çöküyordu. Taşıyan gözden kaybolana ya da bomba kurulana kadar görüntü gelmiyordu.
+
+| Karar | Neden |
+|---|---|
+| Çantanın yeri her modelde bulunan `sirtYer`den gelir (kalça + gövdenin dönüşü) | Parçanın varlığına bağlı kalmaz |
+| Sırttaki çanta, yerdeki bomba, kuran ve imha eden eller yükleme ekranında hazırlanır (`onIsit`, `ornekBomba`) | Bomba ilk kurulurken 376 ms donuyordu |
+| Yeni harita bütünüyle hazırlanana kadar maç başlamaz, "yükleniyor" ekranı durur (`iniyor`) | Mod seçip hemen girince harita maç içinde 1,4 sn donuyor, kademe de boşuna düşüyordu |
+| Yayından önce bütün oyun türleri baştan sona oynatılır, hata sayısı 0 olmalı | 28. turda yalnız Takım ölçülmüştü, bu hata görülmedi |
