@@ -59,7 +59,7 @@
 | Donanım modelden gelir, ayrı dosyada (`yapim/ekipman.py`): yelek, cep, telsiz, miğfer, kulaklık, eldiven, sırt çantası | Eski kutular düz ve az üçgenliydi. Bez kalınlığı, dikiş ve katman gölgesi geometriye ve köşe verisine pişer, çizimde ek geçiş yok | Göz denetimi: `ekipman_detay`, `takim_siniflari` |
 | Beş görünüş: saldırı, keşif, sıhhiye, ağır, yalın. Oyunu etkilemez, ağa yazılmaz | Askerler birbirinden ayırt edilsin, kimse görünüşle üstünlük almasın | Ürün ilkesi |
 | Donanım ayrı çizim programında, önce çizilir | Tek programda bütün malzemelerin kodu her piksele yük oluyordu | Üst beden, yalın sınıf: 2937 -> 2193 ms (yazılımla çizim) |
-| Model dosyası süzülerek sıkıştırılır | Yeni donanımla 16,8 MB olmuştu | 8,2 MB, eskisi 9,2 MB; konumlar 0,015 mm adıma yuvarlanır |
+| Model dosyası süzülerek sıkıştırılır | Yeni donanımla 16,8 MB olmuştu | 8,9 MB, eskisi 9,2 MB; konumlar 0,015 mm adıma yuvarlanır |
 | Göz kapağı kenarı göz yuvarına inen kapalı şerit | Dış göz köşesinde 1,6 mm'ye varan açıklık vardı | Köşe ışınlarıyla ölçüldü (`insan.py` çıktısı) |
 | Dinlenirken ağırlık bir bacakta, leğen 3° düşük ve 4° öne devrik, omuz gevşek | Asker tahta gibi duruyordu | `durus_dogal`, `soluk_dalgasi`. Leğen açısı yayından, ötekiler varsayım |
 | Nişanda göğüs hedefe döner, boyun ve gövde dipçiğe yatar, eğilince silah da yatar | Dipçik omuz çukurunun 125 mm uzağında, boyna yakındı | `dipcik_omuzda`: düz nişanda 44 mm, en zor duruşta 68 mm. 70 mm sınırı varsayım |

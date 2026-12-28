@@ -46,8 +46,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 
 | Ne | İstenen | Ölçülen |
 |---|---|---|
-| Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23 ms, %99: 1,59 ms |
-| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,46-0,48 ms, %99: 0,75-0,91 ms |
+| Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23-1,33 ms, %99: 1,59-1,64 ms |
+| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,46-0,50 ms, %99: 0,75-0,91 ms (son ölçüm 0,502; 3 yardımcıyla 0,471, %99: 0,90) |
 | 10 kişilik maç, tarayıcıda WASM | 4,5 ms | 0,09 ms |
 | GPU kumaşı, deri, gölge | 4,5 ms'nin kalanı | **ölçülemedi** (gerçek ekran kartı yok) |
 | Oyuncu başına durum | < 32 bayt | 25 bayt |
@@ -73,7 +73,7 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Botların siperde geçirdiği süre | | %47,8; iki yana da eğilir |
 | Tur sonu ile yeni tur arası | < 1,5 s | 1,20 s |
 | Dış tarama: LeePerrySmith.glb | oturur | ortanca sapma 2,2 mm; 180° dönük, 7 kat büyük ve meshopt sıkıştırılmış kopyalar da aynı yere oturur |
-| Donanımlı yeni karakterin oyundaki bedeli, yazılımla çizim, 9-11 s | | düşük 354 -> 368 ms/kare (+%4), orta 537 -> 551 (+%3); aynı üçgen sayısı |
+| Donanımlı yeni karakterin oyundaki bedeli, yazılımla çizim, 9-11 s | | düşük 354 -> 368 ms/kare (+%4), orta 538 -> 558 (+%4, ikişer ölçüm); üçgen sayısı yakın |
 | Yeni görüntünün bedeli, yazılımla çizim, 9 s | | düşük kademe 429 -> 474 ms/kare (+%10), orta 600 -> 750 (+%25). Kaba ölçüm: 12-21 kare |
 | Göz küresinin geriye alınması | 3,5 mm | 3,5 mm; kapak derisi göz yüzeyinin en az 0,6 mm önünde |
 | Basan ayağın kayması | 0 | 0,000 mm |
