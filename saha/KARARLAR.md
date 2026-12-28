@@ -396,3 +396,23 @@ Oyuncu "ses geliyor, oyun akıyor ama ekran kahverengi" dedi. Bombayı taşıyan
 | Sırttaki çanta, yerdeki bomba, kuran ve imha eden eller yükleme ekranında hazırlanır (`onIsit`, `ornekBomba`) | Bomba ilk kurulurken 376 ms donuyordu |
 | Yeni harita bütünüyle hazırlanana kadar maç başlamaz, "yükleniyor" ekranı durur (`iniyor`) | Mod seçip hemen girince harita maç içinde 1,4 sn donuyor, kademe de boşuna düşüyordu |
 | Yayından önce bütün oyun türleri baştan sona oynatılır, hata sayısı 0 olmalı | 28. turda yalnız Takım ölçülmüştü, bu hata görülmedi |
+
+## 30. tur: çatışma uzadıkça artan takılma, bombadan sonra susan silah
+
+Oyuncu "5v5'te mermi sıkarken ara ara takılıyor, fare basılıyken ateş kesiliyor, 5-6 kişi ve bombalarla da sürüyor; kaliteyi düşürmeden çöz" dedi. Ölçüm: 9 bot ekranda, ateş basılı, 0,7 saniyede bir bomba.
+
+| Karar | Neden | Ölçü (önce → sonra) |
+|---|---|---|
+| Biten ses zincirden ayrılır (`birak`, ses.js) | Her atış birkaç kayıt, süzgeç ve yön düğümü kurar; bitenler bağlı kalıp birikiyordu. Ses motorunun yükü çatışma uzadıkça büyüyordu | Bir çekirdekteki pay 3/6/12 sn'de %10/19/32 → %8/11/12. Ses çıktısı örnek örnek aynı (fark −90 dB) |
+| Gölge, el ve gözlük için ayrı malzeme (`GOLGE`, `GOLGE_YUZ`, `elDeri`, `gozluk`) | Bir malzeme kemikli ve kemiksiz ağda dönüşümlü kullanılınca three.js gölgelendiriciyi her çizimde yeniden arar | Karede 66 → 2 arama |
+| Patlama topaklarının dokusu baştan kurulur | İlk üç bomba 640 piksellik dokuyu yeniden yüklüyordu | Bomba başına 9 ms → 0 |
+| Ekran kartının süresi ölçülür; kart boşken (9 ms altı) ve hız 40'ın üstündeyken kademe inmez | Geciken işlemciyken çözünürlüğü düşürmek görüntüyü boşuna bozuyordu | Normal hızda çözünürlük 0,82 → 1,00 |
+| Ateş, basılı duran fareyi izler | Bombayı ele alıp bırakınca basılı fare unutuluyordu | Bombadan sonra 0 → 9 mermi |
+
+Birlikte, 35 saniye, yarı hıza düşürülmüş işlemci: kaçan kare 316 → 90, çizim ortancası 14,3 → 8,2 ms. Normal hızda 1977 karede kaçan 0. Beş haritada 18'er saniye: 5376 karede 25 ms üstü 6; Intel ekran kartında 899 karede 0. Altı tür baştan sona hatasız.
+
+**Denenip bırakılan:** aynı anda çalan kayıt sayısını sınırlamak. Yükü yalnız %1,5 azaltıyor, sesi değiştiriyordu.
+
+**Ölçüm notu:** görünmez Chrome penceresinde 300-500 ms'lik duruşlar olur (`DXGISwapChain Present`); boş WebGL sayfasında da görülür, oyundan değildir. Test tarayıcısı `--disable-component-update --disable-background-networking` ile açılmalı, yoksa arka plan indirmeleri ölçümü oynatır.
+
+Şarjör bitince doldurma ve tek tek atan silahlar kuraldır, değişmedi. Telefonda, çevrimiçi maçta ve gerçek tam ekranda ölçülmedi.

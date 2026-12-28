@@ -4,10 +4,10 @@
 import * as G from './oyun.js?v=30';
 import { BombaMaci, Plan, KS, BIPLER, asama, basamak, HARF, BOYLAR, siteler, yapar, gizle } from './kurma.js?v=6';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
-import { View, load as models, LOOKS, tidy } from './gorunum.js?v=42';
+import { View, load as models, LOOKS, tidy } from './gorunum.js?v=43';
 import { Net, newCode, newId } from './ag.js?v=21';
 import * as KON from './hal.js?v=10';
-import * as S from './ses.js?v=17';
+import * as S from './ses.js?v=18';
 import * as K from './tus.js?v=6';
 import * as AN from './antrenor.js?v=1';
 const $ = id => document.getElementById(id), { clamp, lerp, wrap, min, max, abs, hypot, PI, GUNS, MODES, TUR, RACE, BOMB } = G, now = () => performance.now() / 1000;
@@ -522,7 +522,7 @@ function tick(dt) {
   if (phase === 'mac') flyAll(dt);
   if (phase !== 'mac' || !alive()) return; prev = camAt(); assist(dt);
   // otomatik ateş: nişangâh gerçekten bedenin üstünde biraz durursa
-  if (set.oto && touch && !paused && !gun.load) { const e = G.eye(body), f = G.look(body.yaw, body.pitch), w = G.ray(e, f, 60), far = GUNS[gun.w].reach || (w ? w.t : 60), on = foes().some(x => !(x.safe > now()) && G.strike(e, f, x.s, far) && !G.hazy(e, G.bones(x.s).chest)); auto = on ? auto + dt : 0; } else auto = 0; const pull = (inp.fire > 0 || inp.padFire || now() - tap < .25 || auto > .12) && !inp.cook && !hand && !donuk() && !kulG;
+  if (set.oto && touch && !paused && !gun.load) { const e = G.eye(body), f = G.look(body.yaw, body.pitch), w = G.ray(e, f, 60), far = GUNS[gun.w].reach || (w ? w.t : 60), on = foes().some(x => !(x.safe > now()) && G.strike(e, f, x.s, far) && !G.hazy(e, G.bones(x.s).chest)); auto = on ? auto + dt : 0; } else auto = 0; const pull = (inp.fire > 0 || !touch && K.is('ates') || inp.padFire || now() - tap < .25 || auto > .12) && !inp.cook && !hand && !donuk() && !kulG;
   const kx = K.is('sag') - K.is('sol') + (inp.px || 0), kz = K.is('ileri') - K.is('geri') + (inp.pz || 0); if (inp.run && kz <= 0) inp.run = false; const run = set.kosT ? inp.run : K.is('kos'); if (!touch) { if (run && inp.low && slid && !body.slide) inp.low = false; if (!set.nisT && !gun.load && !hand && gun.w !== G.BICAK && K.is('nisan')) inp.ads = true; } slid = body.slide > 0; { const k = !paused && body.ground && !!isim() && (K.is('kullan') || !!inp.kul || !!inp.padKul); if (k !== kulG) { kulG = k; if (k) { inp.ads = false; carryBomb(false); view.inspect(false); } if (host) match && match.kullan && match.kullan(ID, k); else if (net) net.send(net.hostId, { k: 'kul', on: k ? 1 : 0 }); } } const q = paused || donuk() ? { x: 0, z: 0, reload: inp.reload, aim: GUNS[gun.w].aim, hiz: GUNS[gun.w].hiz, ads: inp.ads && !paused && gun.w !== G.BICAK && !gun.load } : kulG ? { x: 0, z: 0, low: true, aim: GUNS[gun.w].aim, hiz: GUNS[gun.w].hiz } :  { x: inp.x || kx, z: inp.z || kz, sprint: (inp.sprint || run) && !pull && !inp.ads && !inp.cook, jump: inp.jump, low: inp.low || K.is('cokTut'), ads: inp.ads && !gun.load && gun.w !== G.BICAK && !inp.cook && !hand, stab: inp.stab && !hand, aim: GUNS[gun.w].aim, fire: pull && !(auto > .12 && !inp.fire && gun.down && !GUNS[gun.w].auto), reload: inp.reload, hiz: GUNS[gun.w].hiz }; if (gun.w === 2 && gun.shots && gun.wait > .22 && gun.wait < 1.12) q.ads = false; if (q.jump && inp.low) { inp.low = false; $('cok').classList.remove('on'); q.low = false; } inp.jump = inp.reload = false;
   const sl = body.slide; G.move(body, q, dt); if (body.slide && !sl) S.slide(); if (body.land > 4) { S.land(null, body.land); view.thud(body.land); body.dip -= min(.24, body.land * .018); } me().s = body; me().w = body.w = gun.w; body.dol = gun.load > 0; carry(dt); const f = Math.floor(body.step / PI); if (f !== foot) { foot = f; if (body.ground) { const hz = hypot(body.v[0], body.v[2]); S.step(null, G.stuff(body.p), body.low > .5, false, hz > 6); if (hz > 3 && body.low < .5) sesVer(me(), hz > 6 ? 'kosu' : 'adim'); } }
   const shot = G.trigger(gun, body, q, dt); if (shot || gun.load) tap = -9; if (gun.ev) { if (gun.ev === 'doldur') { if (!gun.ammo[gun.w]) S.click('bos'); if (!GUNS[gun.w].shell) S.reload(gun.w, gun.all); inp.ads = false; $('nis').classList.remove('on'); } else { if (gun.ev === 'kapat') S.click('fisek'); S.click(gun.ev); } } if (inp.ads !== aimed) { aimed = inp.ads; if (aimed) S.click('nisan'); } if (shot) fire(me(), body, shot, foes()); if (shot || gun.load || body.ads > .1 || gun.raise > 0) view.inspect(false);
@@ -601,6 +601,7 @@ let base = 0, trial = null, cap = 0, easy = 0, climbT = 8, upT = -99; const akis
 function pace(dt) {
   const T = now(), hz = akis(); if (view.bekler) { if (trial) trial.t = T; return; } if (trial) { if (T - trial.t < 2.6) return; if (hz < trial.fps * 1.12 && hz < 55) { if (trial.n < 1 && grade < 5) { trial.n++; trial.t = T; setGrade(min(5, grade + 2)); return; } cap = hz; setGrade(trial.g); fps = cap; ort = 1 / cap; } trial = null; return; }
   const least = cap ? cap * .8 : 55; if (cap && hz > cap * 1.15) cap = 0; low = hz < least ? low + dt : 0;
+  if (low > .8 && view.gpu < 9 && hz > 40) low = 0;   // ekran kartı boşta: geciken işlemcidir, çözünürlüğü indirmek görüntüyü boşuna bozar
   if (low > .8 && grade < 5) { if (T - upT < 10) climbT = min(climbT * 8, 600); trial = { t: T, g: grade, fps: hz, n: 0 }; easy = 0; setGrade(min(5, grade + (fps < 25 ? 3 : 1))); return; }
   easy = grade > min(base, 1) && hz > (cap ? cap * .92 : 57) ? easy + dt : 0; if (easy > climbT * (grade === 1 ? 4 : 1)) { easy = 0; upT = T; setGrade(grade - 1); }
 }
