@@ -301,11 +301,11 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 | Karar | Neden | Ölçü |
 |---|---|---|
 | Çekirdek'teki beden denklemleri `biyo.js` olarak Saha'ya geldi; koşma, çömelme, zıplama, iniş, ateş, şarjör, nişan, vurulma, yakın mermi, patlama, göz bombası, bomba atma ve ölüm tetikler | Yüzler donuktu; oyuncu ayar değil, tepki görmeli | 7 yeni test; 38 sn 3v3 maçta 123 atış, 103 irkilme, 34 vurulma tepkisi, bozuk sayı yok |
-| Yalnız görüntü ve kişinin kendi sesi; nişan, hız, hasar ve isabet bölgesi değişmez | Rastgele titreyen nişan haksızlık hissi verir. Silahın soluk payı nişan alınca söner | Omuz en çok 2,2 cm, baş en çok 1,4 cm oynar |
+| Yalnız görüntü ve kişinin kendi sesi; nişan, hız, hasar ve isabet bölgesi değişmez | Rastgele titreyen nişan haksızlık hissi verir. Kendi silahın bedenle oynamaz | Omuz en çok 2,2 cm, baş en çok 1,4 cm oynar |
 | Ağdan ek veri gitmez, herkes gördüğü olaydan hesaplar | Bant genişliği ve hile yüzeyi büyümesin | 10 beden kare başına 0,02 ms |
 | Yüz kasları on kanal, ayrı dosyada (`mimik.bin.gz`, 37 KB); inmezse yüz donuk kalır, oyun açılır | İki yakın düzeyde oynar (14 m'ye kadar), uzakta yük yok | Yazılımsal çizimde kare farkı 3 m'de 280 → 299 ms, 20 m'de değişmedi |
 | Kapak göz küresinin üstünden kayar, kapak bölgesi seyreltilmez, kirpik dibindeki deriyle iner; ağızda diş ve dil var | Kapak küreye giriyor, açık ağızda ten görünüyordu | Yakın görüntüyle denetlendi |
 
 Varsayım: can kaybının kan kaybına oranı (%30), acı ve irkilme sürelerinin eğrisi, güç yüzü. Gerçek ekran kartında ve telefonda hız ölçülmedi. Ses kulakla dinlenmedi.
 
-**Düzeltme:** El titremesi (8-12 Hz) silahtan çıkarıldı. Oyuncu "sürekli titreme var" dedi; ölçümde silah gergin anda kare başına 8 mrad'a kadar sıçrıyordu, çıkarınca 0 (`yapim/titre.cjs`). İkinci kaynak: peş peşe irkilme yarıda kesilip baştan başlıyordu (tek karede 20 mrad); artık yumuşak sönüyor, silahta en çok 1,4 mrad. Yavaş soluk hareketi kaldı.
+**Düzeltme:** El titremesi (8-12 Hz) silahtan çıkarıldı. Oyuncu "sürekli titreme var" dedi; ölçümde silah gergin anda kare başına 8 mrad'a kadar sıçrıyordu, çıkarınca 0 (`yapim/titre.cjs`). İkinci kaynak: peş peşe irkilme yarıda kesilip baştan başlıyordu (tek karede 20 mrad); artık yumuşak sönüyor, silahta en çok 1,4 mrad. Oyuncu yine "dururken bile titriyor" dedi: soluk silahı ekranda 3,5 piksel kaydırıyor, kenarlar kıpırdıyordu (karede 284 piksel; silah gizliyken 56). Soluk ve irkilme de silahtan çıkarıldı, dururken silah tam sabit (`yapim/piksel.cjs`). Beden tepkileri diğer askerlerde ve seste sürüyor.
