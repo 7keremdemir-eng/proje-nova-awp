@@ -401,6 +401,8 @@ export class View {
   }
   /** Lobide: asker, el ve silahın gölgelendiricileri hazır olsun, maçın ilk karesi takılmasın. Örnek asker hiç görünmez */
   onIsit(n) { if (!this.ornek) { this.ornek = new Soldier(0, this.scene, { d: 0, b: 0, y: 2 }); this.ornek.g.visible = false; if (this.plain) this.dress(this.ornek.g); } return this.hazirla(n).catch(() => {}); }
+  /** Örnek askerler silinmez, görünmeden durur: malzemesi silinen askerin derlenmiş gölgelendiricisi de gider, maçta yeniden beklenirdi */
+  sakla(ids) { for (const id of ids) { const m = this.men.get(id); this.men.delete(id); if (this.sakli) m.body.drop(this.scene); else m.body.g.visible = false; } this.sakli = true; }
   /** Ekran kartı olmayan bilgisayarda bütün malzemeler düz aydınlatmaya geçer, güçlenince geri döner */
   dress(root) { root.traverse(o => { if (!o.isMesh || !(o.userData.fine || o.material.isMeshStandardMaterial)) return; const f = o.userData.fine ||= o.material; o.material = this.plain ? flat(f) : f; }); }
   /** Bir kareyi bitene kadar ölçer (ms) */

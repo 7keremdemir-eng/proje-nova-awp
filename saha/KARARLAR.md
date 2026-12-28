@@ -357,3 +357,16 @@ Oyuncu "oyun kasıyor, donuyor, ateş etmede aksaklık var" dedi. İlk kez gerç
 | Yeni basış her zaman yeni atıştır | Bırakma ile basma aynı kareye düşünce tek tek atan silahta basış kayboluyordu; kare hızı düştükçe sıklaşır | Aynı karede bırakıp basarak 4 basışta 1 → 4 mermi (Tabanca, Pompalı, Menzilli) |
 
 Telefonda ve çevrimiçi maçta ölçülmedi.
+
+## 27. tur: süren kasma
+
+Oyuncu "oyun hâlâ kasıyor" dedi. Aynı bilgisayarda iki ekran kartı var: Chrome NVIDIA'yı (60 kare/sn), Edge Intel Iris Xe'yi kullanıyor; kasma Intel'de. Ölçüm: Edge, Intel, penceresiz, 1920×945, 3v3 bot maçı, tek ölçümler.
+
+| Karar | Neden | Ölçü (önce → sonra) |
+|---|---|---|
+| Kademe, son iki saniyenin ortalaması 55'in altına inince düşer (önce 48) | En iyi kademe Liman'da 48,9 kare/sn veriyordu; eşik 48 olduğu için hiç düşmüyor, titreme sürüyordu. Bir alt kademe aynı çözünürlükte 60 | Gar, ekran ölçeği 1,5, en iyi kademeden başlatılınca: 50,8 → 56,6 kare/sn; geçişten sonra kesintisiz 60 |
+| Bir alt kademe lobide derlenir ve üç uzaklıktaki örnek askerle bir kez çizilir; örnekler silinmez (`isin`, `View.sakla`) | İlk geçişteki donmanın neredeyse tamamı asker gölgelendiricilerinin ilk çizimiydi. Örnek silinince derlenmiş hâli de gidiyordu | Aynı koşulda en uzun kare 700 → 133 ms |
+| En iyi kademeye dönüş dört kat bekler, tutmazsa sonraki deneme sekiz kat uzar | 8 saniyede geri çıkıp yeniden yavaşlıyordu | 24 saniyede geri çıkış yok |
+| Açılışta kademe sınırı 13 → 10 ms, dört ölçümün en iyisi | Lobi karesinde asker ve silah yok, maç daha ağır; tek gürültülü ölçüm NVIDIA'da Gar'ı %66 çözünürlükte başlatıyordu | Intel, ölçek 1,5: Liman 60,2, Gar 59,9 kare/sn. NVIDIA'da Gar tam kalitede 60,1 |
+
+Telefonda ve çevrimiçi maçta ölçülmedi. Boş önbellekte sayfanın açılışı bu bilgisayarda 9-15 sn sürüyor; bu tur ele alınmadı.
