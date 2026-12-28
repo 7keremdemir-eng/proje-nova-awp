@@ -370,7 +370,7 @@ Kuzey avlusu|North yard
 Güney avlusu|South yard
 Kumlu avlu, ortada kemerli köprü. Uzun atış hatları, yalnız AWP ve bıçak.|A sandy yard with an arched bridge in the middle. Long sightlines, AWP and knife only.
 Yalnız AWP ve bıçak. AWP mermisi nereye, hangi uzaklıktan değerse değsin öldürür|AWP and knife only. An AWP bullet kills wherever it lands, from any distance
-AWP tek|AWP FFA
+Herkes tek AWP|Free for all AWP
 Yalnız AWP ve bıçak, AWP mermisi nereye değse öldürür|AWP and knife only, an AWP bullet kills wherever it lands
 Köprü|Bridge
 Güney başlangıcı|South spawn

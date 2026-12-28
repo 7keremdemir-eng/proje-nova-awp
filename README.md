@@ -65,7 +65,7 @@ Damada en alt iki ayar bu ölçüyle ayrılmıyor, bu yüzden tek düzey sayıl�
 
 ## Saha
 
-`saha.html`, 1v1, 2v2 ve 3v3 oynanan küçük bir FPS'tir. Ana sayfadaki oyun listesinden açılır, diğer oyunlardan ayrı bir sayfadır ve kendi oda linkini kullanır. Boş yerleri botlar doldurur. Modları: Takım, AWP, AWP tek, Bomba kur, Bölge, Herkes tek, Silah yarışı; tek başına atış alanı da var.
+`saha.html`, 1v1, 2v2 ve 3v3 oynanan küçük bir FPS'tir. Ana sayfadaki oyun listesinden açılır, diğer oyunlardan ayrı bir sayfadır ve kendi oda linkini kullanır. Boş yerleri botlar doldurur. Modları: Takım, AWP, Herkes tek AWP, Bomba kur, Bölge, Herkes tek, Silah yarışı; tek başına atış alanı da var.
 
 - `saha/oyun.js`: harita, hareket, isabet bölgeleri, silahlar, bombalar, botlar, modlar ve maç kuralları. Çizim ve ağ bilmez, node içinde çalışır.
 - `saha/sahne.js`: çatışma alanının görüntüsü. Dokular ve hazır ışık `saha/doku/` içindedir. `saha/atlas.js` her yüzün ışık resmindeki yerini söyler.
@@ -90,7 +90,7 @@ Askerlerin yüz biçimi ve derisi [Lee Perry-Smith, “Infinite, 3D Head Scan”
 
 Saha'nın bu kopyasına eklenen moddur: lobide Oyun bölümünden **AWP** seçilir, harita kendiliğinden AWP India olur. Herkeste yalnız AWP ve bıçak vardır, bomba atılmaz. AWP mermisi hangi bölgeye, hangi uzaklıktan değerse değsin öldürür (delinebilen sandığın arkasında da); yalnız yeni doğanın kısa koruması geçerlidir. Takımlar hep kendi yarılarında doğar.
 
-**AWP tek**, aynı kuralların takımsız hâlidir (deathmatch): 2, 4, 6 ya da 10 kişi, herkes rakip, vurulan 2,6 saniye sonra haritanın herhangi bir yerinde döner. Hedef 10, 15 ya da 20 öldürme, en çok 5 dakika.
+**Herkes tek AWP**, aynı kuralların takımsız hâlidir (deathmatch): 2, 4, 6 ya da 10 kişi, herkes rakip, vurulan 2,6 saniye sonra haritanın herhangi bir yerinde döner. Hedef 10, 15 ya da 20 öldürme, en çok 5 dakika.
 
 Harita, Counter-Strike'ın awp_india haritasının bir ekran görüntüsüne bakılarak oyunun kendi kutu biçiminde sıfırdan kuruldu; oradan dosya, model ya da doku alınmadı.
 

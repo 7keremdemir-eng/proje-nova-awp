@@ -580,7 +580,7 @@ export const TUR = {
   bolge: { ad: 'Bölge', not: 'İşaretli alanda kalabalık olan takım saniyede bir sayı alır. Alan 40 saniyede bir taşınır.' },
   kur: { ad: 'Bomba kur', not: 'Bir takım A ya da B alanına bomba kurar, öteki alanları korur. Vurulan, tur bitene kadar dönmez.' },
   awp: { ad: 'AWP', not: 'Yalnız AWP ve bıçak. AWP mermisi nereye, hangi uzaklıktan değerse değsin öldürür.', awp: true },
-  awptek: { ad: 'AWP tek', not: 'Takım yok, herkes rakip. Yalnız AWP ve bıçak, AWP mermisi nereye değse öldürür.', solo: true, awp: true, harita: 'awp' },
+  awptek: { ad: 'Herkes tek AWP', not: 'Takım yok, herkes rakip. Yalnız AWP ve bıçak, AWP mermisi nereye değse öldürür.', solo: true, awp: true, harita: 'awp' },
   talim: { ad: 'Atış alanı', not: 'Ateş etmeyen hedefler.' }
 };
 export const RACE = [3, 3, 0, 8, 1, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };
