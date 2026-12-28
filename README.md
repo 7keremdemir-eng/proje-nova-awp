@@ -90,7 +90,7 @@ Askerlerin yüz biçimi ve derisi [Lee Perry-Smith, “Infinite, 3D Head Scan”
 
 Saha'nın bu kopyasına eklenen moddur: lobide Oyun bölümünden **AWP** seçilir, harita kendiliğinden AWP India olur. Herkeste yalnız AWP ve bıçak vardır, bomba atılmaz. AWP mermisi hangi bölgeye, hangi uzaklıktan değerse değsin öldürür (delinebilen sandığın arkasında da); yalnız yeni doğanın kısa koruması geçerlidir. Takımlar hep kendi yarılarında doğar.
 
-**Herkes tek AWP**, aynı kuralların takımsız hâlidir (deathmatch): 2, 4, 6 ya da 10 kişi, herkes rakip, vurulan 2,6 saniye sonra haritanın herhangi bir yerinde döner. Hedef 10, 15 ya da 20 öldürme, en çok 5 dakika.
+**Herkes tek AWP**, aynı kuralların takımsız hâlidir (deathmatch): 2, 4, 6 ya da 10 kişi, herkes rakip, vurulan 2,6 saniye sonra haritanın herhangi bir yerinde döner. Hedef 10, 15 ya da 20 öldürme, en çok 5 dakika. Herkes tek'in harita listesinde AWP India seçilince de bu mod oynanır.
 
 Harita, Counter-Strike'ın awp_india haritasının bir ekran görüntüsüne bakılarak oyunun kendi kutu biçiminde sıfırdan kuruldu; oradan dosya, model ya da doku alınmadı.
 
