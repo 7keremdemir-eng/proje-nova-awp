@@ -208,7 +208,7 @@ pub struct Zincir { kok: V3, n: V3, e: [V3; 3], d: [V3; 3], yelpaze: f32 }
 /// Yana açılma/kapanma sınırı (MCP): ±15°.
 pub const YANA: f32 = 15.0 * PI / 180.0;
 /// Kapalı elde parmakların ele göre yön açısı (rad): neredeyse koşut, uçlar skafoid kemiğe doğru hafif toplanır.
-const KOSUT: [f32; 5] = [0.0, 0.0, 0.05, 0.10, 0.16];
+const KOSUT: [f32; 5] = [0.0, 0.14, 0.05, 0.10, 0.16];
 impl Zincir {
     pub fn kur(s: usize, i: usize) -> Zincir {
         let k0 = if s == 0 { FINGER1_1_L } else { FINGER1_1_R } + i * 3; let w = b(if s == 0 { WRIST_L } else { WRIST_R }); let (f, n) = el_taban(s); let d = [b(k0 + 1) - b(k0), b(k0 + 2) - b(k0 + 1), V3::d(UC[k0 + 2]) - b(k0 + 2)];
@@ -230,6 +230,15 @@ impl Zincir {
     }
 }
 /// Parmakları, silahın gerçek kesitine değene kadar kapatır. Son iki eklem birlikte bükülür (DIP ≈ 2/3 PIP).
+/// Sol başparmağın çıkabileceği en üst nokta (silah düzleminde, m). Nişan çizgisi 0,1235'te: bunun üstü arpacığı örter.
+const BAS_UST: f32 = 0.1165;
+/// Başparmak kundağın yan yüzüne yaslanır ama nişan çizgisine girmez: üç eklem birlikte taranır, tepesi sınırın altında kalan en yakın temas seçilir.
+fn basparmak_indir(s: usize, k: &mut Kavrama, ku: &Kutu) {
+    let zn = Zincir::kur(s, 0); let r = PARMAK_R[0]; let puan = |a: [f32; 4]| { let (_, p, u) = zn.coz(k.q, k.bilek, a); let g = [ku.uz(p[0].kar(p[1], 0.7)) - r[0], ku.uz(p[1].kar(p[2], 0.3)) - r[1], ku.uz(p[1].kar(p[2], 0.7)) - r[1], ku.uz(p[2]) - r[1], ku.uz(p[2].kar(u, 0.5)) - r[2], ku.uz(p[2].kar(u, 0.95)) - r[2]]; let ust = (p[2].y + r[1]).max(u.y + r[2]); (ust - BAS_UST).max(0.0) * 60.0 + g.iter().map(|g| (-g - 0.0012).max(0.0) * 40.0).sum::<f32>() + g[5].max(0.0) * 1.5 + g[4].max(0.0) * 1.0 + g[3].max(0.0) * 0.5 + (a[1] - 0.35).max(0.0) * 0.006 + (a[2] - 0.5).max(0.0) * 0.004 };
+    let mut iyi = ([0.0f32; 4], f32::MAX); for i in 0..27 { for j in 0..10 { for m in 0..10 { let a = [-0.55 + i as f32 * 0.05, j as f32 * 0.1, -0.15 + m as f32 * 0.12, 0.0]; let p = puan(a); if p < iyi.1 { iyi = (a, p); } } } }
+    let mut ad = 0.04f32; while ad > 0.002 { let mut oldu = false; for e in 0..3 { for y in [-ad, ad] { let mut a = iyi.0; a[e] += y; a[0] = a[0].clamp(-0.60, 0.75); a[1] = a[1].clamp(0.0, 1.0); a[2] = a[2].clamp(-0.2, 1.25); let p = puan(a); if p < iyi.1 { iyi = (a, p); oldu = true; } } } if !oldu { ad *= 0.5; } }
+    let (_, p, u) = zn.coz(k.q, k.bilek, iyi.0); k.aci[0] = iyi.0; k.temas[0] = (ku.uz(p[2].kar(u, 0.5)) - r[2]).min(ku.uz(p[2].kar(u, 0.95)) - r[2]);
+}
 fn kavra(s: usize, t: &Tutus, ku: &Kutu) -> Kavrama {
     let (f, n) = el_taban(s); let q = Q::yonel(f, n, t.f.birim(), t.n.birim()); let (bil, bas_acik) = (t.bilek, t.bas);
     let mut k = Kavrama { q, bilek: bil, aci: [[0.0; 4]; 5], temas: [0.0; 5] };
@@ -261,7 +270,7 @@ impl Kavramalar {
     pub const SARJOR: Tutus = Tutus { f: v3(-0.414123, 0.5898587, 0.69323075), n: v3(-0.97406226, 0.012882151, -0.23128137), bilek: v3(0.06108479, -0.08411985, 0.1570393), bas: -0.34547427 };
     pub fn kur() -> Kavramalar {
         let sag = kavra(1, &Self::SAG, &Self::KABZA_K); let tetik = [tetik_coz(&sag, 0.0).1, tetik_coz(&sag, 0.005).1];
-        let mut k = Kavramalar { hazir: [[(Q::BIR, V3::SIFIR); 15]; 2], zincir: [0, 1].map(|s| [0, 1, 2, 3, 4].map(|i| Zincir::kur(s, i))), tetik, sag, sol: kavra(0, &Self::SOL, &Self::KUNDAK_K), sarjor: kavra(0, &Self::SARJOR, &Self::SARJOR_K) };
+        let mut k = Kavramalar { hazir: [[(Q::BIR, V3::SIFIR); 15]; 2], zincir: [0, 1].map(|s| [0, 1, 2, 3, 4].map(|i| Zincir::kur(s, i))), tetik, sag, sol: { let mut k = kavra(0, &Self::SOL, &Self::KUNDAK_K); basparmak_indir(0, &mut k, &Self::KUNDAK_K); k }, sarjor: kavra(0, &Self::SARJOR, &Self::SARJOR_K) };
         for s in 0..2 { let g = if s == 0 { k.sol } else { k.sag }; for i in 0..5 { let mut a = g.aci[i]; if s == 1 && i == 1 { a = TETIK_UZ; } let (q, p, _) = k.zincir[s][i].coz(Q::BIR, V3::SIFIR, a); for j in 0..3 { k.hazir[s][i * 3 + j] = (q[j], p[j]); } } } k
     }
 }
@@ -399,17 +408,19 @@ mod tests {
     #[test] fn kosarken_eller_silahta() { let kv = Kavramalar::kur(); let mut z = Poz::BOS; let mut e = [0f32; 2]; for k in 0..40 { anlik(&Durum { hiz: v3(0.0, 0.0, 5.4), ..Durum::default() }, k as f32 / 40.0, &kv, &mut z); let sg = |v: V3| z.p[SILAH] + z.q[SILAH].dn(v); e[0] = e[0].max((z.p[WRIST_L] - sg(kv.sol.bilek)).boy()); e[1] = e[1].max((z.p[WRIST_R] - sg(kv.sag.bilek)).boy()); } println!("koşu el sapması mm sol {:.1} sağ {:.1}", e[0] * 1e3, e[1] * 1e3); assert!(e[0] < 0.015 && e[1] < 0.015); }
     fn parmak(s: usize, i: usize, q: Q, bil: V3, a: [f32; 4]) -> ([Q; 3], [V3; 3], V3) { Zincir::kur(s, i).coz(q, bil, a) }
     /// Tutuşun kusuru: parmak boşluğu, iç içe geçme, avuç teması, bileğin ön kolla açısı. Dönen: (puan, en büyük parmak boşluğu, en derin geçme) mm.
+    /// Nişan alırken arpacığın önü açık: sol elin hiçbir parmağı nişan çizgisine 3 mm'den fazla yaklaşmaz.
+    #[test] fn nisan_cizgisi_acik() { let kv = Kavramalar::kur(); let mut en = 0f32; for i in 0..5 { let (_, ps, uc) = parmak(0, i, kv.sol.q, kv.sol.bilek, kv.sol.aci[i]); for (j, x) in [ps[1], ps[2], uc].into_iter().enumerate() { if x.x.abs() < 0.03 { en = en.max(x.y + PARMAK_R[i][j]); } } } println!("sol el tepesi {:.1} mm, nişan çizgisi 123.5 mm, başparmak {:?}° temas {:.1} mm", en * 1e3, kv.sol.aci[0].map(|x| (x * 57.3).round()), kv.sol.temas[0] * 1e3); assert!(en < 0.1205); }
     fn tutus_puan(s: usize, t: &Tutus, ku: &Kutu, on: V3, engel: &[Kutu]) -> (f32, f32, f32) {
-        let k = kavra(s, t, ku); let w = b(if s == 0 { WRIST_L } else { WRIST_R }); let n = k.q.dn(el_taban(s).1); let (mut p, mut bos, mut gec) = (0f32, 0f32, 0f32);
+        let mut k = kavra(s, t, ku); if s == 0 && ku.hx > 0.012 { basparmak_indir(s, &mut k, ku); } let w = b(if s == 0 { WRIST_L } else { WRIST_R }); let n = k.q.dn(el_taban(s).1); let (mut p, mut bos, mut gec) = (0f32, 0f32, 0f32);
         for i in 0..5 { if s == 1 && i == 1 { continue; } let (_, ps, uc) = parmak(s, i, k.q, k.bilek, k.aci[i]); let u = [ps[1], ps[2], uc]; let mut yak = 9f32;
             for j in 0..3 { for o in [0.3, 0.6, 0.9] { let x = ps[j].kar(u[j], o); let g = (ku.uz(x) - PARMAK_R[i][j]) * 1e3; if j > 0 { yak = yak.min(g.abs().max(if j == 2 { g } else { 0.0 })); } let mut d = -g; for e in engel { d = d.max((PARMAK_R[i][j] - e.uz(x)) * 1e3); } gec = gec.max(d); p += (d - 1.5).max(0.0) * 1.2; } let g = (ku.uz(ps[j].kar(u[j], 0.6)) - PARMAK_R[i][j]) * 1e3; p += g.max(0.0) * [0.10, 0.25, 0.5][j]; }
-            let g = (ku.uz(ps[2].kar(uc, 0.7)) - PARMAK_R[i][2]) * 1e3; bos = bos.max(g); p += (g - 2.0).max(0.0) * 1.5; let _ = yak;
+            let g = if i == 0 { /* başparmak silaha ucuyla da yaslanabilir: boğum boyunca en yakın nokta */ [0.5, 0.7, 0.95] } else { [0.7; 3] }.iter().map(|o| (ku.uz(ps[2].kar(uc, *o)) - PARMAK_R[i][2]) * 1e3).fold(9e9, f32::min); bos = bos.max(g); p += (g - 1.6).max(0.0) * 5.0; let _ = yak;
             if i > 0 { p += (k.aci[i][1] - 1.55).max(0.0) * 12.0 + (0.15 - k.aci[i][0]).max(0.0) * 25.0; let k0 = if s == 0 { FINGER1_1_L } else { FINGER1_1_R } + i * 3; for o in [0.35, 0.65, 0.92] { let x = k.bilek + k.q.dn((b(k0) - w) * o) + n * 0.002; let g = (ku.uz(x) - 0.013) * 1e3; let mut d = -g; for e in engel { d = d.max((0.013 - e.uz(x)) * 1e3); } p += (d - 2.0).max(0.0) * 1.2; if o > 0.6 { p += (g - 4.0).max(0.0) * 0.12; } } } }
-        let c = t.f.birim().ic(on.birim()); p += (0.80 - c).max(0.0) * 60.0; if s == 0 { /* kol boyu: bilek omuzdan uzaklaşmasın */ p += (t.bilek.z - 0.252).max(0.0) * 900.0; p += (gec - 2.85).max(0.0) * 40.0; if ku.hx > 0.012 { p += (parmak(s, 0, k.q, k.bilek, k.aci[0]).2.y - 0.118).max(0.0) * 500.0; /* kundak: avuç altta, parmaklar alttan sarıp sağ yüzde kıvrılır */ for i in 1..5 { let (_, ps, uc) = parmak(s, i, k.q, k.bilek, k.aci[i]); p += (uc.x + 0.017).max(0.0) * 900.0 + (ps[0].y - 0.050).max(0.0) * 600.0 + (0.068 - uc.y).max(0.0) * 350.0 + (k.aci[i][0] - 0.85).max(0.0) * 14.0; p += (parmak(s, i, k.q, k.bilek, k.aci[i]).2.y - 0.110).max(0.0) * 350.0; } } } // yan yana parmaklar: birbirine girmez, araları açılmaz, kıvrılma komşudan komşuya düzgün akar
+        let c = t.f.birim().ic(on.birim()); p += (0.80 - c).max(0.0) * 60.0; if s == 0 { /* kol boyu: bilek omuzdan uzaklaşmasın */ p += (t.bilek.z - 0.250).max(0.0) * 6000.0; p += (gec - 2.85).max(0.0) * 40.0; if ku.hx > 0.012 { { let (_, ps, uc) = parmak(s, 0, k.q, k.bilek, k.aci[0]); p += (uc.y.max(ps[2].y) + PARMAK_R[0][2] - BAS_UST).max(0.0) * 4000.0; } /* kundak: avuç altta, parmaklar alttan sarıp sağ yüzde kıvrılır */ for i in 1..5 { let (_, ps, uc) = parmak(s, i, k.q, k.bilek, k.aci[i]); p += (uc.x + 0.017).max(0.0) * 900.0 + (ps[0].y - 0.050).max(0.0) * 600.0 + (0.068 - uc.y).max(0.0) * 350.0 + (k.aci[i][0] - 0.85).max(0.0) * 14.0; p += (parmak(s, i, k.q, k.bilek, k.aci[i]).2.y - 0.110).max(0.0) * 350.0; } } } // yan yana parmaklar: birbirine girmez, araları açılmaz, kıvrılma komşudan komşuya düzgün akar
         for i in (if s == 1 { 2 } else { 1 })..4 { let (_, p1, u1) = parmak(s, i, k.q, k.bilek, k.aci[i]); let (_, p2, u2) = parmak(s, i + 1, k.q, k.bilek, k.aci[i + 1]); let kn = |p: &[V3; 3], u: V3, x: f32| { let j = (x as usize).min(2); p[j].kar(if j < 2 { p[j + 1] } else { u }, x - j as f32) };
             for a in [1.0f32, 1.5, 2.0, 2.5, 2.9] { let x = kn(&p1, u1, a); let mut en = 9f32; for m in 0..24 { en = en.min((kn(&p2, u2, m as f32 * 0.125) - x).boy()); } let j = (a as usize).min(2); let g = (en - PARMAK_R[i][j] - PARMAK_R[i + 1][j]) * 1e3; p += (-g - 2.5).max(0.0) * 1.0 + (g - 4.0).max(0.0) * 0.35; }
-            for x in [i, i + 1] { p += (0.62 - k.aci[x][1]).max(0.0) * 16.0 + (k.aci[x][0] - 1.38).max(0.0) * 20.0; }
-            for j in 0..2 { p += ((k.aci[i][j] - k.aci[i + 1][j]).abs() - 0.26).max(0.0) * 14.0; } }
+            for x in [i, i + 1] { p += (0.62 - k.aci[x][1]).max(0.0) * 45.0 + (k.aci[x][0] - 1.38).max(0.0) * 20.0; }
+            for j in 0..2 { p += ((k.aci[i][j] - k.aci[i + 1][j]).abs() - 0.26).max(0.0) * 30.0; } }
         if s == 1 && p < 60.0 { let (h, a) = tetik_coz(&k, 0.0); p += (h * 1e3 - 1.0).max(0.0) * 1.5 + (0.2 - a[1]).max(0.0) * 20.0; } (p, bos, gec)
     }
     /// Tetik korkuluğu: düz duran işaret parmağı dışında kalmalı.

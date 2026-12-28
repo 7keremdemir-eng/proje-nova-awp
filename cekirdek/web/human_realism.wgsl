@@ -297,9 +297,9 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
       if (YUMUSAK > 0.5) { let h0 = kirisik(y, v.renk); let e = 0.0025; let gr = vec3f(kirisik(y + vec3f(e, 0.0, 0.0), v.renk) - h0, kirisik(y + vec3f(0.0, e, 0.0), v.renk) - h0, kirisik(y + vec3f(0.0, 0.0, e), v.renk) - h0) / e; n = normalize(n - (gr - n * dot(gr, n)) * kg); }
       // oyunda eğim aynı hesaptan çözümlü çıkar: alan dört kez değil bir kez hesaplanır
       else { let gr = kirisikE(y); n = normalize(n - (gr - n * dot(gr, n)) * kg); } }
-    let dik = max(dikis(y, v.renk), select(0.0, 1.0 - smoothstep(0.0006, 0.0018, manset(y).x), v.renk < 0.5)); golgelik *= 1.0 - 0.45 * dik;
+    var mans = vec2f(9.0); if (v.renk < 0.5) { mans = manset(y); } let dik = max(dikis(y, v.renk), 1.0 - smoothstep(0.0006, 0.0018, mans.x)); golgelik *= 1.0 - 0.45 * dik;
     // renk: üçüncü ve birinci şahısta aynı antrasit gömlek. Takım: kol bandı, sırt ve göğüs şeridi, cırt parça; 6-18 m arasında gömlek de takım rengine döner (uzakta şerit bir pikselin altında kalır, dost/düşman yine bir bakışta seçilsin)
-    let takim = mix(vec3f(0.300, 0.118, 0.036), vec3f(0.046, 0.118, 0.235), k.takim); let mans = manset(y); let ceket = mix(vec3f(0.066, 0.067, 0.071), takim, 0.72 * (1.0 - K.stil) * smoothstep(6.0, 18.0, uzak)); let pan = vec3f(0.040, 0.041, 0.044); alb = mix(ceket, pan, step(0.5, v.renk)); r = 0.80; tuy = 0.60; var iz2 = iza;
+    let takim = mix(vec3f(0.300, 0.118, 0.036), vec3f(0.046, 0.118, 0.235), k.takim); let ceket = mix(vec3f(0.066, 0.067, 0.071), takim, 0.72 * (1.0 - K.stil) * smoothstep(6.0, 18.0, uzak)); let pan = vec3f(0.040, 0.041, 0.044); alb = mix(ceket, pan, step(0.5, v.renk)); r = 0.80; tuy = 0.60; var iz2 = iza;
     if (kat == 2u) { alb = vec3f(0.0125, 0.0125, 0.0135); let ust = tYaka(y) - y.y; let yk = 1.0 - smoothstep(0.015, 0.017, ust); alb *= 1.0 - 0.35 * yk * step(0.5, fract(v.uv.x * 420.0)) - 0.5 * (1.0 - smoothstep(0.0006, 0.0016, abs(ust - 0.016))); iz2 = 0.0; tuy = 0.35; }
     if (kat == 1u) { let g = yakaUz(y); let kn = 0.043 + 0.014 * smoothstep(0.0, 0.08, y.z) - g; golgelik *= mix(0.72, 1.0, smoothstep(0.0, 0.004, kn)); alb *= 1.0 - 0.40 * (1.0 - smoothstep(0.0006, 0.0018, abs(kn - 0.006))); }
     if (kat == 0u && v.renk < 0.5) { let kv = abs(y.x) - vYari(y); if (y.z > 0.02) { golgelik *= smoothstep(-0.004, 0.010, kv + 0.5 * step(1.55, y.y)) * 0.5 + 0.5; }

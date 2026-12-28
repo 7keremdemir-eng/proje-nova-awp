@@ -373,7 +373,7 @@ def sac(adet, tutam, mask, seg, en, sinif):
     serit(P_, en * rs.uniform(.75, 1.25, adet) * (.22 + .78 * yog), w0, None, 0, .30 + .30 * yum(ez - .035, ez - .005, p0[:, 2]) + .35 * (1 - yog) * (1 - .0), np.clip(.5 + .30 * rs.normal(0, 1, tutam)[ki] * .5 + rs.normal(0, .10, adet), 0, 1), bir_(n0), sinif)
 sac(9500, 420, lambda p: sacli(p) * (ustluk(p) > .35), 6, .00024, 1)
 sac(9900, 900, lambda p: sacli(p) * (ustluk(p) <= .5), 3, .00013, 1)
-ince_kil = lambda p: (sacli(p) > .015) * (1 - yum(.30, .85, sacli(p))); sac(3400, 700, ince_kil, 3, .000085, 1)   # saç çizgisindeki ince, kısa ayva tüyleri: sınır birden başlamaz
+ince_kil = lambda p: (sacli(p) > .015) * (1 - yum(.30, .85, sacli(p))); sac(3400, 700, ince_kil, 3, .000085, 4)   # saç çizgisindeki ince, kısa ayva tüyleri: sınır birden başlamaz
 # iç dolgu: saçın yarı yüksekliğinde kapalı bir yüzey; tellerin arasından deri görünmez, uzak kademelerde saçın hacmi budur
 ortu = lambda p: yum(.10, .95, sacli(p)) * yum(.007, .016, uzunluk(p)); qm = ortu(SV)[q1].max(1) > .02; ku_, kq = sik(q1[qm]); kv = SV[ku_]; ke_ = np.sort(np.stack([kq, np.roll(kq, -1, 1)], 2).reshape(-1, 2), 1); kE, kc = np.unique(ke_, axis=0, return_counts=True); kn_y = np.unique(kE[kc == 1]); uz_ = cKDTree(kv[kn_y]).query(kv)[0]
 KH = yukseklik(kv) * .60 * np.clip(uz_ / .026, 0, 1) ** 1.1 + .0003; kv2, kn2 = kv + SN[ku_] * KH[:, None], None; kn2 = normal(kv2, kq); ot = okt(bir_(teg(tarak(kv), SN[ku_])))
