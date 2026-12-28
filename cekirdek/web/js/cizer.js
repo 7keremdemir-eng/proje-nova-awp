@@ -1,8 +1,8 @@
 import { glbOku, hizala, kemikle, sadelestir } from './glb.js';
 import { ortamYap, ORT_DUZEY } from './ortam.js';
-export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, ort: false, kumas: 0, olcek: 0.75, dpr: 1.25 }, orta: { ornek: 1, golge: 1536, sac: true, ort: true, kumas: 2, olcek: 0.85, dpr: 1.75 }, yuksek: { ornek: 4, golge: 2048, sac: true, ort: true, kumas: 6, olcek: 1, dpr: 2 } };
+export const KADEME = { dusuk: { ornek: 1, golge: 1024, sac: false, ort: false, kumas: 0, olcek: 0.75, dpr: 1.25 }, orta: { ornek: 1, golge: 1536, sac: true, ort: true, kumas: 2, olcek: 0.85, dpr: 1.75 }, yuksek: { ornek: 4, golge: 4096, sac: true, ort: true, kumas: 6, olcek: 1, dpr: 2 } };
 /** Ayrıntı eşikleri: bir metre ekranda kaç piksel. SIRA: önce kendi beden, sonra yakından uzağa. */
-const ESIK = [420, 200, 100, 45], SIRA = [5, 0, 1, 2, 3, 4];
+const ESIK = [420, 200, 100, 45], SIRA = [5, 0, 1, 2, 3, 4], SSIRA = [1, 0, 2, 3, 4];
 const F = 'rgba16float', DR = 'depth24plus', SY = 'depth32float', YUVA = 6;
 export function carp(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++)
     for (let r = 0; r < 4; r++) {
@@ -13,10 +13,37 @@ export function carp(a, b) { const o = new Float32Array(16); for (let c = 0; c <
     } return o; }
 const bir = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cap = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], ic = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function bakisM(g, sag, yuk, ile) { return new Float32Array([sag[0], yuk[0], -ile[0], 0, sag[1], yuk[1], -ile[1], 0, sag[2], yuk[2], -ile[2], 0, -ic(sag, g), -ic(yuk, g), ic(ile, g), 1]); }
+/** insan.bin süzgecini yerinde geri alır (yapim/lod.mjs): köşeler sütun sütun farktan, dizinler en yüksek görülen işaretinden. */
+export function suzgecCoz(v) {
+    const hn = new DataView(v).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(v, 4, hn)));
+    if (!H.suz)
+        return v;
+    const B = H.kosebayt, n = H.kose, o = 4 + hn, u = new Uint8Array(v), s = u.slice(o, o + n * B);
+    for (let b = 0; b < B; b++) {
+        let e = 0, p = o + b;
+        for (let i = b * n, son = i + n; i < son; i++, p += B) {
+            e = e + s[i] & 255;
+            u[p] = e;
+        }
+    }
+    const ob = o + n * B, m = H.kademe.reduce((a, b) => a + b, 0), x = u.slice(ob, ob + m * 4), y = new Uint32Array(m);
+    let e = 0;
+    for (let i = 0; i < m; i++) {
+        const z = (x[i] | x[m + i] << 8 | x[2 * m + i] << 16 | x[3 * m + i] << 24) >>> 0, d = e - ((z >>> 1) ^ -(z & 1));
+        y[i] = d;
+        if (d >= e)
+            e = d + 1;
+    }
+    u.set(new Uint8Array(y.buffer), ob);
+    return v;
+}
 export class Cizer {
     cv;
     m;
     ort;
+    /** Kişinin donanım sınıfı (0-3, 4: yalın). Ağ paketinde taşınmaz: oyuncu numarasından çıkar. */
+    sinif = () => 4;
+    tarandi = false;
     /** Ekran kartı sıfırlanınca sayfanın ne yapacağı (ana.ts bir kez yeniler). */
     koptu = () => undefined;
     /** Ekran kartının adı (tarayıcı veriyorsa). */ kart = '';
@@ -77,7 +104,7 @@ export class Cizer {
         const metin = async (u) => { const r = await fetch(kok + u); if (!r.ok)
             throw new Error(u + ' inmedi'); return r.text(); };
         const veri = async () => { const r = await fetch(kok + 'insan.bin.gz'); if (!r.ok || !r.body)
-            throw new Error('İnsan modeli inmedi'); const top = +(r.headers.get('content-length') ?? 4.9e6); let al = 0; const say = new TransformStream({ transform(p, c) { al += p.length; ilerle(Math.min(1, al / top)); c.enqueue(p); } }); const s = r.body.pipeThrough(say); const [b1, b2] = s.tee(); const ilk = (await b1.getReader().read()).value; /* bazı sunucular .gz'yi kendisi açar */ /* bazı sunucular .gz'yi kendisi açar */ return new Response(ilk[0] === 0x1f && ilk[1] === 0x8b ? b2.pipeThrough(new DecompressionStream('gzip')) : b2).arrayBuffer(); };
+            throw new Error('İnsan modeli inmedi'); const top = +(r.headers.get('content-length') ?? 4.9e6); let al = 0; const say = new TransformStream({ transform(p, c) { al += p.length; ilerle(Math.min(1, al / top)); c.enqueue(p); } }); const s = r.body.pipeThrough(say); const [b1, b2] = s.tee(); const ilk = (await b1.getReader().read()).value; /* bazı sunucular .gz'yi kendisi açar */ /* bazı sunucular .gz'yi kendisi açar */ return suzgecCoz(await new Response(ilk[0] === 0x1f && ilk[1] === 0x8b ? b2.pipeThrough(new DecompressionStream('gzip')) : b2).arrayBuffer()); };
         const resim = async (u) => createImageBitmap(await (await fetch(kok + u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
         const dort = !matchMedia('(pointer: coarse)').matches && a.limits.maxTextureDimension2D >= 4096 ? '4' : ''; /* telefonda 2048, bilgisayarda 4096 */
         const ham = async (u) => { const r = await fetch(kok + u); if (!r.ok)
@@ -110,7 +137,7 @@ export class Cizer {
         for (let i = 0; i < H.kose; i++)
             gizli[i] = kose[i * B + 28] === 0 && (u.tamBeden || dv.getFloat32(i * B + 4, true) > u.alt + 0.012 && Math.abs(dv.getFloat32(i * B, true)) < 0.13) ? 1 : 0;
         let o = 4 + hn + kb;
-        const li = H.kademe.map((n, k) => { const x = new Uint32Array(v.slice(o, o + n * 4)); o += n * 4; const t = k < 5 ? L[[0, 1, 1, 2, 2][k]] : new Uint32Array(0), y = new Uint32Array(n + t.length); let m = 0; for (let i = 0; i < n; i += 3) {
+        const li = H.kademe.map((n0, k) => { const hep = new Uint32Array(v.slice(o, o + n0 * 4)); o += n0 * 4; const x = Uint32Array.from(H.sinif[4][k].flatMap(([a, c]) => [...hep.subarray(a, a + c)])), n = x.length; const t = k < 5 ? L[[0, 1, 1, 2, 2][k]] : new Uint32Array(0), y = new Uint32Array(n + t.length); let m = 0; for (let i = 0; i < n; i += 3) {
             if (k < 5 && gizli[x[i]] && gizli[x[i + 1]] && gizli[x[i + 2]])
                 continue;
             y[m++] = x[i];
@@ -124,6 +151,8 @@ export class Cizer {
         let it = 0;
         this.ibas = li.map(x => { d.queue.writeBuffer(ib, it * 4, x); const e = it; it += x.length; return e; });
         this.bas.kademe = li.map(x => x.length);
+        this.bas.sinif = SSIRA.map(() => li.map(x => [[0, x.length]]));
+        this.tarandi = true;
         this.vb.destroy();
         this.ib.destroy();
         this.vb = vb;
@@ -243,10 +272,10 @@ export class Cizer {
         const vb = { arrayStride: this.bas.kosebayt, attributes: [[0, 0, 'float32x3'], [1, 12, 'snorm8x4'], [2, 16, 'unorm16x2'], [3, 20, 'uint8x4'], [4, 24, 'unorm8x4'], [5, 28, 'uint8x4'], [6, 32, 'uint32'], [7, 36, 'sint32']].map(([l, o, f]) => ({ shaderLocation: l, offset: o, format: f })) };
         const iki = [{ format: F }, { format: F }, { format: 'rgba8unorm' }];
         const ek = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } };
-        const ana = (l, v, f, k, ds, t = iki, cull = 'none', yum = 0) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, fragment: { module: M, entryPoint: f, targets: t, constants: { KENAR: n > 1 ? 0 : 1, YUMUSAK: yum } }, primitive: { cullMode: cull }, depthStencil: { format: DR, depthWriteEnabled: true, depthCompare: 'less', ...ds }, multisample: { count: n } });
-        const golge = (l, v, k) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k }, primitive: { cullMode: 'none' }, depthStencil: { format: SY, depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2.2 } });
+        const ana = (l, v, f, k, ds, t = iki, cull = 'none', yum = 0) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k, ...(v === 'vs' ? { constants: { KARISIM: this.bas.mor } } : {}) }, fragment: { module: M, entryPoint: f, targets: t, constants: { KENAR: n > 1 ? 0 : 1, YUMUSAK: yum } }, primitive: { cullMode: cull }, depthStencil: { format: DR, depthWriteEnabled: true, depthCompare: 'less', ...ds }, multisample: { count: n } });
+        const golge = (l, v, k) => ({ layout: l, vertex: { module: M, entryPoint: v, buffers: k, ...(v === 'vs_golge' ? { constants: { KARISIM: this.bas.mor } } : {}) }, primitive: { cullMode: 'none' }, depthStencil: { format: SY, depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2.2 } });
         const tam = (f, fm, constants) => ({ layout: yer('son'), vertex: { module: M, entryPoint: 'vs_tam' }, fragment: { module: M, entryPoint: f, targets: [{ format: fm }], ...(constants ? { constants } : {}) } });
-        return { kisi: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}), kisiI: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}, iki, 'none', n > 1 ? 1 : 0), kutu: ana(yer('sahne', 'doku'), 'vs_kutu', 'fs_kutu', [], {}), gok: ana(yer('sahne', 'doku'), 'vs_gok', 'fs_gok', [], { depthWriteEnabled: false, depthCompare: 'less-equal' }), alev: ana(yer('sahne', 'doku'), 'vs_alev', 'fs_alev', [], { depthWriteEnabled: false }, [{ format: F, blend: ek }, { format: F, blend: ek }, { format: 'rgba8unorm', writeMask: 0 }]), kisiG: golge(yer('kisi'), 'vs_golge', [vb]), kutuG: golge(yer('sahne'), 'vs_kutu_golge', []), sx: tam('fs_sacx', F), sy: tam('fs_sacy', F), ort: tam('fs_ort', F), son: tam('fs_son', 'rgba8unorm'), ekran: tam('fs_ekran', this.fmt, { KENAR: n > 1 ? 0 : 1 }) };
+        return { kisi: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}), kisiI: ana(yer('kisi', 'doku'), 'vs', n > 1 ? 'fs4' : 'fs', [vb], {}, iki, 'none', n > 1 ? 1 : 0), kutu: ana(yer('sahne', 'doku'), 'vs_kutu', 'fs_kutu', [], {}), gok: ana(yer('sahne', 'doku'), 'vs_gok', 'fs_gok', [], { depthWriteEnabled: false, depthCompare: 'less-equal' }, iki, 'none', n > 1 ? 1 : 0), alev: ana(yer('sahne', 'doku'), 'vs_alev', 'fs_alev', [], { depthWriteEnabled: false }, [{ format: F, blend: ek }, { format: F, blend: ek }, { format: 'rgba8unorm', writeMask: 0 }]), kisiG: golge(yer('kisi'), 'vs_golge', [vb]), kutuG: golge(yer('sahne'), 'vs_kutu_golge', []), sx: tam('fs_sacx', F), sy: tam('fs_sacy', F), ort: tam('fs_ort', F), son: tam('fs_son', 'rgba8unorm'), ekran: tam('fs_ekran', this.fmt, { KENAR: n > 1 ? 0 : 1 }) };
     }
     boruKur() { const t = this.tarif(this.ayar.ornek); this.p = {}; for (const k of Object.keys(t))
         this.p[k] = this.d.createRenderPipeline(t[k]); this.baglar(); }
@@ -371,12 +400,28 @@ export class Cizer {
                 gor.push([i, L, kendi ? 0 : u]);
         }
         // yakından uzağa: arkada kalan piksel boyanmadan elenir
-        const ayir = (l) => { const c = this.bas.kademe.map(() => []); l.sort((x, y) => x[2] - y[2]).forEach(([i, L]) => c[L].push(i)); return c; };
-        const li0 = ayir(gor), hep = ayir(gol);
         const ls = new Uint32Array(m.EN * 2);
         let p = 0;
-        const dl = (l) => l.map(x => { const o = p; ls.set(x, p); p += x.length; return [o, x.length]; });
-        const cz = dl(li0), gc = dl(hep);
+        /** Her kademede sınıf sırasıyla dizer; aynı aralığı kullanan komşu sınıflar tek çizimde birleşir. Dönen: [kademe, ilk dizin, dizin sayısı, ilk kişi, kişi sayısı] */
+        const dl = (l) => { const c = [], bas = p; l.sort((x, y) => x[2] - y[2]); for (const L of SIRA) {
+            const ilk = c.length;
+            for (const s of SSIRA) {
+                const o = p;
+                for (const [i, k] of l)
+                    if (k === L && (this.tarandi ? 4 : this.sinif(i)) === s)
+                        ls[p++] = i | s << 16;
+                if (p === o)
+                    continue;
+                for (const [b, n] of this.bas.sinif[s][L]) {
+                    const e = c.findIndex((x, j) => j >= ilk && x[1] === b && x[2] === n && x[3] + x[4] === o);
+                    if (e >= 0)
+                        c[e][4] += p - o;
+                    else
+                        c.push([L, b, n, o, p - o]);
+                }
+            }
+        } return { c, bas, n: p - bas }; };
+        const cz = dl(gor), gc = dl(gol);
         q.writeBuffer(this.listeB, 0, ls, 0, Math.max(1, p));
         const e = d.createCommandEncoder();
         const zd = (i, son = i + 1) => this.sorgu ? { timestampWrites: { querySet: this.sorgu, beginningOfPassWriteIndex: i, endOfPassWriteIndex: son } } : {};
@@ -416,16 +461,12 @@ export class Cizer {
         }
         cp_.end();
         this.cizilen = { kisi: 0, ucgen: 0, cagri: 0 };
-        const kisi = (r, l, ana) => { r.setVertexBuffer(0, this.vb); r.setIndexBuffer(this.ib, 'uint32'); for (const L of SIRA) {
-            const [o, c] = l[L];
-            if (!c)
-                continue;
-            r.drawIndexed(this.bas.kademe[L], c, this.ibas[L], 0, o);
+        const kisi = (r, l, ana) => { r.setVertexBuffer(0, this.vb); r.setIndexBuffer(this.ib, 'uint32'); for (const [L, b, n, o, c] of l.c) {
+            r.drawIndexed(n, c, this.ibas[L] + b, 0, o);
             this.cizilen.cagri++;
-            this.cizilen.ucgen += this.bas.kademe[L] / 3 * c;
-            if (ana)
-                this.cizilen.kisi += c;
-        } };
+            this.cizilen.ucgen += n / 3 * c;
+        } if (ana)
+            this.cizilen.kisi = l.n; };
         {
             const r = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: this.golgeT.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...zd(2) });
             r.setPipeline(this.p['kisiG']);
@@ -454,10 +495,9 @@ export class Cizer {
             r.setBindGroup(0, this.g['sahne']);
             r.setPipeline(this.p['gok']);
             r.draw(3);
-            const av = cz.reduce((t, x) => t + x[1], 0);
-            if (av) {
+            if (cz.n) {
                 r.setPipeline(this.p['alev']);
-                r.draw(6, av, 0, cz[0][0]);
+                r.draw(6, cz.n, 0, cz.bas);
             }
             r.end();
         }

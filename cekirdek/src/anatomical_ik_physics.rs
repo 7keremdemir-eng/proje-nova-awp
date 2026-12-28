@@ -286,6 +286,8 @@ const DESTEK_DIRSEK: f32 = -0.25;
 pub const ONKOL: [f32; 2] = [0.25, 0.75];
 /// Tam eğilmede gövdenin yana açısı (26°): göz ~19 cm yana kayar.
 pub const EGIL_ACI: f32 = 0.46;
+/// Ayakta dinlenirken: düşen kalça (rad), leğenin öne devrilmesi (rad), gevşeyen omuz (rad), soluğun omurgada dalgası (rad). Ayakta leğen devrilmesi 4-7° (yayın), ötekiler varsayım.
+pub const KALCA_DUS: f32 = 0.052; pub const LEGEN_ON: f32 = 0.070; pub const OMUZ_DUS: f32 = 0.085; pub const SOLUK_DALGA: f32 = 0.012;
 /// Durum + bellekten 80 kemiğin dünya dönmesini ve yerini kurar. Yineleme yok; maliyet sabit.
 /// titre: 12 titreme kanalı, soluk: göğüs açılması, kuvvet: kavrama kuvveti (N, parmak ezilmesi için).
 pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32, kuvvet: f32, z: &mut Poz) {
@@ -295,7 +297,9 @@ pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32,
     let kd = -kar(0.075, 0.13, kosma) * cos(f) * yuru; let kl = 0.055 * cos(f - PI * du) * yuru; let yt = s.yatma + s.denge * 0.5; let yl = q_h.ters().dn(yt);
     let sap_dur = -0.20 * hazir * (1.0 - yuru); // tüfekle dururken kalça da hafif yan
     let mut qk = Q::y(sap_dur) * q_h * Q::y(kd) * Q::z(kl - yl.x * 0.6) * Q::x(yl.z * 0.75 + 0.05 * kosma + 0.24 * d.comel);
-    let yan_kay = 0.018 * cos(f - PI * du) * yuru; let mut kok = v3(d.yer.x, s.zemin_y + s.kalca_y, d.yer.z) + q_h.dn(v3(yan_kay, 0.0, -0.045 - 0.075 * d.comel)) + s.denge;
+    // dinlenen duruş (kontrapost): ağırlık arkadaki sağ bacakta, o kalça yüksek ve dışarıda, sol kalça 3° düşer; leğen 4° öne devrik
+    let dur = can * (1.0 - yuru) * (1.0 - s.kayma) * (1.0 - d.comel) * (1.0 - 0.85 * nis) * (1.0 - s.kosu) * (1.0 - d.egil.abs()); qk = qk * Q::z(-KALCA_DUS * dur) * Q::x(LEGEN_ON * dur);
+    let yan_kay = 0.018 * cos(f - PI * du) * yuru - 0.020 * dur; let mut kok = v3(d.yer.x, s.zemin_y + s.kalca_y, d.yer.z) + q_h.dn(v3(yan_kay, 0.0, -0.045 - 0.075 * d.comel)) + s.denge;
     let ky = s.kayma * can; let eg_ = EGIL_ACI * d.egil * can * (1.0 - ky); let vb = { let l = s.burk.boy(); if l > 1e-4 { Q::eks(s.burk * (1.0 / l), l.min(0.6)) } else { Q::BIR } }; let vk = Q::BIR.kar(vb, 0.25);
     // eğilme: leğen karşı yana kayar, ağırlık merkezi ayakların üstünde kalır; omurga beş omurda yana bükülür
     qk = vk * qk * Q::x(-0.50 * ky) * Q::z(-eg_ * 0.18); kok = kok + q_b.dn(v3(-0.022 * d.egil * can, -0.012 * d.egil.abs() * can, 0.0));
@@ -310,10 +314,11 @@ pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32,
     z.q[ROOT] = qk; z.p[ROOT] = kok;
     // gövde: kalçadan göğse beş omurda paylaşılan dönüş
     let bl_ = -0.44 * hazir * (1.0 - 0.25 * yuru); let kosu_don = kar(0.09, 0.17, kosma) * cos(f) * yuru * (1.0 - 0.75 * hazir); let yb = q_b.ters().dn(yt);
-    let gp = d.pitch * can; let one = yb.z * 0.9 + 0.07 * hazir + 0.10 * nis + 0.10 * kosma + 0.16 * d.comel - soluk * 0.018 - s.govde * 0.9; let mut qg = q_b * Q::z(-eg_) * Q::x(-gp * (0.62 + 0.30 * kis(gp) * nis)) * Q::y(bl_ + kosu_don) * Q::z(-yb.x * 0.7 - kl * 0.8) * Q::x(one - 0.42 * ky); qg = vb * qg;
+    let gp = d.pitch * can; let one = yb.z * 0.9 + 0.07 * hazir + 0.10 * nis + 0.10 * kosma + 0.16 * d.comel - soluk * 0.018 - s.govde * 0.9; let mut qg = q_b * Q::z(-eg_) * Q::x(-gp * (0.62 + 0.30 * kis(gp) * nis)) * Q::y(bl_ + kosu_don) * Q::z(-yb.x * 0.7 - kl * 0.8 + 0.030 * dur) * Q::x(one - 0.42 * ky); qg = vb * qg;
     if olu > 0.0 { qg = qg.kar(qk * Q::x(0.12) * Q::y(0.2), olu); }
     let zincir = |z: &mut Poz, k: usize, q: Q| { let a = ATA[k] as usize; z.p[k] = z.p[a] + z.q[a].dn(b(k) - b(a)); z.q[k] = q; };
-    for (k, o) in [(SPINE05, 0.18), (SPINE04, 0.40), (SPINE03, 0.66), (SPINE02, 0.86), (SPINE01, 1.0)] { zincir(z, k, qk.kar(qg, o)); }
+    // omurganın S'i: bel çukuru geriye, sırt kamburu öne. Soluk dalgası karından göğse çıkar: alt omur erken, üst omur geç açılır (soluk üssü); ek hız ve bellek istemez
+    for (k, o, e, us) in [(SPINE05, 0.18, -0.010, 0.60), (SPINE04, 0.40, -0.050, 0.75), (SPINE03, 0.66, -0.030, 1.0), (SPINE02, 0.86, 0.022, 1.35), (SPINE01, 1.0, 0.0, 1.7)] { zincir(z, k, qk.kar(qg, o) * Q::x(e * dur - SOLUK_DALGA * soluk.max(0.0).powf(us) * can * (1.0 - o * 0.6))); }
     // boyun ve baş: bakış dünya yönünde sabit kalır (vestibülo-oküler dengeleme); nişanda yanak dipçiğe yatar
     let mut qh = Q::BIR.kar(vb, 0.45) * q_b * Q::z(-eg_ * 0.22) * Q::x(-gp) * Q::z(0.17 * nis) * Q::x(0.03 + s.govde * 0.35); if olu > 0.0 { qh = qh.kar(qg * Q::y(0.5) * Q::x(-0.2), olu); }
     let eg = Q::x(0.30 * hazir + 0.22 * nis + 0.12 * kosma); for (k, o) in [(NECK01, 0.22), (NECK02, 0.48), (NECK03, 0.76)] { let q = qg.kar(qh, o); let e = Q::BIR.kar(eg, 1.0 - o * 0.6); zincir(z, k, q * e); }
@@ -342,7 +347,7 @@ pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32,
         let (mut hp, mut hq) = if k == 0 { (sol_p, q_sol) } else { (sg(kv.sag.bilek), q_sag) }; if bos > 0.0 { hp = hp.kar(rahat_p, bos); hq = hq.kar(rahat_q, bos); } let _ = titre;
         if olu > 0.0 { let yr = z.p[SPINE01] + q_b.dn(v3(c.yan * 0.52, 0.0, 0.05 - 0.25 * k as f32)); let yr = v3(yr.x, s.zemin_y + 0.05, yr.z); hp = hp.kar(yr, olu); }
         // köprücük: el öne/yukarı gidince omuz da gider (skapulohumeral ritim)
-        let qg1 = z.q[SPINE01]; let om0 = z.p[SPINE01] + qg1.dn(b(c.u1) - b(SPINE01)); let yr = qg1.ters().dn(hp - om0); let kal = kis((yr.y + 0.18) * 1.0) * 0.30 + soluk * 0.022 + 0.09 * nis; let ile = kis((yr.z - 0.12) * 1.1) * 0.34 + if k == 1 { -s.dal * 6.0 } else { 0.0 };
+        let qg1 = z.q[SPINE01]; let om0 = z.p[SPINE01] + qg1.dn(b(c.u1) - b(SPINE01)); let yr = qg1.ters().dn(hp - om0); let kal = kis((yr.y + 0.18) * 1.0) * 0.30 + soluk.max(0.0).powf(1.7) * 0.026 + 0.09 * nis - OMUZ_DUS * can * (1.0 - nis) * (1.0 - 0.5 * kosma * yuru); let ile = kis((yr.z - 0.12) * 1.1) * 0.34 + if k == 1 { 0.055 * hazir - s.dal * 6.0 } else { 0.0 };   // sağ kürek öne gelir: dipçik omuz başıyla göğüs kası arasındaki çukura oturur
         zincir(z, c.kop, qg1 * Q::y(-c.yan * ile) * Q::z(c.yan * kal)); let qkop = z.q[c.kop]; let om = z.p[c.kop] + qkop.dn(b(c.u1) - b(c.kop));
         let (bo, bd, bw) = (b(c.u1), b(c.f1), b(c.el)); let ku = kar(1.0, 0.35, bos); let kut = qg1.dn(v3(c.yan * (if k == 0 { DESTEK_DIRSEK } else { 0.62 }) * ku + c.yan * 0.12, -0.92 * ku, -0.20 - 0.9 * bos)); let (di, uc, yan) = iki(om, hp, (bd - bo).boy(), (bw - bd).boy(), kut);
         let bk = (bd - bo).dik((bw - bo).birim()).birim(); let qu = Q::yonel((bd - bo).birim(), bk, (di - om).birim(), yan); let qf = Q::yonel((bw - bd).birim(), bk, (uc - di).birim(), yan);

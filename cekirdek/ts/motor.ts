@@ -1,6 +1,6 @@
 /** WASM çekirdeğine ince köprü. Kemik paleti, kişi kaydı ve kapsüller JS'e hiç kopyalanmaz; görünümler doğrudan WASM belleğine bakar. */
 export interface Disa {
-  memory?: WebAssembly.Memory; kur(k: number): void; yerlesim(i: number): number; oyun_karesi(dt: number): number; inceleme_karesi(dt: number, ates: number, olum: number, kanama: number): void; biyo_sar(s: number): void; darbe_ver(x: number, z: number): void;
+  memory?: WebAssembly.Memory; kur(k: number): void; yerlesim(i: number): number; oyun_karesi(dt: number): number; inceleme_karesi(dt: number, ates: number, olum: number, kanama: number): void; kadro_karesi(dt: number, tur: number): number; biyo_sar(s: number): void; darbe_ver(x: number, z: number): void;
   girdi_paketi_al(): number; paket_ver(n: number): number; istemci_sifirla(): void; yerel_oda(bot: number): void; yerel_tablo(): number; yerel_tur(): void; tablo(i: number): number; yerel_girdi(n: number): void; yerel_adim(): number; isci_sayisi(): number; yardim(): number; vur_ver(bolge: number, x: number, z: number): void; durus(egil: number, kay: number): void; bot_beceri(b: number): void;
 }
 /** cikti dizisinin alanları (wasm_ecs_core.rs, bitir) */
