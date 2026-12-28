@@ -376,11 +376,31 @@ export class View {
     this.r.shadowMap.needsUpdate = true;
   }
   /** Yük kademesi. 0 en iyi görüntü (ışık taşması, ışık demeti, renk tonu), 1 bunlar olmadan, 5 en hafif: küçük gölge, sonra durağan gölge, sonra düz malzeme */
-  level(n) {
-    this.sicak = this.elSicak = false; const isle = n < 1 && !this.duz; if (isle && !this.isle) try { this.isle = new Isleme(this.r, 4); } catch { this.duz = true; } else if (!isle && this.isle) { this.isle.bosalt(); this.isle = null; } n = max(0, n - 1);
+  level(n, akarken = false) {
+    const no = this.gecisNo = (this.gecisNo || 0) + 1; this.bekler = false;
+    if (akarken && ((n < 1 && !this.duz) !== !!this.isle || n > 3 !== !!this.plain)) { this.bekler = true; this.hazirla(n).catch(() => {}).then(() => { if (no === this.gecisNo) this.level(n); }); return; }
+    this.sicak = this.elSicak = false; const isle = n < 1 && !this.duz; if (isle && !this.isle) try { this.isle = this.isleY ||= new Isleme(this.r, 4); } catch { this.duz = true; } else if (!isle && this.isle) { this.isle.bosalt(); this.isle = null; } n = max(0, n - 1);
     const sh = this.sun.shadow, size = n < 1 ? 2048 : 1024; if (sh.mapSize.x !== size) { sh.mapSize.setScalar(size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
     this.r.shadowMap.autoUpdate = n < 3; this.r.shadowMap.needsUpdate = true; this.dust.visible = n < 2; const plain = n > 2; if (plain !== !!this.plain) { this.plain = plain; this.sun.castShadow = !plain; for (const x of [this.scene, this.hand]) this.dress(x); for (const m of this.men.values()) m.body.slim(plain); }
   }
+  /** Kademenin gölgelendiricilerini oyun akarken derler: her karede birkaç ms, ekran kartının işi bitene kadar beklenir. Yoksa geçiş karesi 1-2,5 sn donuyordu */
+  async hazirla(n) {
+    const r = this.r, isle = n < 1 && !this.duz, plain = n > 3, X = isle ? this.isleY ||= new Isleme(r, 4) : null, is = [], var_ = new Set(), kare = () => new Promise(f => setTimeout(f, 16));
+    for (const [s, c] of [[this.scene, this.cam], [this.hand, this.hcam]]) s.traverse(o => {
+      if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return; const f = o.userData.fine || o.material, m = plain && f.isMeshStandardMaterial ? flat(f) : f, g = o.geometry;
+      const k = [s.uuid, [].concat(m).map(x => x.uuid), o.isSkinnedMesh, o.isInstancedMesh, !!o.instanceColor, o.receiveShadow, !!g.morphAttributes.position, Object.keys(g.attributes)].join(); if (!var_.has(k)) { var_.add(k); is.push([o, m, c, s, X && X.ana]); }
+    });
+    if (X) for (const m of [X.ayir, X.yay, X.demet, X.son]) is.push([X.dort, m, X.cam, X.sah, m === X.son ? null : X.par[0]]);
+    while (is.length) {
+      const rt = r.getRenderTarget(), gol = this.sun.castShadow, t = performance.now(); this.sun.castShadow = !plain;
+      try { while (is.length && performance.now() - t < 4) { const [o, m, c, s, h] = is.pop(), m0 = o.material, l = o.children; o.material = m; o.children = []; r.setRenderTarget(h); try { r.compile(o, c, s); } finally { o.material = m0; o.children = l; } } } finally { r.setRenderTarget(rt); this.sun.castShadow = gol; }
+      await kare();
+    }
+    const p = [...r.info.programs]; for (let i = 0; i < 600 && !p.every(x => x.isReady()); i++) await kare();
+    for (const x of p) { const t = performance.now(); if (r.info.programs.includes(x)) x.getUniforms(); if (performance.now() - t > 2) await kare(); }   // ilk kullanım da ekran kartını bekletir: karelere dağılır
+  }
+  /** Lobide: asker, el ve silahın gölgelendiricileri hazır olsun, maçın ilk karesi takılmasın. Örnek asker hiç görünmez */
+  onIsit(n) { if (!this.ornek) { this.ornek = new Soldier(0, this.scene, { d: 0, b: 0, y: 2 }); this.ornek.g.visible = false; if (this.plain) this.dress(this.ornek.g); } return this.hazirla(n).catch(() => {}); }
   /** Ekran kartı olmayan bilgisayarda bütün malzemeler düz aydınlatmaya geçer, güçlenince geri döner */
   dress(root) { root.traverse(o => { if (!o.isMesh || !(o.userData.fine || o.material.isMeshStandardMaterial)) return; const f = o.userData.fine ||= o.material; o.material = this.plain ? flat(f) : f; }); }
   /** Bir kareyi bitene kadar ölçer (ms) */

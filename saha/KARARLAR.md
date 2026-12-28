@@ -345,3 +345,15 @@ Oyuncu "çalıştığın kıyafetleri, yüzleri, her şeyi canlı oyuna aktar" d
 **Aktarılmayan:** göz kapağı kenar şeridi, sakalın ikinci katmanı, donanımın yaylanması ve kumaş benzetimi. Bunlar çekirdek'in ekran kartı hesabına bağlı; Saha'nın çizicisinde karşılığı yok.
 
 **Yük** (sekiz asker, yazılımsal çizim, tek ölçüm, yalnız kıyas; bütün kare, önce → sonra): 3 m 317 → 321, 8 m 164 → 168, 20 m 104 → 108 ms; düz kademe 95 → 98, 70 → 75, 38 → 43. **İndirme:** insan dosyaları 1,81 MB yerine 2,50 MB. Gerçek ekran kartında ve telefonda ölçülmedi.
+
+## 26. tur: donma ve kaybolan atış
+
+Oyuncu "oyun kasıyor, donuyor, ateş etmede aksaklık var" dedi. İlk kez gerçek ekran kartında ölçüldü (Intel Iris Xe, Chrome, 1080p, boş önbellek, tek ölçüm).
+
+| Karar | Neden | Ölçü (önce → sonra) |
+|---|---|---|
+| Maçta kademe değişince gölgelendiriciler önce arka planda derlenir, geçiş hazır olunca yapılır (`View.hazirla`) | Otomatik kalite kademe değiştirince hepsi tek karede derleniyor, oyun donuyordu | En iyi kademeye geçiş 2539 → 45 ms; düz kademeye geçiş 959 → 175 ms |
+| Asker, el ve silahın gölgelendiricileri lobide hazırlanır (`View.onIsit`) | Maçın ilk kareleri takılıyordu | Maç başındaki en uzun kare 541 → 86 ms |
+| Yeni basış her zaman yeni atıştır | Bırakma ile basma aynı kareye düşünce tek tek atan silahta basış kayboluyordu; kare hızı düştükçe sıklaşır | Aynı karede bırakıp basarak 4 basışta 1 → 4 mermi (Tabanca, Pompalı, Menzilli) |
+
+Telefonda ve çevrimiçi maçta ölçülmedi.
