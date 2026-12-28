@@ -3,11 +3,11 @@ import { malYukle, silahMal, deriEk, katla, tetikAyir } from './silahmal.js?v=1'
 import { Can, KANAL } from './biyo.js?v=2';
 import { insanYukle, basMal, basAg, kivrim, gozluk, telsizGolge } from './insan.js?v=5'; import { donanimYukle, donAg, donMal, donRenk } from './donanim.js?v=2';
 import * as T from './three.module.min.js';
-import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=30';
+import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=31';
 import { elYukle, elDegistir, eldiven, El, elAgi, DURUS } from './el.js?v=4';
 import { bombalar } from './bomba.js?v=1';
 import { Isleme } from './isleme.js?v=1';
-import { level, sky as dome, load as world, lights, LIGHT, hava, ayrinti } from './sahne.js?v=29';
+import { level, sky as dome, load as world, lights, LIGHT, hava, ayrinti } from './sahne.js?v=30';
 vec.lerp = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); const V = a => new T.Vector3(a[0], a[1], a[2]), UP = new T.Vector3(0, 1, 0);
 // yeşil yok: yaprakta ve fabrika duvarında kaybolur
 export const TEAM = [0xff6a14, 0x3f9bf0, 0xff5fae, 0xb06cf5, 0xf2d13c, 0x25d0c0, 0x74b83a, 0x9fb0bd, 0xb8713a, 0x6d74f0];
@@ -364,7 +364,7 @@ export class View {
   /** Işığın rengi, sis ve gök haritaya göre değişir; yansımalar da o gökten hesaplanır */
   havala() {
     // gölge haritası haritanın tamamını kaplar
-    { const b = HALF[0] > 20, c = this.sun.shadow.camera, w = b ? 48.5 : 31, y = b ? 38.5 : 27; if (c.right !== w) { this.sun.position.copy(LIGHT.dir).multiplyScalar(b ? 58 : 40); Object.assign(c, { left: -w, right: w, top: y, bottom: -y, far: b ? 108 : 80 }); c.updateProjectionMatrix(); } this.sun.shadow.normalBias = b ? .03 : .018; }
+    { const b = HALF[1] > 25, c = this.sun.shadow.camera, w = b ? 48.5 : 31, y = b ? 38.5 : 27; if (c.right !== w) { this.sun.position.copy(LIGHT.dir).multiplyScalar(b ? 58 : 40); Object.assign(c, { left: -w, right: w, top: y, bottom: -y, far: b ? 108 : 80 }); c.updateProjectionMatrix(); } this.sun.shadow.normalBias = b ? .03 : .018; }
     const h = hava(); this.hemi.color.setHex(h.ust); this.hemi.intensity = h.hemi; this.hemi.groundColor.setHex(MAP ? h.yer : 0x8a7355); this.sun.color.copy(h.renk); this.sun.intensity = h.guc; this.scene.fog.color.setHex(h.sis); this.gun2.color.setHex(h.el); if (this.gokAd === h.gok) return;
     this.gokAd = h.gok; this.gokyuzu.material.uniforms.gok.value = h.doku; const old = this.envT, pm = new T.PMREMGenerator(this.r), e = new T.Scene(), s = this.gokyuzu.clone(); s.position.set(0, 0, 0); e.add(s); const g = new T.Mesh(new T.CircleGeometry(120, 20), new T.MeshBasicMaterial({ color: h.alt })); g.rotation.x = -PI / 2; g.position.y = -4; e.add(g); this.envT = pm.fromScene(e, .03); this.env = this.scene.environment = this.hand.environment = this.envT.texture; this.scene.environmentIntensity = .45; pm.dispose(); if (old) old.dispose();
   }

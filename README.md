@@ -86,6 +86,15 @@ Askerlerin yüz biçimi ve derisi [Lee Perry-Smith, “Infinite, 3D Head Scan”
 
 İki harita vardır: Liman ve Fabrika. Fabrika'nın dış yerleşimi [OpenStreetMap](https://www.openstreetmap.org/copyright) verisinden esinlenir (© OpenStreetMap katkıcıları, ODbL; veri [Overture Maps](https://overturemaps.org) üzerinden alındı). İçerisi kurgusaldır.
 
+### AWP modu
+
+Saha'nın bu kopyasına eklenen moddur: lobide Oyun bölümünden **AWP** seçilir, harita kendiliğinden AWP India olur. Herkeste yalnız AWP ve bıçak vardır, bomba atılmaz. AWP mermisi hangi bölgeye, hangi uzaklıktan değerse değsin öldürür (delinebilen sandığın arkasında da); yalnız yeni doğanın kısa koruması geçerlidir. Takımlar hep kendi yarılarında doğar.
+
+Harita, Counter-Strike'ın awp_india haritasının bir ekran görüntüsüne bakılarak oyunun kendi kutu biçiminde sıfırdan kuruldu; oradan dosya, model ya da doku alınmadı.
+
+- `saha/oyun.js`: `india` (yerleşim), `TUR.awp`, `tekSil`. `saha/india.js`: süsler ve uzak görüntü. `saha/yapim/kum.py`: kum dokusu.
+- Işık: `node saha/yapim/isik.mjs <klasör> 100 5`, çıktılar `saha/doku/isik7.webp` ve `gunes7.webp` olur.
+
 ## Derbi
 
 `derbi.html`, beşe beş halı saha maçıdır. 1–8 kişi iki takıma dağılır, boş yerleri ve kalecileri botlar oynar. Bağlantı düzeni Saha ile aynıdır (`saha/ag.js`): maçı odayı kuran telefon yürütür, ötekilere saniyede 30 kez yollar.

@@ -165,6 +165,31 @@ const kervan = () => {
   kut(-.3, 28.4, .3, 31.4, 3, 0, 'perde'); san(-8, 28.6); san(9, 28.4, 2); kut(13.6, 29.6, 14.2, 33, 3, 0, 'perde'); kut(-14.2, 27, -13.6, 30.4, 3, 0, 'perde'); set(19, 29.6, .6, 2.4); set(-20, 31, .6, 2.4); san(-7.4, -29, 2); san(7.6, -29.2);
   return l;
 };
+/* AWP India: duvarla çevrili kumlu avlu. Ortada iki kemerli, iki yanı rampalı köprü; uzun ve açık atış hatları, sandık siperler. İki yarı birbirinin 180° dönmüş hâlidir.
+   alt, ust: kutunun ekranda eğri ya da eğik çizilen alt ve üst kenarı (x → yükseklik). Çarpışma ince dilimlerle aynı biçimi izler */
+const india = () => {
+  const TAS = 0xffd6b8, KOYU = 0xefc4a0, D = 2.8, G = 2.5, R = 7, H = 7, l = [], kut = (x1, z1, x2, z2, h, y = 0, g, c = TAS, o) => l.push({ a: [min(x1, x2), y, min(z1, z2)], b: [max(x1, x2), y + h, max(z1, z2)], m: 'beton', c, g, s: 'tas', ...o }), iki = (x1, z1, x2, z2, ...r) => { kut(x1, z1, x2, z2, ...r); kut(-x1, -z1, -x2, -z2, ...r); };
+  const san = (x, z, b, h = b) => { for (const s of [-1, 1]) l.push({ a: [s * x - b / 2, 0, s * z - b / 2], b: [s * x + b / 2, h, s * z + b / 2], m: 'sandik' }); };
+  l.push({ a: [-60, -1, -60], b: [60, 0, 60], m: 'zemin', s: 'kum' });
+  iki(20, -28, 21, 28, H, 0, '', TAS, { m: 'duvar' }); iki(-20, 27, 20, 28, H, 0, '', TAS, { m: 'duvar' });
+  // yuvarlak köşeler: mermi gerçek eğik levhaya, yürüyen basamak basamak kutulara çarpar
+  for (const [X, Z, a0] of [[13, 20, 0], [-13, 20, 1], [-13, -20, 2], [13, -20, 3]]) for (let i = 0; i < 5; i++) {
+    const a = (a0 + i / 5) * PI / 2, b = (a0 + (i + 1) / 5) * PI / 2, p = [X + R * cos(a), Z + R * sin(a)], q = [X + R * cos(b), Z + R * sin(b)], L = hypot(q[0] - p[0], q[1] - p[1]), c = (q[0] - p[0]) / L, s = (q[1] - p[1]) / L, n = 6, w = (abs(c) * L / n + abs(s) * .5) / 2, d = (abs(s) * L / n + abs(c) * .5) / 2;
+    const K = { x: p[0], z: p[1], c, s, a: [0, 0, -1], b: [L, H, 0], m: 'beton', g: 'kose', col: TAS, uc: [[-cos(a), 0, -sin(a)], [-cos(b), 0, -sin(b)]], yay: R * a }; K.kanat = K;
+    for (let j = 0; j < n; j++) { const u = (j + .5) * L / n, x = p[0] + c * u + s * .25, z = p[1] + s * u - c * .25; l.push({ a: [x - w, 0, z - d], b: [x + w, H, z + d], m: 'beton', g: 'kanat', kanat: K }); }
+  }
+  // köprü: üç ayak, iki kemer, korkuluk, ortada taş blok
+  for (const [a, b] of [[-5, -3.5], [-.9, .9], [3.5, 5]]) kut(a, -G, b, G, D);
+  for (const X of [-2.2, 2.2]) { const y = x => 1.1 + sqrt(max(0, 1.69 - (x - X) ** 2)); for (let i = 0; i < 10; i++) { const x = X - 1.3 + .26 * i, t = y(x + .13); kut(x, -G, x + .26, G, D - t, t, 'dilim', TAS, { alt: y }); } }
+  iki(-5, G - .3, 5, G, .9, D, 'korkuluk'); kut(-1.1, -.8, 1.1, .8, 1.5, D, 'blok');
+  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) { const x = s * (11 - .3 * i), x2 = s * (11 - .3 * (i + 1)), h = .14 * (i + .5), e = q => D * (11 - abs(q)) / 6; kut(x, .3 - G, x2, G - .3, h, 0, 'dilim', KOYU, { ust: e }); for (const k of [-1, 1]) kut(x, k * G, x2, k * (G - .3), h + .9, 0, 'dilim', TAS, { ust: q => e(q) + .9, bas: i ? 0 : s }); }
+  // başlangıç yerlerini karşı yarıdan saklayan kalın duvarlar ve yan payeler
+  iki(-20, 19.6, -14.4, 20.4, 3.2, 0, 'perde'); iki(-9.6, 19.6, -3.4, 20.4, 3.2, 0, 'perde'); iki(1.6, 19.6, 7.2, 20.4, 3.2, 0, 'perde'); iki(12, 19.6, 20, 20.4, 3.2, 0, 'perde');
+  for (const z of [-13, 13]) iki(19.3, z - .8, 20, z + .8, H, 0, 'paye');
+  // sandıklar
+  san(-5.4, 13.4, 2); san(-3.9, 14, .95); san(6.4, 10.6, 1.7); san(-13, 8.6, 1.7); san(-17.4, 3.4, 1.3); san(14.6, 5.8, 1.7); san(13, 14.8, 1.3); san(-12.2, 16.2, 1.3); san(.5, 3.2, 1.1); san(-.6, 3.1, .8);
+  return l;
+};
 const ters = l => [l, l.map(([x, z]) => [-x, -z])], ayna = l => [l, l.map(([x, z]) => [x, -z])];
 /** alan: Bölge modunun yerleri [x, z, zemin]; hedef: atış alanındaki hedefler [x, z, tür]; lamba: hazır ışığa giren lambalar [x, y, z, güç] */
 export const MAPS = [
@@ -175,13 +200,15 @@ export const MAPS = [
   { ad: 'Kervan', not: 'Bomba moduna özel büyük harita: uzun yol, han kapısı, mahzen ve iki alan.', kutu: kervan, yari: [32, 36], isik: 15, tur: 'kur', site: [[15, -18.6, .6], [-16, -21]],
     dog: [[[-9, 32.5], [-5.4, 33.6], [-1.8, 32.5], [1.8, 33.6], [5.4, 32.5], [9, 33.6]], [[-8, -32.5], [-4.8, -33.6], [-1.6, -32.5], [1.6, -33.6], [4.8, -32.5], [8, -33.6]]],
     // her alanın girişleri: botlar hücumdan önce burada toplanır, savunan buraya bakar
-    yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -17, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-24.8, 3, 9.4], [-24.8, 3, 17], [-17.4, 3, 9.6], [-17.2, 3, 17], [-24.5, 3, -4], [-24.5, 3, 4], [-13.4, 3, 11], [-6.6, 3, 11], [-17, 3, 21], [-17, 3, 25.8]] }
+    yol: [[[23, 16], [2.5, 7]], [[-21, 14], [-2.5, 7]]], bulus: [0, -20], orta: [0, -17, 3.8, 7], alan: [[0, -2, 0]], hedef: [], lamba: [[-24.8, 3, 9.4], [-24.8, 3, 17], [-17.4, 3, 9.6], [-17.2, 3, 17], [-24.5, 3, -4], [-24.5, 3, 4], [-13.4, 3, 11], [-6.6, 3, 11], [-17, 3, 21], [-17, 3, 25.8]] },
+  { ad: 'AWP India', not: 'Kumlu avlu, ortada kemerli köprü. Uzun atış hatları, yalnız AWP ve bıçak.', kutu: india, yari: [20, 27], isik: 20, kat: 2.9, tur: 'awp', dog: ters([[-12.5, 24], [-7, 24.6], [-3.8, 23.4], [2.6, 24.4], [5.8, 23.2], [12.6, 23.6]]), alan: [[2.2, 0, 0]], hedef: [], lamba: [] }
 ];
 export let MAP = 0, BOXES = [], SPAWNS = [], ZONES = []; let SOLID = BOXES, ISIN = [], KANAT = [], grid = null; const hazir = [];
 /** Haritayı değiştirir: bütün hesaplar bundan sonra yeni kutularla yürür */
 // Oda adları: [ad, x1, z1, x2, z2]
 export const ROOMS = [[['Ambar', 13.8, -6, 18, 6], ['Ambar', -18, -6, -13.8, 6], ['Doğu koridoru', 6, -24, 18, 24], ['Batı koridoru', -18, -24, -6, 24], ['Orta avlu', -6, -24, 6, 24]], [['Yemekhane', 4, 6.45, 18, 24], ['Üretim', 4, -24, 18, -6.45], ['Lobi', 4, -6.45, 18, 6.45], ['Cephe yolu', -9.6, -24, 4, 24], ['Bahçe', -18, -24, -9.6, 24]], [['Doğu evi', 7, 5, 14, 12], ['Batı evi', -14, -12, -7, -5], ['Çeşme meydanı', -6.4, -13, 6.4, 13], ['Doğu seti', 12.8, -4.2, 18, 4.2], ['Batı seti', -18, -4.2, -12.8, 4.2], ['Güney sokağı', -18, 13, 18, 24], ['Kuzey sokağı', -18, -24, 18, -13], ['Doğu sokağı', 6.4, -24, 18, 24], ['Batı sokağı', -18, -24, -6.4, 24]], [['Bekleme salonu', -5, -5.5, 5, 5.5], ['Yeşil vagon', -11.5, -1.7, -8.5, 10.3], ['Vişne vagon', 8.5, -10.3, 11.5, 1.7], ['Güney ambarları', -18, 14.5, 18, 24], ['Kuzey ambarları', -18, -24, 18, -14.5], ['Batı peronu', -8.6, -14.5, -5, 14.5], ['Doğu peronu', 5, -14.5, 8.6, 14.5], ['Batı yükleme yolu', -18, -24, -8.5, 24], ['Doğu yükleme yolu', 8.5, -24, 18, 24], ['Güney meydanı', -18, 5, 18, 24], ['Kuzey meydanı', -18, -24, 18, -5]]];
 ROOMS[4] = [['Kestirme', 5, -7, 13, 1], ['Han geçidi', -12, -10.6, -5, -7.6], ['A geçidi', 1.9, -24, 10, -20.5], ['B geçidi', -12, -19, -1.9, -15.5], ['Arka geçit', -1.9, -27, 1.9, -12], ['Han kapısı', -5, 0, 5, 4], ['Orta yol', -5, -12, 5, 26], ['Mahzen', -27, -6, -5, 27], ['Uzun yol', 20, -7, 28, 27], ['A alanı', 10, -29, 28, -7], ['B alanı', -28, -29, -10, -6], ['Kuzey avlusu', -20, -35, 20, -27], ['Güney avlusu', -26, 26, 28, 35]];
+ROOMS[5] = [['Köprü', -11, -2.5, 11, 2.5], ['Güney başlangıcı', -20, 20, 20, 27], ['Kuzey başlangıcı', -20, -27, 20, -20], ['Batı hattı', -20, -20, -11, 20], ['Doğu hattı', 11, -20, 20, 20], ['Güney avlusu', -11, 2.5, 11, 20], ['Kuzey avlusu', -11, -20, 11, -2.5]];
 export const place = p => (ROOMS[MAP].find(([, a, b, c, d]) => p[0] >= a && p[0] <= c && p[2] >= b && p[2] <= d) || [''])[0];
 export function pickMap(i) { i = MAPS[i] ? i : 0; const m = MAPS[i]; MAP = i; SOLID = BOXES = hazir[i] ||= incelt(i, m.kutu()); KANAT = [...new Set(BOXES.map(q => q.kanat).filter(Boolean))]; ISIN = [...BOXES.filter(q => !q.kanat), ...KANAT]; SPAWNS = m.dog; ZONES = m.alan; grid = null; HALF[0] = m.yari ? m.yari[0] : 18; HALF[1] = m.yari ? m.yari[1] : 24; NX = 2 * HALF[0]; NZ = 2 * HALF[1]; }
 let NX = 36, NZ = 48;   // yol ızgarası: bir metrelik kareler
@@ -312,7 +339,7 @@ export function strike(o, d, s, far) { const c = [s.p[0], s.p[1] + .9, s.p[2]], 
 export const GUNS = [
   { ad: 'Tüfek', dmg: 28, head: 4, mod: .86, near: 18, rate: 600, mag: 30, reload: 2.4, auto: true, aim: .19, hip: .95, ads: .08, bloom: .16, cool: 3.2, max: 1.8, run: 2.3, kick: [.58, .3], zoom: 1.35, hiz: 1, pen: [2010, 33, 315], raise: .15, n: 1, draw: .5 },
   { ad: 'Pompalı', dmg: 15, head: 1.8, mod: .7, near: 7.5, rate: 76, mag: 6, reload: 0, shell: .5, auto: false, aim: .17, hip: 2.3, ads: 1.9, bloom: 0, cool: 3, max: 0, run: .8, kick: [2.8, .35], zoom: 1.15, hiz: 1.05, pen: [270, 20, 380], raise: .17, n: 9, draw: .6 },
-  { ad: 'Keskin', dmg: 112, head: 4, mod: .99, near: 0, rate: 41, mag: 5, reload: 3.6, auto: false, aim: .28, hip: 4.6, ads: .02, bloom: 0, cool: 3, max: 0, run: 6, kick: [3.2, .35], zoom: 4, hiz: .92, pen: [4700, 42, 330], raise: .2, n: 1, draw: .75 },
+  { ad: 'AWP', dmg: 112, head: 4, mod: .99, near: 0, rate: 41, mag: 5, reload: 3.6, auto: false, aim: .28, hip: 4.6, ads: .02, bloom: 0, cool: 3, max: 0, run: 6, kick: [3.2, .35], zoom: 4, hiz: .92, pen: [4700, 42, 330], raise: .2, n: 1, draw: .75 },
   { ad: 'Makineli', dmg: 25, head: 2.6, mod: .76, near: 8, rate: 850, mag: 32, reload: 1.9, auto: true, aim: .15, hip: .8, ads: .25, bloom: .1, cool: 3.4, max: 1.5, run: 1.1, kick: [.4, .32], zoom: 1.2, hiz: 1.05, pen: [550, 21, 405], raise: .1, n: 1, draw: .38 },
   { ad: 'Tabanca', dmg: 30, head: 3.5, mod: .85, near: 25, rate: 380, mag: 13, reload: 1.45, auto: false, aim: .13, hip: .7, ads: .12, bloom: .55, cool: 4.5, max: 2, run: 1, kick: [1.05, .3], zoom: 1.2, hiz: 1.08, pen: [480, 21, 405], raise: .07, n: 1, draw: .25 },
   { ad: 'Bıçak', dmg: 34, back: 76, stab: 55, stabBack: 153, stabRate: 60, head: 1, mod: 1, near: 9, rate: 120, mag: 1, reload: 0, auto: true, aim: .15, hip: 0, ads: 0, bloom: 0, cool: 3, max: 0, run: 0, kick: [0, 0], zoom: 1, hiz: 1.14, pen: null, raise: 0, n: 1, draw: .3, reach: 2 }
@@ -325,7 +352,7 @@ GUNS[9] = { ad: 'Magnum', dmg: 54, head: 2.4, mod: .8, near: 14, rate: 165, mag:
 export const SILAH = [0, 3, 8, 7, 2, 1, 9, 4], durbunlu = w => w === 2 || w === 7, kisaMi = w => w === 4 || w === 9;
 /** 0-1: hasarın yüzde yetmişe indiği uzaklık, 60 m ve üstü tam */
 export const menzil = w => { const g = GUNS[w]; return min(1, (g.near + 12.7 * Math.log(.7) / Math.log(g.mod)) / 60); };
-export const BICAK = 5, PATLAMA = 6, adi = w => w === PATLAMA ? 'Bomba' : GUNS[w].ad;
+export const AWP = 2, BICAK = 5, PATLAMA = 6, adi = w => w === PATLAMA ? 'Bomba' : GUNS[w].ad;
 export const HP = 100, times = (w, part) => part === 'kafa' ? GUNS[w].head : PART[part], damage = (w, part, dist) => { const g = GUNS[w]; return g.dmg * times(w, part) * Math.pow(g.mod, max(0, dist - g.near) / 12.7); };
 /** Tek atışın bir bedene verebileceği en yüksek hasar: kuran, gelen isabeti bununla sınırlar */
 export const most = (w, part) => { const g = GUNS[w]; return g.reach ? part === 'sirt' ? g.stabBack : g.stab : g.dmg * g.n * (part === 'kafa' ? g.head : 1.25); };
@@ -426,11 +453,11 @@ export const clear = (a, b) => sees(a, b) && !hazy(a, b);
 // ---- Yol bulma ---- bir metrelik kareler, her karede basılabilen en yüksek yüzey
 const cell = (x, z) => clamp(floor(x + HALF[0]), 0, NX - 1) + NX * clamp(floor(z + HALF[1]), 0, NZ - 1), spot = i => [i % NX - HALF[0] + .5, floor(i / NX) - HALF[1] + .5];
 export function nav() {
-  if (grid) return grid; const y = new Float32Array(NX * NZ).fill(99);
+  if (grid) return grid; const kat = MAPS[MAP].kat || 2.3, y = new Float32Array(NX * NZ).fill(99);
   for (let i = 0; i < y.length; i++) { const [x, z] = spot(i); const l = SOLID.filter(q => x + .34 > q.a[0] && x - .34 < q.b[0] && z + .34 > q.a[2] && z - .34 < q.b[2]); y[i] = [0, ...l.map(q => q.b[1])].sort((a, b) => a - b).find(t => !l.some(q => t + BODY.h > q.a[1] && t < q.b[1] - 1e-5 && q.b[1] > 0)) ?? 99; }
   // yalnız yürüyerek çıkılabilen yerler: komşu arası yükseklik basamaklar boyunca denenir
   // deneme yürüyüşü en çok 2,2 metredir: yalnız yakındaki kutulara bakmak aynı sonucu kat kat hızlı verir
-  const hep = SOLID, link = Array.from(y, () => []); for (let i = 0; i < y.length; i++) { if (y[i] > 2.3) continue; const [x, z] = spot(i); SOLID = hep.filter(q => x + 3 > q.a[0] && x - 3 < q.b[0] && z + 3 > q.a[2] && z - 3 < q.b[2]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const cx = i % NX + a, cz = floor(i / NX) + b; if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue; const j = cx + NX * cz; if (y[j] > 2.3) continue; if (walkable(x, z, y[i], x + a, z + b, y[j])) link[i].push([j, a && b ? 1.42 : 1]); } }
+  const hep = SOLID, link = Array.from(y, () => []); for (let i = 0; i < y.length; i++) { if (y[i] > kat) continue; const [x, z] = spot(i); SOLID = hep.filter(q => x + 3 > q.a[0] && x - 3 < q.b[0] && z + 3 > q.a[2] && z - 3 < q.b[2]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const cx = i % NX + a, cz = floor(i / NX) + b; if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue; const j = cx + NX * cz; if (y[j] > kat) continue; if (walkable(x, z, y[i], x + a, z + b, y[j])) link[i].push([j, a && b ? 1.42 : 1]); } }
   SOLID = hep;
   // sahadan erişilemeyen adacıklar dışarıda kalır
   const ok = new Set([cell(...SPAWNS[0][2])]), q = [...ok]; while (q.length) for (const [j] of link[q.pop()]) if (!ok.has(j)) { ok.add(j); q.push(j); } return grid = { y, link, ok: [...ok] };
@@ -482,7 +509,7 @@ function dolan(s, h, dost) {
 }
 /** Birkaç adımda varılan, hedefin göremediği en yakın yer; yoksa null */
 function siper(s, foe) {
-  const g = nav(), o = eye(foe); let best = null, en = 99; for (let i = 0; i < 40; i++) { const x = s.p[0] + (random() - .5) * 13, z = s.p[2] + (random() - .5) * 13, c = cell(x, z), y = g.y[c]; if (!g.link[c].length || y > 2.3) continue; const [a, b] = spot(c), d = hypot(a - s.p[0], b - s.p[2]); if (d < 1 || d >= en || d > 7 || sees(o, [a, y + 1.5, b]) || sees(o, [a, y + .8, b])) continue; en = d; best = [a, y, b]; }
+  const g = nav(), o = eye(foe); let best = null, en = 99; for (let i = 0; i < 40; i++) { const x = s.p[0] + (random() - .5) * 13, z = s.p[2] + (random() - .5) * 13, c = cell(x, z), y = g.y[c]; if (!g.link[c].length || y > (MAPS[MAP].kat || 2.3)) continue; const [a, b] = spot(c), d = hypot(a - s.p[0], b - s.p[2]); if (d < 1 || d >= en || d > 7 || sees(o, [a, y + 1.5, b]) || sees(o, [a, y + .8, b])) continue; en = d; best = [a, y, b]; }
   if (!best) return null; const l = route(s.p, best); return l.length && l.length < 9 ? l : null;
 }
 export class Bot {
@@ -552,12 +579,15 @@ export const TUR = {
   yaris: { ad: 'Silah yarışı', not: 'Her öldürmede silahın değişir, son silah bıçak. Bıçakla vurduğun bir basamak geriler.', solo: true },
   bolge: { ad: 'Bölge', not: 'İşaretli alanda kalabalık olan takım saniyede bir sayı alır. Alan 40 saniyede bir taşınır.' },
   kur: { ad: 'Bomba kur', not: 'Bir takım A ya da B alanına bomba kurar, öteki alanları korur. Vurulan, tur bitene kadar dönmez.' },
+  awp: { ad: 'AWP', not: 'Yalnız AWP ve bıçak. AWP mermisi nereye, hangi uzaklıktan değerse değsin öldürür.' },
   talim: { ad: 'Atış alanı', not: 'Ateş etmeyen hedefler.' }
 };
 export const RACE = [3, 3, 0, 8, 1, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };
 /** Maç kuralı: kuran seçer, herkeste aynı işler. Her hafta biri öne çıkar ama hepsi her zaman açıktır */
 export const KURAL = [{ ad: 'Olağan', not: 'Ek kural yok.' }, { ad: 'Ay yürüyüşü', not: 'Yerçekimi düşük: uzağa ve yükseğe zıplarsın.', g: .6 }, { ad: 'Kafa avı', not: 'Kafadan vuruş öldürür, gövdeye vuruş az can götürür.', kafa: true }, { ad: 'Cam gibi', not: 'Her isabet iki buçuk kat ağır.', guc: 2.5 }, { ad: 'Magnum gecesi', not: 'Herkeste yalnız Magnum ve bıçak var.', sil: 9 }, { ad: 'Hızlı ayak', not: 'Herkes dörtte bir daha hızlı koşar.', hiz: 1.25 }, { ad: 'Rastgele silah', not: 'Her doğuşta başka iki silah gelir.', zar: true }, { ad: 'Can çalan', not: 'Öldüren 50 can kazanır.', can: 50 }, { ad: 'Bomba yağmuru', not: 'Bomba dört saniyede yenilenir.', dolum: 4 }];
 export const hafta = (t = Date.now()) => floor((t / 864e5 + 3) / 7), haftaKurali = t => 1 + hafta(t) % (KURAL.length - 1); export let KUR = KURAL[0]; export const kural = i => { KUR = KURAL[i] || KURAL[0]; return KURAL.indexOf(KUR); };
+/** Moddaki tek ateşli silah (yanında bıçak); 0: silah serbest ya da başka kurala bağlı */
+export const tekSil = tur => tur === 'awp' ? AWP : tur === 'yaris' || tur === 'talim' ? 0 : KUR.sil || 0;
 export const goalOf = (tur, size) => tur === 'tek' ? [10, 15, 20, 20, 20][size - 1] : tur === 'yaris' ? RACE.length : tur === 'bolge' ? [40, 60, 60, 60, 60][size - 1] : tur === 'talim' ? Infinity : tur === 'kur' ? 6 : MODES[size].goal;
 const top = l => { const a = max(...l); return l.filter(x => x === a).length > 1 ? -1 : l.indexOf(a); };
 export class Match {
@@ -567,9 +597,9 @@ export class Match {
     // Tek başına oyunda rakip her yöndedir: sahanın her yerinden, kimsenin görmediği uzak bir yer aranır
     if (this.solo) { const g = nav(), l = SPAWNS.flat(); for (let i = 0; i < 40; i++) { const c = g.ok[floor(random() * g.ok.length)]; if (g.y[c] < .1 && g.link[c].length > 5) l.push(spot(c)); } let best = null, en = -1e9; for (const [x, z] of l) { let v = random() * 2; for (const e of this.men.values()) if (e !== m && !e.dead && e.p) { const d = hypot(e.p[0] - x, e.p[2] - z); v -= 60 / max(2, d); if (d < 11) v -= (11 - d) * 1.5; if ([1.6, .8].some(y => sees([e.p[0], e.p[1] + 1.6, e.p[2]], [x, y, z]))) v -= 25; } if (v > en) { en = v; best = [x, z]; } } return [...best, yon(best[0], best[1])]; }
     // Takımda: kendi yarısı ve güvenli ara yerler. Rakibin şimdi gördüğü yer kadar, birkaç adım sonra göreceği yer de elenir
-    const g = nav(), l = SPAWNS.flatMap((s, t) => s.map(p => [...p, t === m.team ? 4 : 0])), foes = [], pals = [];
+    const g = nav(), bizim = z => this.tur !== 'awp' || z > 0 === !m.team, l = SPAWNS.flatMap((s, t) => s.map(p => [...p, t === m.team ? 4 : 0])).filter(p => bizim(p[1])), foes = [], pals = [];   // AWP'de iki takım hep karşılıklı yarılarda doğar
     for (const e of this.men.values()) if (e !== m && !e.dead && e.p) (e.team === m.team ? pals : foes).push(e.p);
-    if (foes.length) for (let i = 0; i < 24; i++) { const c = g.ok[floor(random() * g.ok.length)]; if (g.y[c] < .1 && g.link[c].length > 5) l.push([...spot(c), 0]); }
+    if (foes.length) for (let i = 0; i < 24; i++) { const c = g.ok[floor(random() * g.ok.length)]; if (g.y[c] < .1 && g.link[c].length > 5 && bizim(spot(c)[1])) l.push([...spot(c), 0]); }
     const eyes = foes.map(gozler);
     let best = null, score = -1e9; for (const [x, z, own] of l) { let v = own + random() * 2, d = 30; for (const p of pals) if (hypot(p[0] - x, p[2] - z) < 2) v -= 15;
       foes.forEach((p, i) => { const r = hypot(p[0] - x, p[2] - z), o = eyes[i]; d = min(d, r); if (r < 12) v -= (12 - r) * 1.5; if (sees(o[0], [x, 1.6, z]) || sees(o[0], [x, .8, z])) v -= 22; let n = 0; for (let k = 1; k < o.length; k++) if (sees(o[k], [x, 1.5, z])) n++; if (o.length > 1) v -= 14 * n / (o.length - 1); });
@@ -588,18 +618,18 @@ export class Match {
   }
   done(team) { if (!this.over && (this.score[team] >= this.goal || this.gold && top(this.score) >= 0)) this.end(); }
   /** Yarışta yalnız o basamağın silahı ya da bıçak geçerlidir; yolda olan son mermi için bir önceki de sayılır */
-  allowed(m, w) { if (KUR.sil && this.tur !== 'yaris' && this.tur !== 'talim') return w === KUR.sil || w === BICAK; return this.tur !== 'yaris' || w === BICAK || w === RACE[m.adim] || w === RACE[max(0, m.adim - 1)] || w === RACE[min(RACE.length - 1, m.adim + 1)]; }
+  allowed(m, w) { const sil = tekSil(this.tur); if (sil) return w === sil || w === BICAK; return this.tur !== 'yaris' || w === BICAK || w === RACE[m.adim] || w === RACE[max(0, m.adim - 1)] || w === RACE[min(RACE.length - 1, m.adim + 1)]; }
   /** Atıştan önce: atan canlı mı, silahın hızını aşıyor mu. Bağlantı takılınca biriken mermiler bir saniyelik pay içinde kabul edilir;
       ölmeden hemen önce sıkılan mermi de sayılır (yolda geçen süre atanın kusuru değildir) */
   fired(id, w, now) { const m = this.men.get(id), g = GUNS[w]; if (!m || m.dead && this.t - m.deadT > .2 || !g || this.over || !this.allowed(m, w)) return false; m.safe = 0; const gap = 60 / g.rate, next = (m.next || 0); if (now < next - .25) return false; m.next = max(now - 1, next) + gap * .9; return true; }
   /** Bomba atabilir mi: can başına hak, sonra bekleme */
-  throws(id, k, now) { const m = this.men.get(id); if (!m || m.dead || this.over || this.tur === 'yaris' || !BOMB[k] || now < (m.nadeT || 0)) return false; const b = m.bom ||= { n: BOMB[k].n, t: now }, sure = this.dolum() - 1; while (b.n < BOMB[k].n && now - b.t >= sure) { b.n++; b.t += sure + 1; } if (b.n < 1) return false; if (b.n >= BOMB[k].n) b.t = now; b.n--; m.safe = 0; m.nadeT = now + .5; return true; }
+  throws(id, k, now) { const m = this.men.get(id); if (!m || m.dead || this.over || this.tur === 'yaris' || this.tur === 'awp' || !BOMB[k] || now < (m.nadeT || 0)) return false; const b = m.bom ||= { n: BOMB[k].n, t: now }, sure = this.dolum() - 1; while (b.n < BOMB[k].n && now - b.t >= sure) { b.n++; b.t += sure + 1; } if (b.n < 1) return false; if (b.n >= BOMB[k].n) b.t = now; b.n--; m.safe = 0; m.nadeT = now + .5; return true; }
   dolum() { return this.tur === 'talim' ? 2 : KUR.dolum || REFILL; }
   /** El bombası patladı */
   boom(id, p) { const l = []; for (const m of this.men.values()) if (!m.dead && m.p) { const d = blast(p, m.p, m.low || 0) * (m.id === id ? .6 : 1); if (d > 3) l.push([m.id, d]); } for (const [to, d] of l) this.hit(id, to, PATLAMA, 'govde', d); }
   hit(from, to, w, part, dmg) {
     const a = this.men.get(from), b = this.men.get(to), g = GUNS[w], self = from === to && w === PATLAMA; if (!a || !b || !g && w !== PATLAMA || this.over || b.dead || b.away || b.safe > 0 || a.team === b.team && !self || !(part in PART) || !(dmg > 0)) return false;
-    dmg = max(1, Math.round(min(dmg, g ? most(w, part) : 135) * (self ? 1 : this.aid(a.team)) * (self ? 1 : KUR.guc || 1) * (KUR.kafa && g && !g.reach ? part === 'kafa' ? 4 : .4 : 1))); if (this.kosu) dmg = b.hp; const lost = min(dmg, b.hp); b.hp -= dmg; if (!self) { b.from.set(from, (b.from.get(from) || 0) + lost); a.hasar += lost; }
+    dmg = max(1, Math.round(min(dmg, g ? most(w, part) : 135) * (self ? 1 : this.aid(a.team)) * (self ? 1 : KUR.guc || 1) * (KUR.kafa && g && !g.reach ? part === 'kafa' ? 4 : .4 : 1))); if (this.kosu || this.tur === 'awp' && w === AWP) dmg = b.hp; const lost = min(dmg, b.hp); b.hp -= dmg; if (!self) { b.from.set(from, (b.from.get(from) || 0) + lost); a.hasar += lost; }
     if (b.hp > 0) { this.emit({ e: 'yara', id: to, by: from, hp: b.hp, part, dmg: lost, w }); return true; }
     b.hp = 0; b.dead = true; b.deadT = this.t; b.wait = this.kosu ? 1e9 : this.tur === 'talim' ? 1 : BACK; b.d++; b.run = 0; b.kotu++; let ast = null, big = 34; for (const [id, x] of b.from) if (id !== from && x > big && this.men.has(id)) { big = x; ast = id; } if (ast) this.men.get(ast).y++;
     const far = a.p && b.p ? hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) : 0, back = a.foe === to;

@@ -368,6 +368,13 @@ A alanı|Site A
 B alanı|Site B
 Kuzey avlusu|North yard
 Güney avlusu|South yard
+Kumlu avlu, ortada kemerli köprü. Uzun atış hatları, yalnız AWP ve bıçak.|A sandy yard with an arched bridge in the middle. Long sightlines, AWP and knife only.
+Yalnız AWP ve bıçak. AWP mermisi nereye, hangi uzaklıktan değerse değsin öldürür|AWP and knife only. An AWP bullet kills wherever it lands, from any distance
+Köprü|Bridge
+Güney başlangıcı|South spawn
+Kuzey başlangıcı|North spawn
+Batı hattı|West lane
+Doğu hattı|East lane
 Karlı istasyon: bekleme salonu, içinden geçilen vagonlar, uzun peronlar.|Snowy station: waiting hall, carriages you can walk through, long platforms.
 Ambar|Warehouse
 Doğu koridoru|East lane

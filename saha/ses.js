@@ -176,7 +176,7 @@ const hava = no => { HAVA[no] ||= load(`saha/ortam${no}.bin?v=1`, 'o' + no).then
 /** Bulunulan yere göre döngülerin yüksekliği. Fabrikada oda: 0 dışarısı, 1 yemekhane, 2 üretim, 3 lobi */
 const YATAK = [() => ({ dis: .17 }), o => ({ dis: [.11, .015, .01, .02][o], yemek: [0, .15, .006, .035][o], uretim: [.012, .006, .15, .03][o] }), () => ({ dis: .1 }), o => ({ dis: o ? .07 : .22 })];
 export function ambience(on, no) {
-  if (no === 4) no = 2;   // Kervan, Kasaba'nın dış ortam kaydını kullanır: ek indirme yok
+  if (no > 3) no = 2;   // Kervan ve AWP India, Kasaba'nın dış ortam kaydını kullanır: ek indirme yok
   harita = no; fabrika = no === 1; if (!ok()) return;
   if (!on) { if (air) { for (const k in air.l) { const { s, g } = air.l[k]; g.gain.setTargetAtTime(0, A.currentTime, .3); s.stop(A.currentTime + 2); } air = null; } return; }
   const now = A.currentTime, var_ = hava(no), [x, , z] = pos, oda = no === 1 ? x <= 4 ? 0 : z > 6.45 ? 1 : z < -6.45 ? 2 : 3 : no === 3 && Math.abs(x) < 5 && Math.abs(z) < 5.5 ? 1 : 0;

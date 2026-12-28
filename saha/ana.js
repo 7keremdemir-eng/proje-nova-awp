@@ -1,13 +1,13 @@
 // Saha: girdi, lobi, ekran göstergeleri ve maçın akışı.
 // Konumlar: herkes kendi bedenini kendi telefonunda yürütür. İsabet: ateş edenin gördüğü geçerlidir, maçı kuran telefon
 // kuralları (can, hız sınırı, skor) uygular ve botları oynatır.
-import * as G from './oyun.js?v=30';
+import * as G from './oyun.js?v=31';
 import { BombaMaci, Plan, KS, BIPLER, asama, basamak, HARF, BOYLAR, siteler, yapar, gizle } from './kurma.js?v=6';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
-import { View, load as models, LOOKS, tidy } from './gorunum.js?v=43';
+import { View, load as models, LOOKS, tidy } from './gorunum.js?v=44';
 import { Net, newCode, newId } from './ag.js?v=21';
 import * as KON from './hal.js?v=10';
-import * as S from './ses.js?v=18';
+import * as S from './ses.js?v=19';
 import * as K from './tus.js?v=6';
 import * as AN from './antrenor.js?v=1';
 const $ = id => document.getElementById(id), { clamp, lerp, wrap, min, max, abs, hypot, PI, GUNS, MODES, TUR, RACE, BOMB } = G, now = () => performance.now() / 1000;
@@ -25,7 +25,7 @@ const ID = await (async () => {
   if (i && L) { let k = false; for (let n = 0; n < 6 && !(k = await al(i)); n++) await new Promise(r => setTimeout(r, 120)); if (k) return i; i = null; }
   if (!i) { sessionStorage.setItem('nova-saha-id', i = newId()); if (L) await al(i); } return i;
 })();
-if (set.dil === 'en') try { CEV = (await import('./en.js?v=10')).cevir; } catch {}
+if (set.dil === 'en') try { CEV = (await import('./en.js?v=11')).cevir; } catch {}
 const dilDugme = q => { const b = btn(set.dil === 'en' ? 'Türkçe' : 'English', () => { set.dil = set.dil === 'en' ? 'tr' : 'en'; keep(); location.reload(); }, q, 'alt'); b.id = 'dil'; b.lang = set.dil === 'en' ? 'tr' : 'en'; return b; };
 const name = () => (set.ad || (get('nova-profil') || {}).name || 'Oyuncu').slice(0, 14), touch = matchMedia('(pointer:coarse)').matches; if (!touch) document.body.classList.add('fare'); if (set.tus && set.tusv !== 2) { const c = set.tus.cokTut; if (c && c[0] === 'ControlLeft' && !Object.values(set.tus).flat().includes('KeyX')) c[0] = 'KeyX'; } set.tusv = 2; K.use(set.tus); K.learn();   // Ctrl tarayıcı kısayollarına karıştığı için varsayılan değil
 const make = (t, x, p, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; if (p) p.append(e); return e; }, btn = (x, f, p, c) => { const b = make('button', x, p, c); b.onclick = () => { S.wake(); f(); }; return b; };
@@ -33,7 +33,7 @@ const make = (t, x, p, c) => { const e = document.createElement(t); if (x !== un
 let view, W = 0, H = 0, rot = false, net = null, host = true, code = '', status = '', phase = 'lobi', match = null, score = [0, 0], left = 0, size = set.boy, tur = set.tur, help = false, last = null, paused = false, notice = '';
 const men = new Map();                       // id → { id, name, team, bot, hp, alive, s, w, buf, ai, a }
 const me = () => men.get(ID), gun = G.arm(); let body = G.fresh(0, 21, 0), acc = 0, fov = 60, deadAt = 0, killer = null, prev = null, tap = -9, auto = 0, streak = 0; gun.ease = touch ? .75 : 1;
-const tek1 = () => size === 1, solo = () => !!TUR[tur].solo, race = () => tur === 'yaris', kurmada = () => tur === 'kur', load = { kit: set.kit.slice(), bomba: set.bomba }, bomb = () => load.bomba, kit = () => race() ? [RACE[min(RACE.length - 1, (me() && me().adim) || 0)], G.BICAK].filter((x, i, l) => l.indexOf(x) === i) : kosu ? [0, 4, G.BICAK] : G.KUR.sil && tur !== 'talim' ? [G.KUR.sil, G.BICAK] : [...new Set(load.kit), G.BICAK], bombasiz = () => race() || !!kosu;
+const tek1 = () => size === 1, solo = () => !!TUR[tur].solo, race = () => tur === 'yaris', kurmada = () => tur === 'kur', load = { kit: set.kit.slice(), bomba: set.bomba }, bomb = () => load.bomba, kit = () => race() ? [RACE[min(RACE.length - 1, (me() && me().adim) || 0)], G.BICAK].filter((x, i, l) => l.indexOf(x) === i) : kosu ? [0, 4, G.BICAK] : G.tekSil(tur) ? [G.tekSil(tur), G.BICAK] : [...new Set(load.kit), G.BICAK], bombasiz = () => race() || tur === 'awp' || !!kosu;
 let kosu = null, kosuSon = null, kuralNo = 0;
 // Bomba modu: kurD kuranın son bildirdiği tur durumu, plan botların tur planı, bakilan vurulduktan sonra gözünden bakılan arkadaş
 let kurD = null, turPlan = null, kulG = false, bakilan = null, bakKol = G.arm(), bipN = -1, isT = 0, isP = null; const donuk = () => kurmada() && !!kurD && kurD.faz === 'hazir', yeniMac = n => { turPlan = new Plan(); return kurmada() ? new BombaMaci(n, tell) : new G.Match(n, tell, tur, help); };
@@ -133,7 +133,7 @@ const karistir = () => { const l = G.SILAH.slice(), a = l.splice(Math.floor(Math
 function equip() { load.kit = G.KUR.zar && tur !== 'talim' ? karistir() : set.kit.slice(); load.bomba = set.bomba; }
 function apply(e) {
   const m = men.get(e.id), by = men.get(e.by), mine = e.id === ID, self = e.by === e.id;
-  if (e.e === 'dogus' && m) { m.alive = true; m.hp = G.HP; m.buf = []; m.giden = []; m.sap = m.cizim = null; m.ileri = 0; m.iz = []; m.yer0 = [e.at[0], e.at[1]]; m.hak = 6; m.hakT = now(); m.safe = now() + (e.safe || G.SAFE); m.s = G.fresh(...e.at); m.adim = e.adim || 0; if (mine) { body = G.fresh(...e.at); equip(); const k = kit(); Object.assign(gun, G.arm(), { w: k.includes(gun.w) && gun.w !== G.BICAK && !race() ? gun.w : k[0], ease: touch ? .75 : 1 }); nade = { n: BOMB[bomb()].n, t: 0 }; arms(); streak = 0; tap = -9; gun.wait = .35; near = null; calm(); birak(); if (K.is('ates')) inp.fire = 1; prev = null; killer = null; $('orta').textContent = ''; view.shake = 0; } if (m.bot && host) { m.a = G.arm(); m.a.w = race() ? RACE[min(RACE.length - 1, m.adim)] : G.KUR.sil && tur !== 'talim' ? (m.ai.kit = [G.KUR.sil])[0] : m.ai.kit.length > 1 && Math.random() < .25 ? 1 : m.ai.kit[0]; m.w = m.a.w; m.ai.reset(); if (m.nk < 0) m.ai.nade = 0; } }
+  if (e.e === 'dogus' && m) { m.alive = true; m.hp = G.HP; m.buf = []; m.giden = []; m.sap = m.cizim = null; m.ileri = 0; m.iz = []; m.yer0 = [e.at[0], e.at[1]]; m.hak = 6; m.hakT = now(); m.safe = now() + (e.safe || G.SAFE); m.s = G.fresh(...e.at); m.adim = e.adim || 0; if (mine) { body = G.fresh(...e.at); equip(); const k = kit(); Object.assign(gun, G.arm(), { w: k.includes(gun.w) && gun.w !== G.BICAK && !race() ? gun.w : k[0], ease: touch ? .75 : 1 }); nade = { n: BOMB[bomb()].n, t: 0 }; arms(); streak = 0; tap = -9; gun.wait = .35; near = null; calm(); birak(); if (K.is('ates')) inp.fire = 1; prev = null; killer = null; $('orta').textContent = ''; view.shake = 0; } if (m.bot && host) { m.a = G.arm(); m.a.w = race() ? RACE[min(RACE.length - 1, m.adim)] : G.tekSil(tur) ? (m.ai.kit = [G.tekSil(tur)])[0] : m.ai.kit.length > 1 && Math.random() < .25 ? 1 : m.ai.kit[0]; m.w = m.a.w; m.ai.reset(); if (m.nk < 0 || bombasiz()) m.ai.nade = 0; } }
   else if ((e.e === 'yara' || e.e === 'olum') && m) { if (host && m.bot && m.ai && e.e === 'yara' && e.by !== e.id) { const o = men.get(e.by); if (o) m.ai.vuruldu(yeri(o).p, m.s); }
     m.hp = e.e === 'olum' ? 0 : e.hp; view.yara(e.id, (e.dmg || 60) / 80); if (e.by === ID && !self) { if (e.e === 'olum') { streak++; measure('vur'); mark(e.part, true); praise(e); } else { if (e.w === G.PATLAMA) mark('govde', false); count(e, m); } }
     if (mine && by) { hurtT = now(); const hd = e.part === 'kafa'; S.hurt(hd); buzz(HIS.titreYara); view.jolt(hd); G.stagger(body, min(1, .45 + e.dmg / 90)); $('kan').style.opacity = min(1, .45 + e.dmg / 70); if (!self) from(by); } else if (m.bot && host && m.alive) G.stagger(m.s, min(1, .45 + e.dmg / 90));
@@ -425,7 +425,7 @@ function lobi(box, pick, go) {
   } else {
     const kutu = (t, c) => { const d = make('div', undefined, ic, c); make('h2', t, d); return d; }; let k1 = kutu('Harita');
     const har = pick(haritaL(), G.MAP, k => { set.harita = k; keep(); land(k); share(); }, k1); har.id = 'haritalar'; resimle(har); make('p', G.MAPS[G.MAP].not, k1, 'ince');
-    k1 = kutu('Oyun'); pick(['takim', 'kur', 'bolge', 'tek', 'yaris'].map(k => [k, TUR[k].ad]), set.tur, k => { set.tur = tur = k; size = set.boy; sigdir(); haritaUydur(); keep(); share(); }, k1).id = 'turler'; make('p', `${TUR[set.tur].not} ${hedefYazi()}`, k1, 'ince');
+    k1 = kutu('Oyun'); pick(['takim', 'awp', 'kur', 'bolge', 'tek', 'yaris'].map(k => [k, TUR[k].ad]), set.tur, k => { set.tur = tur = k; size = set.boy; sigdir(); haritaUydur(); keep(); share(); }, k1).id = 'turler'; make('p', `${TUR[set.tur].not} ${hedefYazi()}`, k1, 'ince');
     k1 = kutu('Kaç kişi?', 'dar1'); pick(boylar().map(k => [k, TUR[set.tur].solo ? `${k * 2} kişi` : MODES[k].ad]), size, k => { size = k; sigdir(); set.boy = size; keep(); share(); }, k1).id = 'boylar';
     k1 = kutu('Botlar', 'dar2'); pick([3, 0, 1, 2].map(i => [i, G.SKILL[i].ad]), set.bot, k => { set.bot = k; keep(); }, k1).id = 'botlar'; make('p', `Boş yerleri botlar doldurur. ${set.bot === 3 ? 'Maçın gidişine göre zorlaşır ya da kolaylaşır.' : 'Zorluk maç boyunca değişmez.'}`, ic, 'ince');
     const yeni = !net && !card().mac && !kuralSec;   // ilk maçını bitirmemiş oyuncu yalnız harita, oyun, kişi ve botları görür
@@ -640,7 +640,7 @@ async function hudProva() {
   try {
     q('#adlar').innerHTML = '<div class="ad t0" style="left:40%;top:40%">Oyuncu</div><div class="ad t1" style="left:60%;top:40%">Oyuncu</div>'; q('#isaretler').innerHTML = '<div class="isr foe" style="left:45%;top:30%">12 m</div><div class="isr t0" style="left:55%;top:30%;opacity:.6">12 m</div>';
     q('#akis').innerHTML = '<div><span class="t0">Oyuncu</span> Tüfek (kafa) → <span class="t1">Oyuncu</span></div>'; q('#orta').innerHTML = 'Hazır ol<small>Oyuncu</small>'; q('#durum').textContent = 'Uzatma'; q('#bomba').textContent = 'Bomba 1'; q('#sure').textContent = '4:59'; q('#odul').textContent = 'Kafadan, 30 metreden'; q('#yon').innerHTML = '<b></b><u class="adim"></u><u class="ates"></u>';
-    for (const [i, ad] of ['Tüfek', 'Keskin', 'Bıçak'].entries()) { const b = make('button', ad, q('#silah'), i ? '' : 'on'); make('kbd', String(i + 1), b); }
+    for (const [i, ad] of ['Tüfek', 'AWP', 'Bıçak'].entries()) { const b = make('button', ad, q('#silah'), i ? '' : 'on'); make('kbd', String(i + 1), b); }
     const c = q('#radar'), g = c.getContext('2d'); c.width = 240; c.height = 320; g.drawImage(blueprint(1), 0, 0);
     for (const [k, mermi, isabet, puan] of [[1, '30 <small>/ 30</small>', 'govde', '24'], [.6, '<small>Dolduruyor…</small>', 'kafa', '100'], [.3, '7 <small>/ 30</small>', 'oldu', 'Öldürdün'], [.05, '1 2 3 4 5 6 8 9 0', 'oldu', '1234567890']]) {
       q('#mermi').innerHTML = mermi; q('#isabet').setAttribute('class', isabet); q('#isabet').style.cssText = `opacity:${k};transform:scale(${1 + k * .3})`; q('#puan').textContent = puan; for (const x of ['#puan', '#odul', '#kan', '#flas', '#sisli']) q(x).style.opacity = k;
@@ -754,7 +754,7 @@ function record(e, won) { news = []; yol = []; if (tally) for (const k of ['v', 
 
 // ---- Asker önizlemesi ----
 // Asker vitrini: seçili haritada, seçtiğin görünüm ve silahla. Lobide tek kare çizilir, asker sayfasında döner. [x, z]: askerin yeri; kamera güneyinde durur
-const SAHNE = [[-11.5, 5.4], [-6.4, 9.4], [1.3, 3.4], [1.6, 7.6], [1.6, 8.6]]; let spinA = 0;
+const SAHNE = [[-11.5, 5.4], [-6.4, 9.4], [1.3, 3.4], [1.6, 7.6], [1.6, 8.6], [1.6, 8.6]]; let spinA = 0;
 // Maç sonunda geniş ekranın sağında maçın en iyisi durur
 const genisSon = () => W >= 1000 && W / H > 1.4, enIyi = () => last && last.men.length ? last.men.reduce((a, b) => b.k > a.k || b.k === a.k && b.d < a.d ? b : a) : null;
 function vitrin(t, dt, lobi, kim) {
@@ -762,7 +762,7 @@ function vitrin(t, dt, lobi, kim) {
 }
 let keskin = false;   // lobi durağandır: zayıf makinede de tam çözünürlükte çizilir
 /** Lobide duranlar: tek başına sen ve bot arkadaşların, odada herkes; turuncular solda, maviler sağda */
-let dizi = []; const LOBIDE = [[11.5, -.5], [-8.5, -1.5], [1.5, 3.5], [-2.5, 12.5], [1.6, 8.4]];   // altı kişinin yan yana, daha kalabalığın iki sıra hâlinde engelsiz göründüğü yerler
+let dizi = []; const LOBIDE = [[11.5, -.5], [-8.5, -1.5], [1.5, 3.5], [-2.5, 12.5], [1.6, 8.4], [1.6, 8.4]];   // altı kişinin yan yana, daha kalabalığın iki sıra hâlinde engelsiz göründüğü yerler
 function manga() {
   const a = W / H, dik = a < .8, [x, z] = dik && !G.MAP ? [-12.6, 6.5] : LOBIDE[G.MAP], l = net && people().length ? people().slice().sort((p, q) => p.team - q.team) : [{ id: ID, team: 0 }, ...(solo() ? [] : Array.from({ length: size - 1 }, (_, i) => ({ id: 'es' + i, team: 0, bot: true })))], n = l.length, kal = !dik && n > 6, sik = kal || dik && n > 3, ara = kal ? .52 : sik ? .34 : dik ? .7 : .85, bos = dik ? 1 : W >= 1000 ? 1 - 468 / W : .44, D = max(dik ? 4.4 : net ? 4.2 : 3.7, (n * ara + (sik && !kal ? .45 : .8)) / (2 * Math.tan(20 * PI / 180) * a * bos)), yari = D * Math.tan(20 * PI / 180);
   dizi = l.map((m, i) => { const ben = m.id === ID, k = net ? i - (n - 1) / 2 : i ? i % 2 ? -(i + 1) / 2 : i / 2 : 0, t = ben || !m.bot ? m : null, yan = net && !solo() && m.team === 1 ? -1 : 1; const px = x + (k + (dik && !net ? n === 2 ? .5 : 0 : 0)) * ara, pz = z - (sik ? i % 2 * .8 : net ? ben ? -.25 : 0 : i ? .7 : 0), s = Object.assign(G.fresh(px, pz, PI + [.34, .12, .62, .25, .5, .4][ben ? 0 : i % 6] * yan), { w: ben ? set.kit[0] : m.bot ? [3, 8][i % 2] : 0 }); return { id: 'l' + i, ad: t && net && !sik ? m.name : '', team: m.team || 0, look: ben ? set.gor : m.gor ? tidy(m.gor) : { d: i % 4, b: (i + 1) % 4, y: i % 3 }, s, w: s.w, alive: true, name: '' }; }).filter(m => !G.BOXES.some(b => m.s.p[0] > b.a[0] - .3 && m.s.p[0] < b.b[0] + .3 && m.s.p[2] > b.a[2] - .3 && m.s.p[2] < b.b[2] + .3 && b.b[1] > .3 && b.a[1] < 1.7));
