@@ -47,7 +47,7 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Ne | İstenen | Ölçülen |
 |---|---|---|
 | Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23-1,33 ms, %99: 1,59-1,64 ms |
-| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,46-0,50 ms, %99: 0,75-0,91 ms (son ölçüm 0,502; 3 yardımcıyla 0,471, %99: 0,90) |
+| Aynısı, 2 yardımcı iş parçacığı | < 0,5 ms (120 kare) | 120 karede ort. 0,43 ms, %99: 0,66-0,68; 3 yardımcıyla 0,37 (%99: 0,75). 60 karede 0,51 ve 0,43 ms. Tek iş parçacığıyla 120 karede 1,11 ms, 1 yardımcıyla 0,59-0,61: bu ikisi hedefin üstünde |
 | 10 kişilik maç, tarayıcıda WASM | 4,5 ms | 0,09 ms |
 | GPU kumaşı, deri, gölge | 4,5 ms'nin kalanı | **ölçülemedi** (gerçek ekran kartı yok) |
 | Oyuncu başına durum | < 32 bayt | 25 bayt |
@@ -77,7 +77,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Yeni görüntünün bedeli, yazılımla çizim, 9 s | | düşük kademe 429 -> 474 ms/kare (+%10), orta 600 -> 750 (+%25). Kaba ölçüm: 12-21 kare |
 | Göz küresinin geriye alınması | 3,5 mm | 3,5 mm; kapak derisi göz yüzeyinin en az 0,6 mm önünde |
 | Basan ayağın kayması | 0 | 0,000 mm |
-| Nişanda dipçik ile omuz çukuru arası | < 45 mm (düz duruş) | 44 mm; en zor duruşta 68 mm, önceki sürümde 125 mm |
+| Nişanda dipçik ile omuz çukuru arası | < 45 mm (düz duruş) | 25 mm; en zor duruşta 42 mm, önceki sürümde 44 ve 68 mm |
+| Yelek cepleri, kemer, çanta sallantısı (5,4 m/s koşu) | görünür, sınıra vurmaz | 7 / 6 / 13 mm; durunca 0,05 mm |
 | Dinlenirken leğen | yana 2-5°, öne 3-7° | 3,0° ve 4,0° |
 | Tam solukta omuzun yükselmesi | 1,5-20 mm, ayak oynamaz | 10,9 mm, ayak 0,000 mm |
 | Görünen beden ile vurulan beden farkı | küçük | 14 mm (bacak 26 mm) |
@@ -101,8 +102,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - Hız kıyası (yazılımla çizim, aynı sahne, eski sürüm `e2aa25d`, süreler yalnız oran için anlamlıdır): orta kademe 1360 × 765 oyunda kare 1570 -> 1305 ms (%17), aşamaların toplamı 2619 -> 1899 ms (%27). Sayfanın açıldığı kademe yüksekten ortaya indiği için ilk kareler 2074 -> 674 ms.
 - Gerçek ekran kartında ölçüm: Ayarlar, Hız, "Hızı ölç (10 sn)". Sonuç ekrana yazılır ve panoya kopyalanır; hiçbir yere gönderilmez.
 - Kas şişmesi ölçülerden değil, göz kararı seçilmiş milimetrelerdendir (varsayım).
-- Donanım bedene bağlıdır, fizikle sallanmaz; yalnız gömlek ve pantolon kumaş çözücüsündedir.
-- Dipçik çömelip sağa eğilerek nişan alınca omuz çukurundan 68 mm ayrılır.
+- Donanımın sallanması üç yaylı bir yaklaşımdır (cepler, kemer, çanta ayrı ayrı bütün hâlinde); her kayış tek tek çözülmez. Yay sertliği ve sönüm varsayımdır.
+- Kare 80/s'den hızlıyken 12 m'den uzaktakilerin kol ve bacakları iki karede bir güncellenir; bedenin yeri her kare güncellenir.
 - Kıyafette iç içe geçme gözle, seçilmiş duruşlarda denetlendi; her ara kare taranmadı.
 - Botun yan dikişinde çok yakından küçük koyu bir kırık çizgi görünür.
 - Maç süresi ve bot uyumu yalnız yerel maçta çalışır; sunucu maçı sürekli akar.

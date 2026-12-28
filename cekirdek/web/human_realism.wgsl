@@ -33,6 +33,7 @@ struct Kisi {
   kavrama: vec4f,
   silah: vec4f,
   sac: vec4f,                     // saç ucunun salınımı (dünya, m); w: başın gövdeye göre dönüklüğü
+  yuk: array<vec4f, 3>,          // donanımın salınımı (dünya, m): yelek ve cepler, kemer ve kılıf, sırt çantası
 }
 struct Kapsul { a: vec3f, ra: f32, b: vec3f, rb: f32 }
 
@@ -131,7 +132,8 @@ fn bagla(g: KG, no: u32, snf: u32) -> Son {
   // donanımın örttüğü kumaş yeleğin altına çekilir (delemez), kenarında temas gölgesi alır. kum: 0-15 parçacık, 16-22 örtülme, 24-30 temas
   let ku = u32(max(g.kum, 0)); let orU = f32((ku >> 16u) & 127u) / 127.0 * f32(snf < 4u); if (mal == 3u && snf < 4u) { o.tem = f32(ku >> 24u) / 127.0; }
   if (mal == 3u && g.kum >= 0 && k.kumas >= 0.0 && orU < 0.999) { let t0 = u32(k.kumas) * u32(K.kumasN); let kr = karisim(g.mor, t0); let kp = kr.p; let kn0 = kr.n; let bk = (g.mor >> 4u) + (g.mor & 15u); let taban = unpack4x8snorm(bitcast<u32>(kasFark[KARISIM + (bk >> 2u)][bk & 3u])).xyz; let kn = normalize(kn0) + (o.n - qdon(q.r, taban));   /* kırışık: dinlenme normalinin farkı, kemikle döner */ o.p = mix(kp, o.p, orU); o.n = normalize(mix(kn, o.n, orU) + vec3f(0.0, 1e-6, 0.0)); }
-  if (mal == 3u) { o.p += o.n * ((f32(g.m.z) / 255.0 * 0.024 - 0.008) * (1.0 - orU) - 0.009 * orU); }   // cep kabarığı ve devrik yaka: kumaşın kendi yüzeyinden dışa
+  if (mal == 3u) { o.p += o.n * ((f32(g.m.z) / 255.0 * 0.024 - 0.008) * (1.0 - orU) - select(0.009, 0.015, abs(g.p.x) > 0.4) * orU); }   // cep kabarığı ve devrik yaka: kumaşın kendi yüzeyinden dışa
+  if (mal == 8u && g.kum >= 256) { let ks = u32(g.kum); o.p += k.yuk[min((ks >> 8u) - 1u, 2u)].xyz * (f32(ks & 255u) / 255.0); }
   let el = (g.b.x >= EL_L0 && g.b.x < EL_L1) || (g.b.x >= EL_R0 && g.b.x < EL_R1);
   if ((mal == 0u || (mal == 8u && (g.m.y == 6u || g.m.y == 7u))) && el) {                                    // yumuşak doku: yüzeye giren deri yüzeye yaslanır, basınçla solar
     for (var j = 0u; j < 3u; j++) { let c = kavramalar[no * 3u + j]; if (c.ra <= 0.0) { continue; } let e = c.b - c.a; let t = clamp(dot(o.p - c.a, e) / dot(e, e), 0.0, 1.0); let r = o.p - c.a - e * t; let l = length(r); let d = l - c.ra; if (d < 0.0008 && l > 1e-5) { let y = r / l; o.p += y * (0.0008 - max(d, -0.009)); o.solma = max(o.solma, smoothstep(0.0008, -0.0035, d) * clamp(k.kavrama.x / 25.0, 0.3, 1.0)); } }
@@ -289,10 +291,11 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
   if (v.no.y == 4u && v.yerel.y > 0.195) { discard; }   // konçun paça içinde kalan üst ucu
   let kat = u32(v.ek.y * 8.0 + 0.5); if (mal == 3u) { let y = v.yerel; let vy = vYari(y);
     // gömleğin içi yalnız yaka, etek ve manşet ağzından görünür; başka yerde görünen ters yüz katlanmış kumaştır, çizilmez
-    if (!on && kat == 0u && !(y.y > 1.44 && y.z < 0.075) && y.y > 0.94 && abs(y.x) < 0.44) { discard; }
+    if (!on && kat == 0u && !(y.y > 1.44 && y.z < 0.075) && y.y > 0.94 && abs(y.x) < 0.33) { discard; }
+    if (v.no.z < 4u && dot(vec3f(abs(y.x), y.yz) - vec3f(0.5032, 1.1146, 0.2132), vec3f(0.5067, -0.4819, 0.7149)) > -0.038 && abs(y.x) > 0.4 && y.y > 1.0) { discard; }   // eldiven konçunun içinde kalan kol ucu
     if (kat == 0u && v.renk < 0.5 && abs(y.x) < vy) { discard; }                                          // açık yaka
     if (kat == 1u) { let g = yakaUz(y); if ((!on && g > 0.010) || g > 0.043 + 0.014 * smoothstep(0.0, 0.08, y.z) || abs(y.x) < vy || y.y < 1.452 - 0.50 * g) { discard; } }   // yaka yaprağı, sivri uç
-    if (kat == 2u && (y.y < select(1.395, 1.475, y.z < 0.02) || (abs(y.x) > 0.085 && y.y < 1.50) || y.y > tYaka(y) || (y.z > 0.03 && y.y < 1.50 && abs(y.x) > max(vYari(y), 0.0) + 0.016))) { discard; } }                                 // iç tişörtün bisiklet yakası
+    if (kat == 2u && abs(y.x) < 0.3 && (y.y < select(1.395, 1.475, y.z < 0.02) || (abs(y.x) > 0.085 && y.y < 1.50) || y.y > tYaka(y) || (y.z > 0.03 && y.y < 1.50 && abs(y.x) > max(vYari(y), 0.0) + 0.016))) { discard; } }                                 // iç tişörtün bisiklet yakası
   if (mal == 0u && abs(v.yerel.x) < 0.16 && v.yerel.y > 1.38 && v.yerel.y < tYaka(v.yerel) - 0.030) { discard; }   // tişörtün altındaki deri: yaka kenarını delemez
   var s = golge(v.p, n, v.c.xy);   // atılacak pikseller elendikten sonra
   if (mal == 0u) { // ---------------- deri
@@ -363,7 +366,7 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
       let q = kolYer(y); if (abs(y.x) > 0.20 && q.z > 0.0 && abs(q.x - 0.016) < 0.034 && abs(q.y) < 0.030) { let hav = gurultu(y * 1400.0); alb = mix(vec3f(0.034, 0.035, 0.038), takim * 1.25, 1.0 - K.stil) * (0.70 + 0.6 * hav); iz2 = 0.0; r = 0.95; n = normalize(n + (vec3f(hav, gurultu(y * 1400.0 + 3.0), gurultu(y * 1400.0 + 7.0)) - 0.5) * 0.5); }
       if (K.stil < 0.5) { let ax = abs(y.x); let kolB = select(9.0, abs(q.x + 0.060) - 0.019, ax > 0.20); let sirt = max(abs(y.y - 1.375) - 0.021, max(ax - 0.150, y.z + 0.02)); let gogus = max(abs(y.y - 1.408) - 0.010, max(abs(ax - 0.088) - 0.046, 0.05 - y.z)); let sr = min(kolB, min(sirt, gogus)); let ic = smoothstep(0.0012, 0.0, sr); alb = mix(alb, takim * 1.35 * (0.85 + 0.3 * step(0.5, fract((v.uv.x + v.uv.y) * 900.0))), ic); iz2 *= 1.0 - ic; golgelik *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.0016, abs(sr + 0.0004))); }
       let dg = min(dugme(y), mans.y); if (dg < 1.25) { let ic = smoothstep(1.02, 0.94, dg); alb = mix(alb * 0.45, vec3f(0.017, 0.017, 0.018) * (1.0 - 0.7 * smoothstep(0.24, 0.14, abs(dg - 0.32))), ic); r = mix(r, 0.34, ic); tuy *= 1.0 - ic; iz2 *= 1.0 - ic; } }
-    alb *= (1.0 + 0.34 * l + 0.22 * kir) * (1.0 + 0.10 * cap * ince) * (1.0 - 0.16 * iz2) * (1.0 - 0.26 * dik); r = clamp(r - 0.10 * iz2, 0.3, 1.0); alb = mix(alb, alb * vec3f(0.55, 0.53, 0.52), k.ter * smoothstep(0.55, 0.75, fbm(v.yerel * 6.0 + 3.0) + 0.35 * smoothstep(1.15, 1.42, v.yerel.y))); if (!on) { golgelik *= 0.55; }
+    alb *= (1.0 + 0.34 * l + 0.22 * kir) * (1.0 + 0.10 * cap * ince) * (1.0 - 0.16 * iz2) * (1.0 - 0.26 * dik); r = clamp(r - 0.10 * iz2, 0.3, 1.0); alb = mix(alb, alb * vec3f(0.55, 0.53, 0.52), k.ter * smoothstep(0.55, 0.75, fbm(v.yerel * 6.0 + 3.0) + 0.35 * smoothstep(1.15, 1.42, v.yerel.y))); if (!on) { golgelik *= 0.55; if (abs(y.x) > 0.33 && y.y > 1.0) { let der = smoothstep(-0.012, -0.075, dot(vec3f(abs(y.x), y.yz) - vec3f(0.5032, 1.1146, 0.2132), vec3f(0.5067, -0.4819, 0.7149))); golgelik *= 1.0 - 0.7 * der; alb *= 1.0 - 0.8 * der; } }   // kolun içi derinleştikçe kararır
   } else if (mal == 4u) {   // bot: yağlı deri, dikişli burun ve topuk parçası, kauçuk taban, örgü bağcık
     let y = v.yerel; let yk = smoothstep(0.006, 0.003, uzak * 0.0006); let l = fbm(y * 55.0); let bag = abs(v.renk - 0.5) < 0.25; let tab = !bag && y.y < 0.0315;
     if (bag) { let o = sin(dot(y, vec3f(2600.0, 2100.0, 2600.0))) * sin(dot(y, vec3f(-2600.0, 2100.0, 2600.0))); alb = vec3f(0.030, 0.029, 0.028) * (0.8 + 0.4 * o * yk); r = 0.85; tuy = 0.4; }

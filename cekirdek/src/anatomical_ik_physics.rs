@@ -41,11 +41,13 @@ pub struct Beden {
     pub dal: f32,                            // geri tepmenin köprücüğe gecikerek ulaşan payı
     pub burk: V3, pub burk_v: V3, pub diz: f32, pub diz_v: f32, // vurulunca gövdenin burulması (dönme vektörü, rad) ve dizin çökmesi (m)
     pub sac: V3, pub sac_v: V3, pub bas_p: V3, pub bas_h: V3, // saç ucunun başa göre salınımı; başın önceki yeri ve hızı
+    pub yuk: [V3; 3], pub yuk_v: [V3; 3], pub yuk_p: [V3; 3], pub yuk_h: [V3; 3], pub yuk_ilk: u8, // donanımın salınımı: kayma, hız; bağlandığı yerin önceki yeri ve hızı
+    pub poz_yer: V3, pub poz_dt: f32, pub poz_var: bool, // son tam pozun yeri, ondan beri geçen süre, palette geçerli poz var mı (wasm_ecs_core: SEYREK)
     pub kayma: f32, pub zmp: f32, pub uzak: bool, // kayma duruşu payı; destek içindeki basınç merkezi (m); uzaktaysa parmaklar hazır tablodan
     pub mermi_t: f32, pub oturdu: bool,
     pub bakis: [f32; 2], pub bakis_eski: [f32; 2], pub sakkad_t: f32, pub sonraki_bakis: f32, pub kirp_t: f32, pub sonraki_kirp: f32, pub t: f32, pub tohum: u32,
 }
-impl Default for Beden { fn default() -> Self { Beden { ayak: [Ayak::default(); 2], faz: 0.0, oncekihiz: V3::SIFIR, yatma: V3::SIFIR, kalca_sap: 0.0, kosu: 0.0, kalca_y: 0.94, zemin_y: 0.0, denge: V3::SIFIR, denge_v: V3::SIFIR, tepme: [0.0; 3], tepme_v: [0.0; 3], govde: 0.0, govde_v: 0.0, ates: 0, dal: 0.0, burk: V3::SIFIR, burk_v: V3::SIFIR, diz: 0.0, diz_v: 0.0, sac: V3::SIFIR, sac_v: V3::SIFIR, bas_p: V3::SIFIR, bas_h: V3::SIFIR, kayma: 0.0, zmp: 0.0, uzak: false, mermi_t: 9.0, oturdu: false, bakis: [0.0; 2], bakis_eski: [0.0; 2], sakkad_t: -9.0, sonraki_bakis: 0.5, kirp_t: -9.0, sonraki_kirp: 1.5, t: 0.0, tohum: 1 } } }
+impl Default for Beden { fn default() -> Self { Beden { ayak: [Ayak::default(); 2], faz: 0.0, oncekihiz: V3::SIFIR, yatma: V3::SIFIR, kalca_sap: 0.0, kosu: 0.0, kalca_y: 0.94, zemin_y: 0.0, denge: V3::SIFIR, denge_v: V3::SIFIR, tepme: [0.0; 3], tepme_v: [0.0; 3], govde: 0.0, govde_v: 0.0, ates: 0, dal: 0.0, burk: V3::SIFIR, burk_v: V3::SIFIR, diz: 0.0, diz_v: 0.0, sac: V3::SIFIR, sac_v: V3::SIFIR, bas_p: V3::SIFIR, bas_h: V3::SIFIR, yuk: [V3::SIFIR; 3], yuk_v: [V3::SIFIR; 3], yuk_p: [V3::SIFIR; 3], yuk_h: [V3::SIFIR; 3], yuk_ilk: 0, poz_yer: V3::SIFIR, poz_dt: 0.0, poz_var: false, kayma: 0.0, zmp: 0.0, uzak: false, mermi_t: 9.0, oturdu: false, bakis: [0.0; 2], bakis_eski: [0.0; 2], sakkad_t: -9.0, sonraki_bakis: 0.5, kirp_t: -9.0, sonraki_kirp: 1.5, t: 0.0, tohum: 1 } } }
 
 #[derive(Clone, Copy)]
 pub struct Poz { pub q: [Q; KEMIK], pub p: [V3; KEMIK], pub kapsul: [Kapsul; NKAP] }
@@ -290,6 +292,8 @@ pub const EGIL_ACI: f32 = 0.46;
 pub const KALCA_DUS: f32 = 0.052; pub const LEGEN_ON: f32 = 0.070; pub const OMUZ_DUS: f32 = 0.085; pub const SOLUK_DALGA: f32 = 0.012;
 /// Nişanda dipçiğin omuz cebine oturması: gövde hedefe döner (yan duruşun payı azalır), gövde ve boyun dipçiğe yatar, köprücük yükselir. Değerler dipcik_omuzda testiyle ayarlandı.
 pub const NISAN_KARE: f32 = 0.62; pub const NISAN_YAT: f32 = 0.05; pub const NISAN_BOYUN: [f32; 2] = [0.48, 0.34]; pub const NISAN_OMUZ: f32 = 0.24;
+/// Omuz cebi (dinlenme uzayı), dipçik tabanının silahtaki yeri ve omza değen yükseklik aralığı (m), köprücüğün dipçiğe gitmek için en çok dönüşü (rad; sternoklaviküler eklemin payı içinde).
+pub const CEP_YER: V3 = v3(-0.100, 1.462, 0.125); pub const DIPCIK_Z: f32 = -0.258; pub const DIPCIK_Y: [f32; 2] = [-0.034, 0.064]; pub const OMUZ_DON: f32 = 0.30;
 /// Durum + bellekten 80 kemiğin dünya dönmesini ve yerini kurar. Yineleme yok; maliyet sabit.
 /// titre: 12 titreme kanalı, soluk: göğüs açılması, kuvvet: kavrama kuvveti (N, parmak ezilmesi için).
 pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32, kuvvet: f32, z: &mut Poz) {
@@ -350,7 +354,10 @@ pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32,
         if olu > 0.0 { let yr = z.p[SPINE01] + q_b.dn(v3(c.yan * 0.52, 0.0, 0.05 - 0.25 * k as f32)); let yr = v3(yr.x, s.zemin_y + 0.05, yr.z); hp = hp.kar(yr, olu); }
         // köprücük: el öne/yukarı gidince omuz da gider (skapulohumeral ritim)
         let qg1 = z.q[SPINE01]; let om0 = z.p[SPINE01] + qg1.dn(b(c.u1) - b(SPINE01)); let yr = qg1.ters().dn(hp - om0); let kal = kis((yr.y + 0.18) * 1.0) * 0.30 + soluk.max(0.0).powf(1.7) * 0.026 + NISAN_OMUZ * nis - OMUZ_DUS * can * (1.0 - nis) * (1.0 - 0.5 * kosma * yuru); let ile = kis((yr.z - 0.12) * 1.1) * 0.34 + if k == 1 { 0.055 * hazir - s.dal * 6.0 } else { 0.38 * nis };   // sağ kürek öne gelir: dipçik omuz başıyla göğüs kası arasındaki çukura oturur
-        zincir(z, c.kop, qg1 * Q::y(-c.yan * ile) * Q::z(c.yan * kal)); let qkop = z.q[c.kop]; let om = z.p[c.kop] + qkop.dn(b(c.u1) - b(c.kop));
+        zincir(z, c.kop, qg1 * Q::y(-c.yan * ile) * Q::z(c.yan * kal)); 
+        // nişanda omuz dipçiğe gider: sağ köprücük, omuz cebini dipçiğin arkasına getiren en küçük dönüşle tamamlanır (kapalı çözüm, en çok OMUZ_DON)
+        if k == 1 && nis > 0.0 && dl < 1.0 { let kp = z.p[c.kop]; let r = z.q[c.kop].dn(CEP_YER - b(c.kop)); let f = qs.ters().dn(kp + r - ps) - v3(0.0, 0.0, DIPCIK_Z); let f = v3(f.x, f.y - f.y.clamp(DIPCIK_Y[0], DIPCIK_Y[1]), f.z); let w = r.cap(-qs.dn(f)) * (1.0 / r.ic(r)); let l = w.boy(); if l > 1e-4 { z.q[c.kop] = Q::eks(w * (1.0 / l), l.min(OMUZ_DON) * nis * (1.0 - dl)) * z.q[c.kop]; } }
+        let qkop = z.q[c.kop]; let om = z.p[c.kop] + qkop.dn(b(c.u1) - b(c.kop));
         let (bo, bd, bw) = (b(c.u1), b(c.f1), b(c.el)); let ku = kar(1.0, 0.35, bos); let kut = qg1.dn(v3(c.yan * (if k == 0 { DESTEK_DIRSEK } else { 0.62 }) * ku + c.yan * 0.12, -0.92 * ku, -0.20 - 0.9 * bos)); let (di, uc, yan) = iki(om, hp, (bd - bo).boy(), (bw - bd).boy(), kut);
         let bk = (bd - bo).dik((bw - bo).birim()).birim(); let qu = Q::yonel((bd - bo).birim(), bk, (di - om).birim(), yan); let qf = Q::yonel((bw - bd).birim(), bk, (uc - di).birim(), yan);
         // burulma dağılımı: omuzda üst kolun dönüşü, ön kolda bileğin dönüşü kemik boyunca paylaşılır (deri bükülmez)
@@ -498,7 +505,7 @@ mod tests {
     #[test] fn dipcik_omuzda() {
         let kv = Kavramalar::kur(); let mut z = Poz::BOS; let mut en = [0f32; 2]; let mut dik = 9f32;
         for nis in [0.0, 1.0] { for comel in [0.0, 1.0] { for egil in [-1.0, 0.0, 1.0] { for pitch in [-0.5, 0.0, 0.5] { let d = Durum { nisan: nis, comel, egil, pitch, ..Durum::default() }; let mut s = Beden::default(); for _ in 0..60 { ilerlet(&d, &mut s, &duz, 1.0 / 60.0, 0.0); } poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut z);
-let cl = CLAVICLE_R; let c = z.p[cl] + z.q[cl].dn(v3(-0.100, 1.462, 0.125) - b(cl)); let f = z.q[SILAH].ters().dn(c - z.p[SILAH]) - v3(0.0, 0.0, -0.258); let f = v3(f.x, f.y - f.y.clamp(-0.034, 0.064), f.z) * 1e3;  let e = &mut en[nis as usize]; *e = e.max(f.boy() * 1e-3); if nis > 0.5 && comel + egil.abs() + pitch.abs() == 0.0 { dik = f.boy() * 1e-3; } } } } }
-        println!("dipçik ile omuz cebi arası en çok: hazırda {:.0} mm, nişanda {:.0} mm (düz duruşta {:.0} mm)", en[0] * 1e3, en[1] * 1e3, dik * 1e3); assert!(en[0] < 0.05 && en[1] < 0.07 && dik < 0.045);
+let cl = CLAVICLE_R; let c = z.p[cl] + z.q[cl].dn(CEP_YER - b(cl)); let f = z.q[SILAH].ters().dn(c - z.p[SILAH]) - v3(0.0, 0.0, -0.258); let f = v3(f.x, f.y - f.y.clamp(-0.034, 0.064), f.z) * 1e3;  let e = &mut en[nis as usize]; *e = e.max(f.boy() * 1e-3); if nis > 0.5 && comel + egil.abs() + pitch.abs() == 0.0 { dik = f.boy() * 1e-3; } } } } }
+        println!("dipçik ile omuz cebi arası en çok: hazırda {:.0} mm, nişanda {:.0} mm (düz duruşta {:.0} mm)", en[0] * 1e3, en[1] * 1e3, dik * 1e3); assert!(en[0] < 0.05 && en[1] < 0.045 && dik < 0.028);
     }
 }

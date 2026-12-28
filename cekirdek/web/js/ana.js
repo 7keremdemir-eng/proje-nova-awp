@@ -44,6 +44,15 @@ async function basla() {
     let ates = 0, atesT = 0, dolum = -1, olum = -1, faz = 0;
     const mrk = [...ONCE[once][0]];
     let uzk = ONCE[once][1], fv = ONCE[once][2];
+    {
+        const h = q.get('hedef')?.split(',').map(Number);
+        if (h?.length === 4 && h.every(Number.isFinite)) {
+            mrk[0] = h[0];
+            mrk[1] = h[1];
+            mrk[2] = h[2];
+            uzk = h[3];
+        }
+    } // hedef=x,y,z,uzaklık: bir noktaya yakından bakmak için
     const sec = (k) => { once = k; uz = 1; for (const b of document.querySelectorAll('[data-bak]'))
         b.setAttribute('aria-pressed', String(b.dataset['bak'] === k)); };
     for (const b of document.querySelectorAll('[data-bak]'))

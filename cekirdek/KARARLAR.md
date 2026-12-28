@@ -62,7 +62,14 @@
 | Model dosyası süzülerek sıkıştırılır | Yeni donanımla 16,8 MB olmuştu | 8,9 MB, eskisi 9,2 MB; konumlar 0,015 mm adıma yuvarlanır |
 | Göz kapağı kenarı göz yuvarına inen kapalı şerit | Dış göz köşesinde 1,6 mm'ye varan açıklık vardı | Köşe ışınlarıyla ölçüldü (`insan.py` çıktısı) |
 | Dinlenirken ağırlık bir bacakta, leğen 3° düşük ve 4° öne devrik, omuz gevşek | Asker tahta gibi duruyordu | `durus_dogal`, `soluk_dalgasi`. Leğen açısı yayından, ötekiler varsayım |
-| Nişanda göğüs hedefe döner, boyun ve gövde dipçiğe yatar, eğilince silah da yatar | Dipçik omuz çukurunun 125 mm uzağında, boyna yakındı | `dipcik_omuzda`: düz nişanda 44 mm, en zor duruşta 68 mm. 70 mm sınırı varsayım |
+| Nişanda göğüs hedefe döner, boyun ve gövde dipçiğe yatar, eğilince silah da yatar | Dipçik omuz çukurunun 125 mm uzağında, boyna yakındı | `dipcik_omuzda`; sonraki satırda daha da yaklaştı |
+| Nişanda sağ köprücük kemiği dipçiğe doğru döner, açı kapalı formülle bulunur | Yalnız gövdeyi döndürmek zor duruşta yetmiyordu | `dipcik_omuzda`: düz nişanda 44 -> 25 mm, en zor duruşta 68 -> 42 mm |
+| Eldivenin konçu kol ağzının üstüne geçer; altında kalan kol ucu çizilmez | Bol kol ağzı (yarıçap 45 mm) ile bilek (20-27 mm) arasındaki boşluktan içi görünüyordu | Dört sınıf, iki bilek, yakın plan |
+| Eldivensiz görünüşte kolun içinde siyah içlik; kolun iç yüzü çizilir ve derinde kararır | Ön kolun iç yüzü eleniyordu, kolun içinden gömlek görünüyordu | Aynı bakış önce ve sonra |
+| Sırttaki kalın çanta levhanın kendisine değil, ona oturtulan düzgün kubbeye dizilir | Bel çukurunda çanta kitap gibi katlanıyordu | Dört sınıf arkadan |
+| Yelek cepleri, kemer ve çanta sönümlü üç yayla sallanır (kişi başına üç vektör, kare başına bellek ayrılmaz) | Donanım bedene yapışık duruyordu | `yuk_salinimi`: koşuda 7 / 6 / 13 mm, durunca 0,05 mm; 60 ve 120 karede aynı düzeyde. Yay sertliği ve sönüm varsayım |
+| Kare 80/s'den hızlıysa 12 m'den uzaktakilerin uzuvları iki karede bir çözülür, bedenin yeri her kare ötelenir | 246 kişide işlemci süresi | 120 karede 2 yardımcıyla 0,43 ms. Atlanan karede uzuv farkı koşuda en çok 73 mm (`seyrek_poz`), 12 m'den birkaç piksel. İsabet hesabı bundan etkilenmez, sunucu kendi duruşunu çözer |
+| Aynı seyreltme 60 karede denendi, alınmadı | 24 m eşiğiyle | 0,513 -> 0,511 ms: kazanç yok |
 | Gölge haritası 4096, alıcı düzlemine göre kaydırma | Miğfer ve yakada basamaklı gölge | Aynı kare önce ve sonra; yalnız yüksek kademe |
 | Burun oluğundaki kızarıklık dudak sayılmaz, dudakta kıl bitmez | Üst dudağın üstünde parlak halka, ağız çizgisinde siyah noktalar vardı | Doku kesiti önce ve sonra |
 | Draco yok, meshopt var | Draco çözücüsü 200 KB'den büyük; meshopt 29 KB ve daha hızlı açılır | Dosya boyu ölçüldü; Draco boyu varsayım |

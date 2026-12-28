@@ -120,6 +120,8 @@ impl Q {
 #[repr(C, align(16))]
 pub struct Dq { pub r: Q, pub d: Q }
 impl Dq {
+    /// Bütün dönüşümü dünyada t kadar öteler (dönme aynı kalır).
+    #[inline(always)] pub fn otele(&mut self, t: V3) { let (r, h) = (self.r, t * 0.5); self.d.x += r.w * h.x + h.y * r.z - h.z * r.y; self.d.y += r.w * h.y + h.z * r.x - h.x * r.z; self.d.z += r.w * h.z + h.x * r.y - h.y * r.x; self.d.w -= h.x * r.x + h.y * r.y + h.z * r.z; }
     pub const BIR: Dq = Dq { r: Q::BIR, d: Q { x: 0.0, y: 0.0, z: 0.0, w: 0.0 } };
     /// Dinlenme konumu b olan kemik, dünyada p konumunda ve q dönmesinde.
     #[inline(always)]
@@ -201,5 +203,5 @@ mod tests {
     #[test] fn sincos() { let mut e = 0f64; for i in -200_000..200_000 { let x = i as f32 * 1e-4; let (s, c) = sc(x); e = e.max((s as f64 - (x as f64).sin()).abs()).max((c as f64 - (x as f64).cos()).abs()); } println!("sin/cos hata {e:.2e}"); assert!(e < 4e-6); }
     #[test] fn sin4() { let mut e = 0f64; for i in -4000..4000 { let x = i as f32 * 1e-3; let r = F4::hep(x).sint().dizi()[2]; e = e.max((r as f64 - (x as f64 * std::f64::consts::TAU).sin()).abs()); } println!("sint hata {e:.2e}"); assert!(e < 1.5e-3); }
     #[test] fn ters_trig() { for i in -1000..=1000 { let x = i as f32 / 1000.0; assert!((acos(x) - x.acos()).abs() < 1e-4); for j in -20..20 { let y = j as f32 / 7.0; assert!((atan2(y, x) - y.atan2(x)).abs() < 6e-4 || (x < 0.0 && y == 0.0), "{y} {x} {} {}", atan2(y, x), y.atan2(x)); } } }
-    #[test] fn dq() { let q = Q::eks(v3(1.0, 2.0, -0.5).birim(), 1.1); let (p, b, v) = (v3(3.0, 1.0, -2.0), v3(0.2, 1.4, 0.1), v3(0.3, 1.2, 0.2)); let a = Dq::yap(q, p, b).nokta(v); let c = p + q.dn(v - b); assert!((a - c).boy() < 1e-5); }
+    #[test] fn dq() { let q = Q::eks(v3(1.0, 2.0, -0.5).birim(), 1.1); let (p, b, v) = (v3(3.0, 1.0, -2.0), v3(0.2, 1.4, 0.1), v3(0.3, 1.2, 0.2)); let a = Dq::yap(q, p, b).nokta(v); let c = p + q.dn(v - b); assert!((a - c).boy() < 1e-5); let mut e = Dq::yap(q, p, b); let t = v3(-0.4, 0.2, 1.3); e.otele(t); assert!((e.nokta(v) - c - t).boy() < 1e-5); }
 }

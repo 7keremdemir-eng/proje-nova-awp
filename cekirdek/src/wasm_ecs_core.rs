@@ -12,7 +12,7 @@ use core::sync::atomic::{AtomicI32, AtomicU32, Ordering::*};
 pub const EN: usize = 256;              // en çok kişi (4'ün katı)
 pub const KUMAS_KISI: usize = 6;        // kumaşı GPU'da benzetilen en yakın kişi sayısı
 
-/// Kişi başına GPU kaydı: 176 bayt. WGSL'deki `Kisi` ile alan alan aynı (tests::yerlesim denetler).
+/// Kişi başına GPU kaydı: 224 bayt. WGSL'deki `Kisi` ile alan alan aynı (tests::yerlesim denetler).
 #[derive(Clone, Copy)]
 #[repr(C, align(16))]
 pub struct KisiGpu {
@@ -24,6 +24,7 @@ pub struct KisiGpu {
     pub kavrama: [f32; 4],                       // parmak ezilmesi için: kuvvet, spo2, isabet parlaması, görünürlük (1: kendi başını gizle, -1: çizme)
     pub silah: [f32; 4],                         // namlu ucu (dünya) ve alev
     pub sac: [f32; 4],                           // saç ucunun salınımı (dünya, m); w: başın gövdeye göre dönüklüğü (rad, + sola)
+    pub yuk: [[f32; 4]; 3],                      // donanımın salınımı (dünya, m): yelek ve cepler, kemer ve kılıf, sırt çantası
 }
 /// GPU'ya giden kare: hepsi art arda, tek writeBuffer ile gider.
 #[repr(C, align(64))]
@@ -35,7 +36,7 @@ pub struct Yuz { pub girdi: [f32; 16], pub cikti: [f32; 80], pub olay: [[f32; 6]
 #[repr(C, align(64))]
 pub struct Dunya {
     pub kare: Kare, pub biyo: Biyo, pub yuz: Yuz, pub durum: [Durum; EN], pub beden: [Beden; EN], pub gor: [f32; EN], pub kas: [[f32; 16]; EN],
-    pub n: usize, pub t: f32, pub dt: f32, pub istemci: Istemci, pub oda: Oda, pub oda_no: usize, pub kv: Kavramalar, pub kalabalik: usize, pub poz: Poz, pub kipkur: bool, pub kam: V3, pub iz: [Iz1; ODA + 1],
+    pub n: usize, pub no: u32, pub t: f32, pub dt: f32, pub istemci: Istemci, pub oda: Oda, pub oda_no: usize, pub kv: Kavramalar, pub kalabalik: usize, pub poz: Poz, pub kipkur: bool, pub kam: V3, pub iz: [Iz1; ODA + 1],
 }
 /// Ses ve geri bildirim olaylarını bulmak için kişinin önceki karesi.
 #[derive(Clone, Copy)] pub struct Iz1 { ates: u32, basili: [bool; 2], dolum: bool, olu: bool, vur: u8, kay: bool, var: bool }
@@ -52,16 +53,26 @@ static YARDIM: A32 = A32(AtomicU32::new(0)); // işçilerin bitirdiği parça (�
 static mut D: core::mem::MaybeUninit<Dunya> = core::mem::MaybeUninit::zeroed();
 #[inline(always)] fn dunya() -> *mut Dunya { unsafe { D.as_mut_ptr() } }
 
+/// Parmakların hazır tablodan geldiği uzaklık (m): burada el ~12 piksel.
+pub const PARMAK_UZ: f32 = 6.0;
+/// Seyrek çözüm (ekran payına göre güncelleme sıklığı): bu uzaklıktan ötede ve kare bundan kısaysa uzuvlar iki karede bir (en az 40 Hz).
+pub const SEYREK_UZ: f32 = 12.0; pub const SEYREK_DT: f32 = 0.0125;
 /// Bir parça: 4 kişi. Farklı parçalar farklı kişilere yazar; paylaşılan alanlar (kv, dt) kare boyunca yalnız okunur.
 unsafe fn parca(w: *mut Dunya, p: usize) {
     unsafe {
         let i0 = p * 4; let dt = (*w).dt; (*w).biyo.ilerlet4(i0, dt); let kv = &(*w).kv; let mut z = Poz::BOS;
         for i in i0..(i0 + 4).min((*w).n) {
-            let d = &(*w).durum[i]; let s = &mut (*w).beden[i]; let b = &(*w).biyo; let uy = b.adrenalin[i]; s.uzak = i > 0 && (d.yer - (*w).kam).yatay().ic((d.yer - (*w).kam).yatay()) > 81.0; ilerlet(d, s, &zemin, dt, uy); let ti = b.titreme(i); let kuvvet = 9.0 + 14.0 * d.tetik + 10.0 * uy + (s.tepme[0] * 900.0).min(20.0); poz(d, s, kv, &ti, b.soluk[i], kuvvet, &mut z); sac_salla(s, z.p[crate::iskelet::HEAD], dt);
+            let d = &(*w).durum[i]; let s = &mut (*w).beden[i]; let b = &(*w).biyo; let uy = b.adrenalin[i]; let u2 = (d.yer - (*w).kam).yatay(); let u2 = u2.ic(u2); s.uzak = i > 0 && u2 > PARMAK_UZ * PARMAK_UZ; ilerlet(d, s, &zemin, dt, uy); s.poz_dt += dt;
+            // uzakta ve kare hızı yüksekken uzuvlar iki karede bir çözülür; beden her kare kendi yerine ötelenir (yer hiç gecikmez)
+            if s.poz_var && dt < SEYREK_DT && u2 > SEYREK_UZ * SEYREK_UZ && ((*w).no as usize + i) & 1 == 1 && (*w).gor[i] >= 0.0 && s.mermi_t > 0.1 {
+                let t = d.yer - s.poz_yer; s.poz_yer = d.yer; let k = &mut (*w).kare; for q in &mut k.palet[i] { q.otele(t); } for c in &mut k.kapsul[i] { c.a = c.a + t; c.b = c.b + t; } for c in &mut k.kavrama[i] { c.a = c.a + t; c.b = c.b + t; }
+                let g = &mut k.kisi[i]; g.yer = d.yer; g.sakkad_t = s.sakkad_t - s.t; g.silah[0] += t.x; g.silah[1] += t.y; g.silah[2] += t.z; g.silah[3] = 0.0; continue;
+            }
+            let dt = s.poz_dt; s.poz_dt = 0.0; s.poz_yer = d.yer; s.poz_var = (*w).gor[i] >= 0.0; let ti = b.titreme(i); let kuvvet = 9.0 + 14.0 * d.tetik + 10.0 * uy + (s.tepme[0] * 900.0).min(20.0); poz(d, s, kv, &ti, b.soluk[i], kuvvet, &mut z); sac_salla(s, z.p[crate::iskelet::HEAD], dt); yuk_salla(s, &z, dt);
             if (*w).gor[i] < 0.0 { continue; }
             let pal = &mut (*w).kare.palet[i]; for k in 0..KEMIK { let bas = if k < crate::iskelet::NK { V3::d(crate::iskelet::BAS[k]) } else { V3::SIFIR }; let dq = Dq::yap(z.q[k], z.p[k], bas); core::ptr::write(&mut pal[k], dq); }
             (*w).kare.kapsul[i] = z.kapsul; let sg = |v: V3| z.p[SILAH] + z.q[SILAH].dn(v); for (o, k) in [Kavramalar::KABZA, Kavramalar::KUNDAK, Kavramalar::SARJORK].iter().enumerate() { let (a, c) = if o == 2 { (z.p[SARJOR] + z.q[SARJOR].dn(k.0), z.p[SARJOR] + z.q[SARJOR].dn(k.1)) } else { (sg(k.0), sg(k.1)) }; (*w).kare.kavrama[i][o] = Kapsul { a, ra: if d.silah > 0.5 { k.2 } else { 0.0 }, b: c, rb: k.2 }; }
-            let g = &mut (*w).kare.kisi[i]; g.yer = d.yer; g.sakkad = [s.bakis_eski[0], s.bakis_eski[1], s.bakis[0], s.bakis[1]]; g.sakkad_t = s.sakkad_t - s.t; g.bebek = b.bebek[i]; g.kizar = b.kizar[i]; g.solgun = b.solgun[i]; g.ter = b.ter[i]; g.nabiz_dalga = nabiz_dalgasi(b.kalp_faz[i]); yuz_kaslari(d, s, b, i, &(*w).kas[i], &mut g.kas); g.kavrama[0] = kuvvet; g.kavrama[1] = b.spo2[i]; let nm = sg(v3(0.0, 0.0745, 0.615)); g.silah = [nm.x, nm.y, nm.z, (1.0 - s.mermi_t / 0.045).max(0.0) * d.silah]; let (hb, gb) = (z.q[crate::iskelet::HEAD].dn(V3::Z), z.q[crate::iskelet::SPINE01].dn(V3::Z)); g.sac = [s.sac.x, s.sac.y, s.sac.z, aci(atan2(hb.x, hb.z) - atan2(gb.x, gb.z)).clamp(-1.2, 1.2)];
+            let g = &mut (*w).kare.kisi[i]; g.yer = d.yer; g.sakkad = [s.bakis_eski[0], s.bakis_eski[1], s.bakis[0], s.bakis[1]]; g.sakkad_t = s.sakkad_t - s.t; g.bebek = b.bebek[i]; g.kizar = b.kizar[i]; g.solgun = b.solgun[i]; g.ter = b.ter[i]; g.nabiz_dalga = nabiz_dalgasi(b.kalp_faz[i]); yuz_kaslari(d, s, b, i, &(*w).kas[i], &mut g.kas); g.kavrama[0] = kuvvet; g.kavrama[1] = b.spo2[i]; let nm = sg(v3(0.0, 0.0745, 0.615)); g.silah = [nm.x, nm.y, nm.z, (1.0 - s.mermi_t / 0.045).max(0.0) * d.silah]; let (hb, gb) = (z.q[crate::iskelet::HEAD].dn(V3::Z), z.q[crate::iskelet::SPINE01].dn(V3::Z)); g.sac = [s.sac.x, s.sac.y, s.sac.z, aci(atan2(hb.x, hb.z) - atan2(gb.x, gb.z)).clamp(-1.2, 1.2)]; for (o, y) in g.yuk.iter_mut().zip(&s.yuk) { *o = [y.x, y.y, y.z, 0.0]; }
         }
     }
 }
@@ -69,6 +80,19 @@ unsafe fn parca(w: *mut Dunya, p: usize) {
 pub fn sac_salla(s: &mut Beden, bas: V3, dt: f32) {
     let h = (bas - s.bas_p) * (1.0 / dt); if (bas - s.bas_p).boy() > 0.5 || s.bas_p == V3::SIFIR { s.bas_p = bas; s.bas_h = V3::SIFIR; return; } let iv = (h - s.bas_h) * (1.0 / dt); s.bas_h = h; s.bas_p = bas; let l = iv.boy(); let iv = if l > 60.0 { iv * (60.0 / l) } else { iv };
     let w = 28.3; let e = dt * 0.25; for _ in 0..4 { s.sac_v = s.sac_v + (iv * -0.35 - s.sac * (w * w) - s.sac_v * (2.0 * 0.28 * w)) * e; s.sac = s.sac + s.sac_v * e; } let l = s.sac.boy(); if l > 0.009 { s.sac = s.sac * (0.009 / l); s.sac_v = s.sac_v * 0.5; }
+}
+/// Donanım: gövdeye esnek bağlı üç kütle (yelek ve cepler, kemer ve kılıf, sırt çantası). Bağlandığı yerin ivmesiyle geride kalır, sonra söner.
+/// (doğal sıklık rad/s, sönüm, ivme payı, en çok kayma m). Sıklık ve sönüm varsayım: kaynakta ölçülmüş değer bulunmadı; dolu cep ~4 Hz, sıkı kemer ~5 Hz, dolu çanta ~2,6 Hz.
+pub const YUK: [(f32, f32, f32, f32); 3] = [(25.0, 0.24, 0.19, 0.011), (31.0, 0.24, 0.28, 0.010), (16.5, 0.28, 0.16, 0.020)];
+pub fn yuk_salla(s: &mut Beden, z: &Poz, dt: f32) {
+    if s.uzak { s.yuk = [V3::SIFIR; 3]; s.yuk_v = [V3::SIFIR; 3]; s.yuk_p[0] = V3::SIFIR; return; }
+    let gg = |k: usize, v: V3| z.p[k] + z.q[k].dn(v - V3::d(crate::iskelet::BAS[k])); let yer = [gg(crate::iskelet::SPINE03, v3(0.0, 1.20, 0.12)), gg(crate::iskelet::ROOT, v3(0.0, 0.97, 0.10)), gg(crate::iskelet::SPINE02, v3(0.0, 1.28, -0.16))];
+    let ilk = s.yuk_p[0] == V3::SIFIR || (yer[0] - s.yuk_p[0]).boy() > 0.5; if ilk { s.yuk_p = yer; s.yuk_h = [V3::SIFIR; 3]; s.yuk_ilk = 2; return; }
+    for i in 0..3 {
+        let h = (yer[i] - s.yuk_p[i]) * (1.0 / dt); let iv = if s.yuk_ilk > 0 { V3::SIFIR } else { (h - s.yuk_h[i]) * (1.0 / dt) }; s.yuk_h[i] = h; s.yuk_p[i] = yer[i]; let l = iv.boy(); let iv = if l > 40.0 { iv * (40.0 / l) } else { iv };
+        let (w, so, pay, en) = YUK[i]; let e = dt * 0.25; for _ in 0..4 { s.yuk_v[i] = s.yuk_v[i] + (iv * -pay - s.yuk[i] * (w * w) - s.yuk_v[i] * (2.0 * so * w)) * e; s.yuk[i] = s.yuk[i] + s.yuk_v[i] * e; } let l = s.yuk[i].boy(); if l > en { s.yuk[i] = s.yuk[i] * (en / l); s.yuk_v[i] = s.yuk_v[i] * 0.6; }
+    }
+    s.yuk_ilk = s.yuk_ilk.saturating_sub(1);
 }
 /// Atardamar basınç dalgası: hızlı yükseliş, ikinci küçük tepe (dikrotik çentik).
 fn nabiz_dalgasi(f: f32) -> f32 { let a = yum(0.0, 0.10, f) * (1.0 - yum(0.10, 0.48, f)); let g = (f - 0.42) / 0.07; a + 0.22 / (1.0 + g * g * g * g) }
@@ -129,7 +153,7 @@ unsafe fn bitir(w: *mut Dunya) { unsafe {
     // en yakın görünen kişilere kumaş yuvası ver; elindeki yuva korunur ki kumaş sıçramasın
     let g = (*w).yuz.girdi; let kam = v3(g[4], g[5], g[6]); (*w).kam = kam; let mut dolu = [false; KUMAS_KISI]; let n = (*w).n; let mut yakin = [(1e9f32, usize::MAX); KUMAS_KISI]; for i in 0..n { if (*w).gor[i] < 0.0 { (*w).kare.kisi[i].kumas = -1.0; (*w).kare.kisi[i].kavrama[3] = -1.0; continue; } let u = ((*w).durum[i].yer - kam).boy(); let mut e = (u, i); if u < 14.0 { for y in yakin.iter_mut() { if e.0 < y.0 { core::mem::swap(&mut e, y); } } } }
     for i in 0..n { let k = (*w).kare.kisi[i].kumas; if k >= 0.0 { if yakin.iter().any(|y| y.1 == i) { dolu[k as usize] = true; } else { (*w).kare.kisi[i].kumas = -1.0; } } } for y in yakin { if y.1 != usize::MAX && (*w).kare.kisi[y.1].kumas < 0.0 { if let Some(b) = dolu.iter().position(|d| !d) { dolu[b] = true; (*w).kare.kisi[y.1].kumas = b as f32; } } }
-    kos_kare(); let on = olaylar(w);
+    (*w).no = (*w).no.wrapping_add(1); kos_kare(); let on = olaylar(w);
     let p = &mut (*w).poz; let d = &(*w).durum[0]; let s = &(*w).beden[0]; let b = &(*w).biyo; poz(d, s, &(*w).kv, &b.titreme(0), b.soluk[0], 9.0, p); let bk = V3::d(crate::iskelet::BAS[crate::iskelet::HEAD]); let gz = p.p[crate::iskelet::HEAD] + p.q[crate::iskelet::HEAD].dn(v3(0.0, crate::iskelet::GOZ[0][1], crate::iskelet::GOZ[0][2]) - bk); let gr = p.p[crate::iskelet::HEAD] + p.q[crate::iskelet::HEAD].dn(V3::d([crate::iskelet::GOZ[1][0], crate::iskelet::GOZ[1][1], crate::iskelet::GOZ[1][2]]) - bk);
     let c = &(*w).istemci; let o = &c.o; let kg = Oyuncu { yer: d.yer, yaw: d.yaw, comel: d.comel, egil: d.egil, kay: o.kay, ..Oyuncu::BOS }.goz(); let q = &p.q[SILAH]; let k = &mut (*w).yuz.cikti; for (i, v) in [d.yer.x, d.yer.y, d.yer.z, gz.x, gz.y, gz.z, gr.x, gr.y, gr.z, o.can, o.mermi as f32, o.dolum, o.nisan, o.olum, o.skor as f32, o.oldu as f32, c.isabet as f32, c.duzeltme as f32, c.son_hata, c.kayma.boy(), c.gecik, c.kuyruk as f32, c.kayip as f32, c.alinan as f32, c.tik as f32, c.hazir as i32 as f32, b.nabiz[0], b.adrenalin[0], b.spo2[0], b.laktat[0], b.sol_hiz[0], b.bebek[0], b.ter[0], b.kizar[0], b.solgun[0], b.titre[0], b.kan[0], b.soluk[0], q.x, q.y, q.z, q.w, p.p[SILAH].x, p.p[SILAH].y, p.p[SILAH].z, s.tepme[1], s.tepme[2], o.sekme, o.ates as f32, s.zemin_y, b.plazma[0], d.hiz.x, d.hiz.z, o.takim as f32, c.no as f32, on as f32, c.bolge as f32, o.egil, o.kay, c.vur as f32, s.burk.boy(), s.zmp, kg.x, kg.y, kg.z].into_iter().enumerate() { k[i] = v; } } }
 /// Olay türleri: 1 atış, 2 adım, 3 doldurma, 4 ölüm, 5 vurulma, 6 kayma. TypeScript bunlardan ses üretir; ayırma yok.
@@ -155,6 +179,20 @@ unsafe fn olaylar(w: *mut Dunya) -> usize { unsafe {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test] fn yerlesim_wgsl() { assert_eq!(size_of::<KisiGpu>(), 176); assert_eq!(core::mem::offset_of!(KisiGpu, sac), 160); assert_eq!(core::mem::offset_of!(KisiGpu, kas), 64); assert_eq!(core::mem::offset_of!(KisiGpu, silah), 144); assert_eq!(size_of::<Dq>(), 32); assert_eq!(size_of::<Kapsul>(), 32); println!("kare {} KB, dünya {} KB", size_of::<Kare>() / 1024, size_of::<Dunya>() / 1024); }
+    /// Yük: dururken kıpırdamaz, koşarken 2 mm'den çok oynar ama sınırını aşmaz, durunca 1,2 s'de söner; 60 ve 120 karede benzer genlik.
+    #[test] fn yuk_salinimi() {
+        let kv = Kavramalar::kur(); let mut gen_ = [[0f32; 3]; 2];
+        for (u, fps) in [60.0f32, 120.0].into_iter().enumerate() { let dt = 1.0 / fps; let mut s = Beden::default(); let mut z = Poz::BOS; let mut yer = V3::SIFIR; let kare = |sn: f32| (sn * fps) as usize; let mut dur = 0f32;
+            for (sn, v, olc) in [(1.5, 0.0, 0), (3.0, 5.4, 1), (1.2, 0.0, 0), (0.5, 0.0, 2)] { for k in 0..kare(sn) { yer = yer + v3(0.0, 0.0, v * dt); let d = Durum { yer, hiz: v3(0.0, 0.0, v), ..Durum::default() }; ilerlet(&d, &mut s, &|_: f32, _: f32, _: f32| (0.0, V3::Y), dt, 0.0); poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut z); yuk_salla(&mut s, &z, dt); for i in 0..3 { let l = s.yuk[i].boy(); assert!(l <= YUK[i].3 * 1.0001 && l.is_finite()); if olc == 1 && k > kare(1.0) { gen_[u][i] = gen_[u][i].max(l); } if olc == 2 { dur = dur.max(l); } } } }
+            println!("yük {fps} kare: koşuda en çok {:.1} {:.1} {:.1} mm, durunca kalan {:.2} mm", gen_[u][0] * 1e3, gen_[u][1] * 1e3, gen_[u][2] * 1e3, dur * 1e3); assert!(dur < 0.0006); assert!(gen_[u].iter().all(|g| *g > 0.002)); }
+        for i in 0..3 { let o = gen_[0][i] / gen_[1][i]; assert!((0.6..1.6).contains(&o), "kare hızına bağlı: {o}"); }
+    }
+    #[test] fn yerlesim_wgsl() { assert_eq!(size_of::<KisiGpu>(), 224); assert_eq!(core::mem::offset_of!(KisiGpu, yuk), 176); assert_eq!(core::mem::offset_of!(KisiGpu, sac), 160); assert_eq!(core::mem::offset_of!(KisiGpu, kas), 64); assert_eq!(core::mem::offset_of!(KisiGpu, silah), 144); assert_eq!(size_of::<Dq>(), 32); assert_eq!(size_of::<Kapsul>(), 32); println!("kare {} KB, dünya {} KB", size_of::<Kare>() / 1024, size_of::<Dunya>() / 1024); }
+    /// Seyrek çözüm: atlanan karede beden yeri gecikmez, uzuv farkı küçük kalır.
+    #[test] fn seyrek_poz() {
+        let kv = Kavramalar::kur(); let mut s = Beden::default(); let mut z = Poz::BOS; let dt = 1.0 / 120.0; let mut yer = V3::SIFIR; let mut once: Vec<Dq> = vec![]; let mut enb = 0f32; let v = 5.4;
+        for k in 0..240 { yer = yer + v3(0.0, 0.0, v * dt); let d = Durum { yer, hiz: v3(0.0, 0.0, v), ..Durum::default() }; ilerlet(&d, &mut s, &|_: f32, _: f32, _: f32| (0.0, V3::Y), dt, 0.0); poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut z);
+            let p: Vec<Dq> = (0..crate::iskelet::NK).map(|k| Dq::yap(z.q[k], z.p[k], V3::d(crate::iskelet::BAS[k]))).collect(); if k > 60 { for (i, q) in once.iter_mut().enumerate() { q.otele(v3(0.0, 0.0, v * dt)); let b = V3::d(crate::iskelet::BAS[i]); enb = enb.max((q.nokta(b) - p[i].nokta(b)).boy()); } } once = p; }
+        println!("seyrek poz: 5,4 m/s koşuda en çok uzuv farkı {:.0} mm", enb * 1e3); assert!(enb < 0.09); }
     #[test] fn oyun_doner() { kur(200); yerel_oda(9); let w = dunya(); unsafe { for k in 0..600 { let n = girdi_paketi_al(); if n > 0 { yerel_girdi(n); } for _ in 0..2 { let n = yerel_adim(); if n > 0 { paket_ver(n); } } (*w).yuz.girdi[0] = if k % 90 < 45 { 1.0 } else { 64.0 }; (*w).yuz.girdi[2] = k as f32 * 0.02; assert!(oyun_karesi(1.0 / 64.0) >= 1); } let c = &(*w).yuz.cikti; assert!(c.iter().all(|x| x.is_finite())); println!("düzeltme {} hazır {} göz y {:.2} kuyruk {}", c[17], c[25], c[4], c[21]); assert!(c[25] == 1.0 && c[17] < 3.0); } }
 }
