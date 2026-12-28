@@ -213,7 +213,7 @@ Bakanı kör eder; arkasını dönen kurtulur. İki tane taşırsın.|Blinds who
 Asker|Soldier
 Kamuflaj|Camouflage
 Gözlük|Eyewear
-Yelek ve kol bandı hep takım rengindedir. Görünüm isabet alanını değiştirmez.|Vest and armband always show the team colour. Looks don't change what can be hit.
+Kol bandı ve armalar hep takım rengindedir, uzaktan bütün beden takım rengine çalar. Görünüm isabet alanını değiştirmez.|Armbands and patches always show the team colour, and from afar the whole body takes it on. Looks don't change what can be hit.
 Test kaydını kopyala|Copy test log
 Kopyalandı|Copied
 Oyun testine katılıyorsan bu yazıyı testi yapana gönder. Adın içinde yoktur.|If you are in a playtest, send this text to whoever runs it. It doesn't contain your name.

@@ -4,7 +4,7 @@
 import * as G from './oyun.js?v=30';
 import { BombaMaci, Plan, KS, BIPLER, asama, basamak, HARF, BOYLAR, siteler, yapar, gizle } from './kurma.js?v=6';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
-import { View, load as models, LOOKS, tidy } from './gorunum.js?v=37';
+import { View, load as models, LOOKS, tidy } from './gorunum.js?v=38';
 import { Net, newCode, newId } from './ag.js?v=21';
 import * as KON from './hal.js?v=10';
 import * as S from './ses.js?v=16';
@@ -25,7 +25,7 @@ const ID = await (async () => {
   if (i && L) { let k = false; for (let n = 0; n < 6 && !(k = await al(i)); n++) await new Promise(r => setTimeout(r, 120)); if (k) return i; i = null; }
   if (!i) { sessionStorage.setItem('nova-saha-id', i = newId()); if (L) await al(i); } return i;
 })();
-if (set.dil === 'en') try { CEV = (await import('./en.js?v=9')).cevir; } catch {}
+if (set.dil === 'en') try { CEV = (await import('./en.js?v=10')).cevir; } catch {}
 const dilDugme = q => { const b = btn(set.dil === 'en' ? 'Türkçe' : 'English', () => { set.dil = set.dil === 'en' ? 'tr' : 'en'; keep(); location.reload(); }, q, 'alt'); b.id = 'dil'; b.lang = set.dil === 'en' ? 'tr' : 'en'; return b; };
 const name = () => (set.ad || (get('nova-profil') || {}).name || 'Oyuncu').slice(0, 14), touch = matchMedia('(pointer:coarse)').matches; if (!touch) document.body.classList.add('fare'); if (set.tus && set.tusv !== 2) { const c = set.tus.cokTut; if (c && c[0] === 'ControlLeft' && !Object.values(set.tus).flat().includes('KeyX')) c[0] = 'KeyX'; } set.tusv = 2; K.use(set.tus); K.learn();   // Ctrl tarayıcı kısayollarına karıştığı için varsayılan değil
 const make = (t, x, p, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; if (p) p.append(e); return e; }, btn = (x, f, p, c) => { const b = make('button', x, p, c); b.onclick = () => { S.wake(); f(); }; return b; };
@@ -466,7 +466,7 @@ function outfitPage(box) {
     for (const [ad, v] of [['Güç', Math.sqrt(min(1, g.dmg * g.n / 135))], ['Hız', Math.sqrt(g.rate / 850)], ['Menzil', G.menzil(w)], ['Hareket', (g.hiz - .8) / .3]]) { make('span', ad, d); const s = make('s', undefined, d); s.style.setProperty('--v', clamp(v, .06, 1).toFixed(2)); } make('em', g.n > 1 ? `Dibinde ${vur(0)} atış` : vur(0) === vur(1) ? `Gövdeden ${vur(0)} mermi` : `Gövdeden ${vur(0)}, kafadan ${vur(1)} mermi`, b);
     b.onclick = () => { if (set.kit[1 - yuva] === w) set.kit[1 - yuva] = set.kit[yuva]; set.kit[yuva] = w; keep(); tazele(); }; });
   make('h2', 'Bomba', box); pick(BOMB.map((b, i) => [i, b.ad]), set.bomba, k => { set.bomba = k; keep(); }).id = 'bombasec'; make('p', ['Köşedekini çıkarır, siper arkasına geçmez.', 'On saniye görüşü keser; içinden kimse hedef alamaz.', 'Bakanı kör eder; arkasını dönen kurtulur. İki tane taşırsın.'][set.bomba], box, 'ince');
-  for (const [k, t] of [['b', 'Asker'], ['d', 'Kamuflaj'], ['y', 'Gözlük']]) { make('h2', t, box); pick(LOOKS[k].map((x, i) => [i, x]), set.gor[k], v => { set.gor = { ...set.gor, [k]: v }; tell2(); }).id = 'gor-' + k; } make('p', 'Yelek ve kol bandı hep takım rengindedir. Görünüm isabet alanını değiştirmez.', box, 'ince');
+  for (const [k, t] of [['b', 'Asker'], ['d', 'Kamuflaj'], ['y', 'Gözlük']]) { make('h2', t, box); pick(LOOKS[k].map((x, i) => [i, x]), set.gor[k], v => { set.gor = { ...set.gor, [k]: v }; tell2(); }).id = 'gor-' + k; } make('p', 'Kol bandı ve armalar hep takım rengindedir, uzaktan bütün beden takım rengine çalar. Görünüm isabet alanını değiştirmez.', box, 'ince');
 }
 function testKaydi(box) { const b = btn('Test kaydını kopyala', () => { const t = olcuMetni(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Kopyalandı'; }, () => { const a = make('textarea', undefined, box); a.value = t; a.readOnly = true; a.style.width = '100%'; a.select(); }); }, make('div', undefined, box, 'sira'), 'alt'); b.id = 'testkaydi'; make('p', 'Oyun testine katılıyorsan bu yazıyı testi yapana gönder. Adın içinde yoktur.', box, 'ince'); }
 function cardPage(box) {

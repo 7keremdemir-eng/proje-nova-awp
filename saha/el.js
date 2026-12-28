@@ -2,7 +2,7 @@
 // Ağ ve duruşlar sol el içindir, sağ el x ekseninde aynasıdır. Duruşlar silahın kendi eksenindedir (kabza başlangıç, namlu −z).
 import * as T from './three.module.min.js';
 const V = a => new T.Vector3(a[0], a[1], a[2]), Q = a => new T.Quaternion(a[0], a[1], a[2], a[3]), BIR = new T.Vector3(1, 1, 1);
-let H = null, geo = null, uzak = null, yen = null, doku = null; const hazir = {};
+let H = null, geo = null, orta = null, uzak = null, yen = null, doku = null; const hazir = {};
 const ayna = g => { const o = new T.BufferGeometry(); for (const k in g.attributes) { const a = g.attributes[k]; if (k !== 'position' && k !== 'normal') { o.setAttribute(k, a); continue; } const d = Float32Array.from(a.array); for (let i = 0; i < d.length; i += 3) d[i] = -d[i]; o.setAttribute(k, new T.BufferAttribute(d, 3)); } const t = Uint16Array.from(g.index.array); for (let i = 0; i < t.length; i += 3) { const x = t[i]; t[i] = t[i + 1]; t[i + 1] = x; } o.setIndex(new T.BufferAttribute(t, 1)); return o; };
 export async function elYukle(kok, s) {
   const al = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r; }, resim = async u => createImageBitmap(await (await al(u)).blob(), { imageOrientation: 'flipY' });
@@ -13,6 +13,8 @@ export async function elYukle(kok, s) {
   const t = (i, srgb) => { const x = new T.Texture(i); x.flipY = false; x.anisotropy = 4; if (srgb) x.colorSpace = T.SRGBColorSpace; x.needsUpdate = true; return x; }; doku = { map: t(r, true), bumpMap: t(k) };
   for (const k in H.durus) { const d = H.durus[k]; d.p = V(d.p); d.q = Q(d.q); d.b = d.b.map(Q); } H.yer = H.yer.map(V); H.eksen = V(H.eksen);
 }
+/** Çekirdek'in eldiveni (donanim.js) aynı kemiklerle gelir: yakın, orta ve uzak el, birinci şahsın kolu */
+export const elDegistir = (el, kol) => { for (const k in hazir) delete hazir[k]; [geo, orta, uzak] = el.map(g => [g, ayna(g)]); yen = [kol, ayna(kol)]; };
 /** Eldiven malzemesi: yakında doku, uzakta köşe rengi aynı malzemeyle çizilir */
 export const eldiven = () => new T.MeshStandardMaterial({ ...doku, bumpScale: 1.1, vertexColors: true, roughness: .8 });
 export const DURUS = k => H.durus[k];
@@ -36,8 +38,8 @@ export class El extends T.Group {
 }
 /** Askerin eli: duruş bir kez köşelere işlenir, bütün askerler aynı ağı kullanır. dirsek silah uzayında */
 export function elAgi(sag, ad, far, dirsek) {
-  const an = ad + +sag + +far; if (hazir[an]) return hazir[an]; const g = (far ? uzak : geo)[+sag], d = H.durus[ad], o = ad === 'bos' ? null : kemikler({}, d, null, 0, null, V([sag ? -dirsek[0] : dirsek[0], dirsek[1], dirsek[2]])), son = o || kemikler({}, d, null, 0, null, H.eksen.clone().negate());
+  const an = ad + +sag + +far; if (hazir[an]) return hazir[an]; const g = (far ? uzak : orta || geo)[+sag], d = H.durus[ad], o = ad === 'bos' ? null : kemikler({}, d, null, 0, null, V([sag ? -dirsek[0] : dirsek[0], dirsek[1], dirsek[2]])), son = o || kemikler({}, d, null, 0, null, H.eksen.clone().negate());
   const M = H.yer.map((p, i) => matris(son, i, sag, new T.Matrix4()).multiply(m4.makeTranslation(sag ? p.x : -p.x, -p.y, -p.z))), P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, a = new Float32Array(P.count * 3), b = new Float32Array(P.count * 3), p = new T.Vector3(), n = new T.Vector3(), t = new T.Vector3();
   for (let i = 0; i < P.count; i++) { p.set(0, 0, 0); n.set(0, 0, 0); for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 255; if (!w) continue; const m = M[I[i * 4 + j]]; p.addScaledVector(t.fromBufferAttribute(P, i).applyMatrix4(m), w); n.addScaledVector(t.fromBufferAttribute(N, i).transformDirection(m), w); } n.normalize(); a.set([p.x, p.y, p.z], i * 3); b.set([n.x, n.y, n.z], i * 3); }
-  const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(a, 3)); r.setAttribute('normal', new T.BufferAttribute(b, 3)); r.setAttribute('uv', g.attributes.uv); r.setAttribute('color', g.attributes.color); r.setIndex(g.index); r.ortak = true; return hazir[an] = r;
+  const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(a, 3)); r.setAttribute('normal', new T.BufferAttribute(b, 3)); r.setAttribute('uv', g.attributes.uv); for (const k of ['color', 'ek']) if (g.attributes[k]) r.setAttribute(k, g.attributes[k]); r.setIndex(g.index); r.ortak = true; return hazir[an] = r;
 }

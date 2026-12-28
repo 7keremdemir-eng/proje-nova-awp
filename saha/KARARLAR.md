@@ -293,7 +293,7 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 - **Takım rengi:** yelek yakında daha doygunsuz, uzakta kural aynı. Rakip ile çevresinin renk farkı (ΔE ortanca, 40 örnek, önce → sonra): Liman 39,8 → 39,3, Kasaba 39,7 → 39,0; 10'un altında örnek yok.
 - **Yük:** tel tel saç yalnız en yakın iki askerde ve düz kademede hiç yok; teller gölgeye çizilmez. Sekiz askerli kare (yazılımsal çizim, tek ölçüm, yalnız kıyas; önce → sonra): 3 m 248 → 305, 8 m 162 → 181, 20 m 103 → 120 ms; düz kademede 87 → 99, 62 → 71, 39 → 48 ms. Gerçek ekran kartında ölçülmedi.
 - **İndirme:** 909 KB yerine 1.432 KB. Yeni dosyalardan biri inmezse ya da tarayıcı gzip açamazsa eski asker (kisi.bin) yüklenir; bu yüzden o dosya silinmez.
-- **Üretim sırası** (yapim/insan): yuzler.py, techizat.py, doku.py, kivrim.py, donustur.mjs. Kaynak: cekirdek/yapim/insan.py'nin ara dosyaları. Hız kıyası: hiz.cjs.
+- **Üretim sırası** (yapim/insan): yuzler.py, doku.py, kivrim.py, donustur.mjs, donanim.mjs. Kaynak: cekirdek/yapim/insan.py'nin ara dosyaları. Hız kıyası: hiz.cjs.
 - **Vagon zemini siyah görünüyordu** (oyuncu bildirdi): şasi kutusunun üstü döşemeyle aynı yükseklikteydi (0,30 m), ekran kartı ikisini karıştırıyordu. Şasi 4 cm indi, tekerleğin döşemeden taşan üstü kesildi. `yapim/cakisik.cjs` beş haritanın zemininde bu hatayı arar: vagonlarda 180 nokta → 0.
 
 ## 23. tur: beden oyuna tepki verir
@@ -327,3 +327,21 @@ Oyuncu "çekirdekteki karakter çok daha iyi, iyi aktarılmamış" dedi. Neden: 
 **Yük** (sekiz asker, yazılımsal çizim, tek ölçüm, yalnız kıyas; bütün kare, önce → sonra): 3 m 296 → 317, 8 m 162 → 162, 20 m 103 → 104 ms; düz kademe 90 → 93, 70 → 70, 38 → 38. **İndirme:** insan dosyaları 1,46 MB yerine 2,08 MB.
 
 **Lisans:** yüz taraması CC BY 3.0; ad "Emeği geçenler" sayfasında durmalı. Varsayım: gerçek ekran kartında ve telefonda oran benzer; ölçülmedi.
+
+## 25. tur: çekirdek'in donanımı ve son yüzü Saha'da
+
+Oyuncu "çalıştığın kıyafetleri, yüzleri, her şeyi canlı oyuna aktar" dedi. Beden 24. turda gelmişti; yelek, miğfer ve eldiven hâlâ Saha'nın eski, elle çizilmiş parçalarıydı.
+
+| Karar | Neden | Ölçü |
+|---|---|---|
+| Yelek, cepler, kemer, miğfer, kulaklık, çanta, dizlik ve eldiven çekirdek'in ağından, Saha'nın iskeletine bağlanarak üretilir (`donanim.mjs` → `donanim.bin.gz`) | Eski parçalar kutu gibi duruyordu, iki sayfada iki ayrı karakter vardı | 7 parça, üç ayrıntı düzeyi aynı köşeleri paylaşır |
+| Kumaş türleri (naylon, kolan, plastik, metal, deri, örgü, köpük) formülle çizilir, ek doku inmez | İndirme büyümesin | Yeni görsel dosyası yok |
+| Kemer ve omuz askısı gömleğin kemik ağırlığını alır; cebin bütün parçaları tek ağırlıkla oynar | Asker dönünce kemerin arkası açılıyor, cebin kapağı gövdesinden ayrılıyordu | Önden, arkadan, çömelme, koşma ve ölüm görüntüsüyle denetlendi |
+| Yelek kendi renginde, kol bandı ve armalar takım renginde; 3,5 metreden sonra bütün beden takım rengine döner | Yakında kıyafet gerçek görünsün, uzakta takım karışmasın | 16 m görüntüsünde iki takım açıkça ayrılıyor |
+| Birinci şahısta yeni eldiven, daha koyu ve soluk | Toprak rengi örgü çıplak el sanılıyordu | Yakın görüntüyle denetlendi |
+| Düz kademede donanım tek renkle boyanır | Zayıf cihaza yük binmesin | Aşağıdaki ölçüm |
+| İsabet bölgeleri değişmedi | Görünüş üstünlük sağlamasın | Kural dosyası `oyun.js` aynı, 97 test geçti |
+
+**Aktarılmayan:** göz kapağı kenar şeridi, sakalın ikinci katmanı, donanımın yaylanması ve kumaş benzetimi. Bunlar çekirdek'in ekran kartı hesabına bağlı; Saha'nın çizicisinde karşılığı yok.
+
+**Yük** (sekiz asker, yazılımsal çizim, tek ölçüm, yalnız kıyas; bütün kare, önce → sonra): 3 m 317 → 321, 8 m 164 → 168, 20 m 104 → 108 ms; düz kademe 95 → 98, 70 → 75, 38 → 43. **İndirme:** insan dosyaları 1,81 MB yerine 2,50 MB. Gerçek ekran kartında ve telefonda ölçülmedi.
