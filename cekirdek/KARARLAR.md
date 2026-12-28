@@ -46,6 +46,15 @@
 | Temas gölgesi yalnız arenada, kısa mesafe | İncele'de gerçek yumuşak gölge var; ikisi üst üste boyunda leke yaptı | Kapatıp açarak ayrıldı |
 | Parmaklar silahın gerçek kesitine göre kapanır, bilek duruşu aramayla bulunur | El kundağı 37 mm'lik çubuk sayılıyordu, gerçekte 26 x 66 mm; parmaklar havada kalıyordu | `parmaklar_kavrar`, `eller_silahta` |
 | Nişan almazken işaret parmağı tetik korkuluğunun dışında | Gerçek silah güvenliği kuralı; ayrıca parmak korkuluğa girmiyor | `parmaklar_kavrar`: 5,5 mm pay |
+| Parmak eklemleri tek eksenli menteşe, kök eklem yana en çok 15° | Sol elde parmaklar kendi çevresinde dönüyordu | `parmak_mentese`: burulma 0,04° |
+| Ön kol burulması iki kemiğe eşit dağılır | Tek eklemde toplanınca bilek sıkılmış havluya benziyor | `onkol_burulmasi` |
+| Sol başparmak ayrı çözülür, nişan çizgisinin altında kalır | Nişan alırken başparmak arpacığın önünü kapatıyordu | `nisan_cizgisi_acik`: en yüksek parmak çizginin 3 mm'den fazla altında |
+| Gömlek üçüncü ve birinci şahısta aynı antrasit; takım rengi kol bandı, sırt ve göğüs şeridi, cırt parçada | İki bakışta farklı kıyafet görünüyordu | Göz denetimi |
+| Gömlek 6-18 m arasında takım rengine döner | Uzakta şerit bir pikselin altında kalır, dost ve düşman seçilmez. 18 m'den sonra renk eskisiyle aynı | Gölgelendirici eşiği; oyuncuyla denenmedi (varsayım) |
+| Pantolonun kalça ve kemer bölgesi 6 cm derine alınır, ekrandaki yeri değişmez | Çömelince uyluk gömlek eteğini deliyor, belde boşluk görünüyordu | Çömelme, eğilme, kayma ve ayakta göz denetimi |
+| Kumaş kırışığının sırtı yuvarlak | Keskin sırt ışığı bıçak gibi kesiyor, pantolonda sert lekeler yapıyordu | Aynı kare önce ve sonra |
+| Kısılan gözde kapak gölgesi açıklıkla birlikte daralır; açık gözde hesap aynı | Nişan alan karakterin gözü siyah görünüyordu | Malzeme malzeme boyayarak ayrıldı |
+| Yeni ayrıntının üçgeni uzak kademelerden kısıldı | İlk hâli kareyi %18-22 yavaşlatmıştı | Yazılımla çizimde eskiye göre orta +%1,9, düşük +%0,9; yüksek kademe ve gerçek ekran kartı ölçülmedi |
 | 75 saniyelik 5 tur, arada 1,2 s | İstenen tempo; maç 5 turda biter, sonsuza uzamaz | `deneme/oyun.cjs` |
 | Draco yok, meshopt var | Draco çözücüsü 200 KB'den büyük; meshopt 29 KB ve daha hızlı açılır | Dosya boyu ölçüldü; Draco boyu varsayım |
 

@@ -46,7 +46,7 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Ne | İstenen | Ölçülen |
 |---|---|---|
 | Anatomi + sinir sistemi + ağ, 246 kişi, tarayıcıda WASM, tek iş parçacığı | 4,5 ms | ort. 1,23 ms, %99: 1,59 ms |
-| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,48 ms, %99: 0,75 ms |
+| Aynısı, 2 yardımcı iş parçacığı | 4,5 ms | ort. 0,46-0,48 ms, %99: 0,75-0,91 ms |
 | 10 kişilik maç, tarayıcıda WASM | 4,5 ms | 0,09 ms |
 | GPU kumaşı, deri, gölge | 4,5 ms'nin kalanı | **ölçülemedi** (gerçek ekran kartı yok) |
 | Oyuncu başına durum | < 32 bayt | 25 bayt |
@@ -96,6 +96,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - Hız kıyası (yazılımla çizim, aynı sahne, eski sürüm `e2aa25d`, süreler yalnız oran için anlamlıdır): orta kademe 1360 × 765 oyunda kare 1570 -> 1305 ms (%17), aşamaların toplamı 2619 -> 1899 ms (%27). Sayfanın açıldığı kademe yüksekten ortaya indiği için ilk kareler 2074 -> 674 ms.
 - Gerçek ekran kartında ölçüm: Ayarlar, Hız, "Hızı ölç (10 sn)". Sonuç ekrana yazılır ve panoya kopyalanır; hiçbir yere gönderilmez.
 - Kas şişmesi ölçülerden değil, göz kararı seçilmiş milimetrelerdendir (varsayım).
+- Kıyafette iç içe geçme gözle, seçilmiş duruşlarda denetlendi; her ara kare taranmadı.
+- Botun yan dikişinde çok yakından küçük koyu bir kırık çizgi görünür.
 - Maç süresi ve bot uyumu yalnız yerel maçta çalışır; sunucu maçı sürekli akar.
 - Dokunmatik denetim yalnız taklit telefon ekranında denendi.
 - Tüfek kapalıyken (İncele'deki Tüfek kaydırıcısı) silah göğüste asılı durur ve namlusu yüze değer.
@@ -103,7 +105,7 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 
 ## Kaynaklar
 
-Beden, kemik ve yüz hedefleri: MakeHuman (CC0). Tüfek: Quaternius (CC0). Doku, saç, kıyafet: `yapim/insan.py` üretir. Sesler: Freesound CC0 kayıtları, liste `../saha/KAYNAK-SES.md`. Saç modeli: Marschner ve ark. 2003; kumaş: Estevez ve Kulla 2017.
+Beden, kemik ve yüz hedefleri: MakeHuman (CC0). El derisi (`yapim/kaynak/el-*.png`): MakeHuman derilerinden (Data Collection AB, Joel Palmius, Jonas Hauquier; CC0), npm `ara3d-data` 1.4.0 paketinden. Tüfek: Quaternius (CC0). Doku, saç, kıyafet: `yapim/insan.py` üretir. Sesler: Freesound CC0 kayıtları, liste `../saha/KAYNAK-SES.md`. Saç modeli: Marschner ve ark. 2003; kumaş: Estevez ve Kulla 2017.
 Bahill, Clark, Stark 1975 (sakkad süresi); Kavan ve ark. 2008 (ikili dördey); Jimenez ve ark. 2015 (ayrılabilir saçılma); Claypool 2006 (gecikme ve isabet); Woods ve ark. 2015 (tepki süresi). Kaynağı olmayan her his değeri tabloda "varsayım" olarak işaretli.
 
 - Yüz: "Infinite, 3D Head Scan" (Lee Perry-Smith, www.triplegangers.com), CC BY 3.0. Değiştirildi. Atıf zorunludur: sayfadaki "Kaynaklar" bölümü kaldırılmamalı.

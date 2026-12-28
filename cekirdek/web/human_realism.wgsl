@@ -135,8 +135,10 @@ fn bagla(g: KG, no: u32) -> Son {
 fn telAc(g: KG, s: Son, goz: vec3f, enAz: f32) -> vec3f { if (g.m.x != 2u || g.kum > -2) { return s.p; } let t = u32(-g.kum - 2); let en = f32(t >> 1u) * 1e-6; let V = goz - s.p; let u = length(V); let y = cross(s.q.xyz, V); return s.p + y * (max(en, u * enAz) * (f32(t & 1u) * 2.0 - 1.0) / max(length(y), 1e-6)); }
 @vertex fn vs(g: KG) -> VS {
   let no = liste[g.i]; var s = bagla(g, no); var o: VS; if (g.m.x == 3u && g.m.y > 24u && g.m.y < 72u) { s.p += normalize(K.goz - s.p) * 0.0035; }   // yaka ve iç tişört: kumaş dalgalanınca alttaki kat dişli bir çizgiyle delmesin
-  s.p = telAc(g, s, K.goz, 0.62 / (K.ekran.y * K.izd)); o.c = K.vp * vec4f(s.p, 1.0); if (s.gizle) { o.c = vec4f(0.0, 0.0, -2.0, 1.0); }
-  o.p = s.p; o.n = s.n; o.uv = g.uv; o.yerel = g.p; o.ek = vec4f(g.n.w, f32(g.m.y) / 255.0, f32(g.m.z) / 255.0, s.solma); o.no = vec2u(no, g.m.x); o.q = s.q; o.renk = f32(g.m.w) / 255.0; o.ger = s.ger; if (g.m.x == 2u) { o.yerel = s.q.xyz; o.ek.y = 1.0; if (g.kum <= -2) { let u = distance(K.goz, s.p) * 0.62 / (K.ekran.y * K.izd); let en = f32(u32(-g.kum - 2) >> 1u); o.ek.y = select(clamp(pow(en * 1e-6 / u, 0.55), 0.35, 1.0), clamp(en * 1.5e-6 / u, 0.03, 1.0), en < 37.0); } } return o;
+  s.p = telAc(g, s, K.goz, 0.62 / (K.ekran.y * K.izd)); var ek = s.p;
+  if (g.m.x == 3u && g.m.w > 127u) { ek += normalize(s.p - K.goz) * 0.06 * smoothstep(0.80, 0.92, g.p.y); }   // pantolonun kalça ve kemer bölgesi: ekrandaki yeri aynı, derinlikte gömleğin arkasında. Çömelince uyluk eteği delmez, belde boşluk kalmaz
+  o.c = K.vp * vec4f(ek, 1.0); if (s.gizle) { o.c = vec4f(0.0, 0.0, -2.0, 1.0); }
+  o.p = s.p; o.n = s.n; o.uv = g.uv; o.yerel = g.p; o.ek = vec4f(g.n.w, f32(g.m.y) / 255.0, f32(g.m.z) / 255.0, s.solma); o.no = vec2u(no, g.m.x); o.q = s.q; o.renk = f32(g.m.w) / 255.0; o.ger = s.ger; if (g.m.x == 2u) { o.yerel = s.q.xyz; o.ek.y = 1.0; if (g.kum <= -2) { let u = distance(K.goz, s.p) * 0.62 / (K.ekran.y * K.izd); let en = f32(u32(-g.kum - 2) >> 1u); let kirpik = abs(g.uv.x - 0.5) < 0.002; /* kirpikler gözün dar aralığında üst üste biner: uzakta gerçek enleri kadar örter, yoksa göz siyah lekeye döner */ o.ek.y = select(clamp(pow(en * 1e-6 / u, 0.55), 0.35, 1.0), clamp(en * 1.5e-6 / u, 0.03, 1.0), en < 37.0 || kirpik); } } return o;
 }
 @vertex fn vs_golge(g: KG) -> @builtin(position) vec4f { let s = bagla(g, liste[g.i]); let p = telAc(g, s, s.p + K.gunes * 10.0, 0.00006); let ic = f32(g.m.x == 3u && g.m.y == 0u && g.m.w == 0u && abs(g.p.x) < vYari(g.p) + 0.006); return K.isikvp * vec4f(p + s.n * (0.002 - 0.035 * ic), 1.0); }
 
@@ -197,7 +199,9 @@ fn manset(y: vec3f) -> vec2f { if (abs(y.x) < 0.36) { return vec2f(9.0); } let r
 /// Düğmeler: ön kapamada dört, göğüs ceplerinde birer. Dönen: uzaklık/yarıçap.
 fn dugme(y: vec3f) -> f32 { if (y.z < 0.05) { return 9.0; } let ax = abs(y.x); let a = length(vec2f(ax, (fract((y.y - 1.345) / 0.082 + 0.5) - 0.5) * 0.082)); return min(select(9.0, a, y.y < 1.37), length(vec2f(ax - 0.088, y.y - 1.350))) / 0.0062; }
 /// Kumaşın orta ölçekli yüksekliği (metre).
-fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 1.0 - abs(gurultu(vec3f(y.x * 13.0, y.y * 30.0 + b * 3.0 + y.x * 9.0, y.z * 13.0)) * 2.0 - 1.0); let c = 1.0 - abs(gurultu(vec3f(y.x * 30.0 + b, y.y * 17.0 - y.z * 14.0, y.z * 30.0) + 5.0) * 2.0 - 1.0); return a * a * 0.0042 + c * c * 0.0022 - dikis(y, pan) * 0.0011; }
+/// Kat sırtı yuvarlaktır: keskin mutlak değer ışığı sırtta bıçak gibi keser.
+fn sirtYum(x: f32) -> f32 { return sqrt(x * x + 0.07); }
+fn kirisik(y: vec3f, pan: f32) -> f32 { let b = gurultu(y * 7.0) * 2.0; let a = 1.0 - sirtYum(gurultu(vec3f(y.x * 13.0, y.y * 30.0 + b * 3.0 + y.x * 9.0, y.z * 13.0)) * 2.0 - 1.0); let c = 1.0 - sirtYum(gurultu(vec3f(y.x * 30.0 + b, y.y * 17.0 - y.z * 14.0, y.z * 30.0) + 5.0) * 2.0 - 1.0); return a * a * 0.0042 + c * c * 0.0022 - dikis(y, pan) * 0.0011; }
 
 /// Değer gürültüsü ve eğimi: xyz eğim, w değer (gurultu ile aynı alan, aynı 8 köşe).
 fn gurultuE(p: vec3f) -> vec4f {
@@ -211,14 +215,14 @@ fn kirisikE(y: vec3f) -> vec3f {
   let b = gurultuE(y * 7.0); let gb = b.xyz * 14.0; let bw = b.w * 2.0;
   let p = gurultuE(vec3f(y.x * 13.0, y.y * 30.0 + bw * 3.0 + y.x * 9.0, y.z * 13.0)); let q = gurultuE(vec3f(y.x * 30.0 + bw, y.y * 17.0 - y.z * 14.0, y.z * 30.0) + 5.0);
   let gp = vec3f(13.0 * p.x + 9.0 * p.y, 30.0 * p.y, 13.0 * p.z) + gb * 3.0 * p.y; let gq = vec3f(30.0 * q.x, 17.0 * q.y, 30.0 * q.z - 14.0 * q.y) + gb * q.x;
-  let sp = p.w * 2.0 - 1.0; let sq = q.w * 2.0 - 1.0; return gp * (-0.0168 * (1.0 - abs(sp)) * clamp(sp * 9.0, -1.0, 1.0)) + gq * (-0.0088 * (1.0 - abs(sq)) * clamp(sq * 9.0, -1.0, 1.0));
+  let sp = p.w * 2.0 - 1.0; let sq = q.w * 2.0 - 1.0; return gp * (-0.0168 * (1.0 - sirtYum(sp)) * sp / sirtYum(sp)) + gq * (-0.0088 * (1.0 - sirtYum(sq)) * sq / sirtYum(sq));
 }
 
 /// Kıl ve saç dibi örtmesi: telin gerçek eni çizilen enden inceyse ya da saç dibi seyreliyorsa piksel örneklerinin o kadarı boyanır (saydam geçiş, sıralama gerekmez).
 struct CikO { @location(0) yay: vec4f, @location(1) oz: vec4f, @location(2) renk: vec4f, @builtin(sample_mask) ort: u32 }
 /// Örneksiz çizim (düşük, orta): maske yok, böylece ekran kartı arkada kalan pikseli boyamadan eler. Çizilmeyecek kıl da boyanmadan atılır.
 @fragment fn fs(v: VS, @builtin(front_facing) on: bool) -> Cik {
-  if (v.no.y == 2u) { let dolgu = abs(v.renk - 0.5) < 0.1; let h = karma(vec3f(floor(v.c.xy), 1.7)); if (select(mix(1.0, v.ek.y, step(0.75, v.renk)), v.uv.x, dolgu) <= h * select(0.35, 1.0, dolgu)) { discard; } }
+  if (v.no.y == 2u) { let dolgu = abs(v.renk - 0.5) < 0.1; let h = karma(vec3f(floor(v.c.xy), 1.7)); if (select(mix(1.0, v.ek.y, step(0.75, v.renk)), v.uv.x, dolgu) <= h * select(mix(1.0, 0.35, smoothstep(0.12, 0.34, v.ek.y)), 1.0, dolgu)) { discard; } }
   return boyaKisi(v, on);
 }
 /// Dört örnekli çizim (yüksek): örtme payı kadar örnek boyanır.
@@ -232,7 +236,6 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
   if (!on && mal == 3u) { n = -n; }
   let dp1 = dpdx(v.p); let dp2 = dpdy(v.p); let du1 = dpdx(v.uv); let du2 = dpdy(v.uv); let L = K.gunes; let ao = v.ek.x;
   let uzak = distance(v.p, K.goz);
-  if (mal == 3u && v.renk > 0.5 && v.yerel.y > 0.925) { discard; }          // ceketin altında kalan pantolon kuşağı
   if (v.no.y == 4u && v.yerel.y > 0.195) { discard; }   // konçun paça içinde kalan üst ucu
   let kat = u32(v.ek.y * 8.0 + 0.5); if (mal == 3u) { let y = v.yerel; let vy = vYari(y);
     // gömleğin içi yalnız yaka, etek ve manşet ağzından görünür; başka yerde görünen ters yüz katlanmış kumaştır, çizilmez
@@ -278,7 +281,7 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
     let renk = mix(mix(vec3f(0.115, 0.20, 0.27), vec3f(0.17, 0.145, 0.06), step(0.3, fract(k.ten * 7.3))), vec3f(0.115, 0.052, 0.020), step(0.45, fract(k.ten * 3.7 + 0.35))); var iris = renk * (0.38 + 1.35 * lif * lif) + vec3f(0.20, 0.115, 0.035) * halka * 0.42 * lif; iris *= 1.0 - 0.80 * smoothstep(0.80, 1.0, ir); iris *= smoothstep(bb * bozuk - 0.025, bb * bozuk + 0.035, ir);
     let Ly = qdon(ters, L); let kos = 1.0 + 1.7 * max(dot(normalize(ip + 1e-4), -Ly.xy), 0.0) * ir;                         // korneada kırılan ışığın karşı kenarda toplanması
     let ic_ = yp.x * select(1.0, -1.0, v.yerel.x > 0.0); let dam = gurultu(vec3f(yp * 6.0, 1.0)); let damar = smoothstep(0.055, 0.0, abs(gurultu(vec3f(yp * 7.0 + dam * 1.4, 2.0 + k.ten)) - 0.5)) * smoothstep(0.55, 0.95, abs(yp.x)); var ak = vec3f(0.50, 0.45, 0.42) * mix(vec3f(1.0), vec3f(0.93, 0.50, 0.44), damar * (0.35 + 0.4 * k.kizar) + 0.22 * smoothstep(0.75, 1.0, abs(yp.x)));
-    ak = mix(ak, vec3f(0.50, 0.20, 0.17), smoothstep(0.66, 0.84, ic_) * 0.85); let sinir = smoothstep(1.06, 0.93, ir) * onde; let alb = mix(ak, iris * kos, sinir); let ust = 0.290 - 0.62 * clamp(select(k.kas[0].y, k.kas[0].x, v.yerel.x > 0.0), 0.0, 1.0); let kapak = smoothstep(ust + 0.05, ust - 0.36, yp.y + 0.10 * yp.x * yp.x) * smoothstep(-0.70, -0.34, yp.y); let go = mix(0.10, 1.0, kapak) * mix(1.0, 0.38, smoothstep(0.42, 0.88, abs(yp.x))); let nl = max(dot(n, L) * 0.8 + 0.2, 0.0); let yay = alb * (K.gunesR * nl * s / PI + yayilan(n)) * go;
+    ak = mix(ak, vec3f(0.50, 0.20, 0.17), smoothstep(0.66, 0.84, ic_) * 0.85); let sinir = smoothstep(1.06, 0.93, ir) * onde; let alb = mix(ak, iris * kos, sinir); let kis = clamp(select(k.kas[0].y, k.kas[0].x, v.yerel.x > 0.0), 0.0, 1.0); let ust = 0.290 - 0.62 * kis; /* kısık gözde açıklıkla birlikte kapak gölgesi de daralır: yoksa nişan alanın gözü siyah görünür */ let kapak = smoothstep(ust + 0.05, ust - mix(0.36, 0.06, kis), yp.y + 0.10 * yp.x * yp.x) * smoothstep(-0.70, -0.34, yp.y); let go = mix(mix(0.10, 0.45, kis), 1.0, kapak) * mix(1.0, mix(0.38, 0.70, kis), smoothstep(0.42, 0.88, abs(yp.x))); let nl = max(dot(n, L) * 0.8 + 0.2, 0.0); let yay = alb * (K.gunesR * nl * s / PI + yayilan(n)) * go;
     nn = normalize(n + (vec3f(gurultu(v.p * 1500.0), gurultu(v.p * 1500.0 + 4.0), 0.5) - 0.5) * 0.010); let H = normalize(L + V); let nv = max(dot(nn, V), 0.03); let nlp = max(dot(nn, L), 0.0); let r = mix(0.16, 0.055, kor); let F = fres(0.025, max(dot(V, H), 0.0)); var sp = K.gunesR * s * nlp * F * min(ggx(max(dot(nn, H), 0.0), nv, nlp + 1e-4, r), 160.0) + ortam(reflect(-V, nn), 0.0) * fres(0.025, nv) * mix(0.25, 1.0, kapak); // gözyaşı çizgisi
     sp += vec3f(0.55) * smoothstep(0.045, 0.0, abs(yp.y + 0.47)) * 0.10 * s; return cik(yay * 0.0, 0.0, yay + sp, v.p);
   }
