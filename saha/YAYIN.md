@@ -46,6 +46,7 @@ Kurallar: maç içinde, doğuş beklerken ve ölüm ekranında reklam yok. Zorla
 | Bıçak modeli | Kenney | CC0 | evet |
 | Bomba modelleri, patlama kareleri | kendi üretimimiz (bomba.js, yapim/yuzey.py) | bizim | evet |
 | İnsan bedeni ve eller | MakeHuman | CC0 | evet |
+| Askerlerin yüz biçimi ve derisi | “Infinite, 3D Head Scan”, Lee Perry-Smith, triplegangers.com | CC BY 3.0 | evet; ad ve değişiklik notu oyunda (Ayarlar, Emeği geçenler) kalmalı |
 | Yürüyüş hareketi (varsa) | CMU Mocap | serbest kullanım, veri olarak satılamaz | evet |
 | Fabrika yerleşimi | OpenStreetMap | ODbL | evet, ad yazmak şart: Ayarlar → Emeği geçenler |
 | Yazı tipleri | Sofia Sans, Saira Stencil One | OFL 1.1 | evet |

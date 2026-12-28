@@ -5,12 +5,21 @@ BU = os.path.dirname(os.path.abspath(__file__)); ARA, CIK = sys.argv[1:3]; kisi 
 AH = json.load(open(ARA + '/ara.json')); nv = AH['kose']; vb = np.frombuffer(open(ARA + '/ara.v', 'rb').read(), np.dtype([('p', '<f4', 3), ('n', 'i1', 4), ('uv', '<u2', 2), ('b', 'u1', 4), ('w', 'u1', 4), ('m', 'u1', 4), ('mor', '<u4'), ('kum', '<i4')])); de = (vb['m'][:, 0] == 0) & (vb['p'][:, 1] > 1.52); q = vb['p'][de].astype(float); sc = vb['p'][(vb['m'][:, 0] == 2) & (vb['kum'] >= -1)]
 E_ = np.array(AH['goz'][0][:3]); ex, ey, ez = abs(E_[0]), E_[1], E_[2]; ust = q[q[:, 1] > 1.6]; kul = (abs(ust[:, 0]) > .066) & (abs(ust[:, 1] - ey + .008) < .036) & (ust[:, 2] < ez - .055)
 o = dict(ex=ex, ey=ey, ez=ez, my=AH['agiz'], x=abs(ust[~kul & (abs(ust[:, 1] - ey) < .06), 0]).max(), on=ust[:, 2].max(), arka=ust[:, 2].min(), tepe=ust[:, 1].max()); print({k: round(float(x), 4) for k, x in o.items()}, 'saç', sc.min(0), sc.max(0))
+def maske(L, o):   # yarım yüz koruması: burun sırtından çeneye, yüzün 6-8 mm önünde durur; hiçbir yerinden yüz çıkmaz
+    nu, my = 29, o['my']; prof = lambda y: np.interp(y - my, [-.058, -.045, -.02, .0, .022, .036, .050], [.150, .163, .174, .180, .191, .194, .184]); A = np.linspace(-1.38, 1.38, nu); P_ = []
+    for s in np.linspace(0, 1, 11):
+        for a in A:
+            ust_ = my + .050 - .030 * np.clip(abs(a) / .75, 0, 1) ** 1.3 - .004 * abs(a); alt_ = my - .058 + .020 * np.clip(abs(a) / 1.38, 0, 1) ** 2; y = alt_ + (ust_ - alt_) * s; b_ = np.clip((y - my) / .03, 0, 1); zf = prof(y) - .014 * (1 - np.exp(-(a / .30) ** 2)) * b_; P_.append([.0815 * np.sin(a) * (1 - .10 * np.clip((my - y) / .058, 0, 1)), y, .045 + (zf - .045) * np.cos(a * .93) ** .85])
+    P_ = np.array(P_); koy(L, kabuk(P_, [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(10) for i in range(nu - 1)], .0045), 0x2b2f33, 0, 0)
+    kn = np.r_[np.arange(nu), np.arange(2, 11) * nu - 1, np.arange(10 * nu + nu - 2, 10 * nu - 1, -1), np.arange(9, -1, -1) * nu]; m_ = P_.mean(0); koy(L, boru(P_[kn] + (P_[kn] - m_) * [.03, .02, .02], .0028, 6), 0x111315, 0, 0)   # lastik kenar
+    for sx in (-1, 1):   # soluk yarıkları
+        for y in (-.030, -.018, -.006): sr = P_[abs(P_[:, 1] - my - y) < .006]; sr = sr[np.argsort(sr[:, 0])]; koy(L, boru([[sx * x, my + y, np.interp(x, sr[:, 0], sr[:, 2]) + .0055] for x in (.022, .030, .038, .046)], .0024, 6), 0x5a6066, 0, 0)
 def bas(no):   # 0 Piyade: başı açık. Ötekiler: bere, kep, ağır miğfer
     L = []
     if no == 1: bere(L, dict(o, x=o['x'] + .003)); kulaklik(L, o, 1, 0)
     if no == 2: kep(L, o); kulaklik(L, o, 1, 0); koy(L, boru([[0, o['ey'] + .028, o['arka'] + .012], [0, o['ey'] + .025, o['arka'] - .02], [.004, o['ey'] - .02, o['arka'] - .04], [.006, o['ey'] - .075, o['arka'] - .032], [.004, o['ey'] - .11, o['arka'] - .02]], [.013, .02, .024, .018, .005], 12), 0x4a2f1c, 0, 0)
     if no == 3:
-        migfer(L, o, .02, 1); kayis(L, o); v, t = kutu(.125, .07, .05, .02, 3); v[:, 2] -= 9 * v[:, 0] ** 2; koy(L, (v, t), KOYU, 0, 0, [0, o['my'] - .004, o['ez'] + .026]); [koy(L, kutu(.03, .006, .012, .002, 1), GRI, 0, 0, [x, o['my'] + y, o['ez'] + .051 - 9 * x * x]) for x in (-.034, .034) for y in (.01, -.005, -.02)]; kulaklik(L, o, 0, 0)
+        migfer(L, o, .02, 1); kayis(L, o); maske(L, o); kulaklik(L, o, 0, 0)
     return L
 n0 = len(gj); ev, en_, eb, ec = gv[n0:], gn[n0:], gw[n0:].argmax(1), gc[n0:].mean(1); et = np.asarray(gt)[(np.asarray(gt) >= n0).all(1)] - n0; ev[:, 2] += np.where(ev[:, 1] < .62, .006, 0)   # dizlik ve kılıf: insan.bin'in giysisine
 open(ARA + '/ek.bin', 'wb').write(np.column_stack([ev, en_, ec, eb]).astype('<f4').tobytes() + et.astype('<u4').tobytes()); json.dump(dict(n=len(ev), t=len(et)), open(ARA + '/ek.json', 'w'))

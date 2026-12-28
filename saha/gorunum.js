@@ -1,13 +1,13 @@
 // Saha: çizim. Çatışma alanı sahne.js'te; silahlar silah.bin ve incesi silah2.bin (Quaternius, CC0; yapim/silah.py), askerler insan.js + insan.bin.gz, techizat.bin.gz (MakeHuman, CC0; yapim/insan), inmezse kisi.bin. Oyun kuralı bilmez.
 import { malYukle, silahMal, deriEk, katla, tetikAyir } from './silahmal.js?v=1'; import { bombaModeli, ekran, TUS, UST, BOY } from './bombamodel.js?v=1';
 import { Can, KANAL } from './biyo.js?v=2';
-import { insanYukle, techizat, basMal, basAg, kivrim, gozluk, telsizGolge } from './insan.js?v=2';
+import { insanYukle, techizat, basMal, basAg, kivrim, gozluk, telsizGolge } from './insan.js?v=3';
 import * as T from './three.module.min.js';
-import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=29';
+import { BOXES, bones, eye, look, vec, lerp, clamp, min, max, PI, sin, cos, random, HALF, ray, ZONES, ZONE, SMOKE, BLAST, MAP, pickMap } from './oyun.js?v=30';
 import { elYukle, eldiven, El, elAgi, DURUS } from './el.js?v=2';
 import { bombalar } from './bomba.js?v=1';
 import { Isleme } from './isleme.js?v=1';
-import { level, sky as dome, load as world, lights, LIGHT, hava, ayrinti } from './sahne.js?v=28';
+import { level, sky as dome, load as world, lights, LIGHT, hava, ayrinti } from './sahne.js?v=29';
 vec.lerp = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); const V = a => new T.Vector3(a[0], a[1], a[2]), UP = new T.Vector3(0, 1, 0);
 // yeşil yok: yaprakta ve fabrika duvarında kaybolur
 export const TEAM = [0xff6a14, 0x3f9bf0, 0xff5fae, 0xb06cf5, 0xf2d13c, 0x25d0c0, 0x74b83a, 0x9fb0bd, 0xb8713a, 0x6d74f0];
@@ -101,15 +101,17 @@ const camo = d => camoTex[d] ||= tex(canvas(512, 512, (g, w, h) => {
 const cuffTex = [], cuff = (d = 0) => { const i = d; if (!cuffTex[i]) { const x = cuffTex[i] = camo(d).clone(); x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(.55, 1.5); x.offset.set(.1, .35); } return cuffTex[i]; };
 // Dokuma bez: yelek ve başlık düz plastik gibi durmasın
 const kumas = n => { const t = DOKU.kumas.clone(); t.repeat.set(n, n); return t; }; let dokuTex, bezTex; const doku = () => dokuTex ||= kumas(1.15), bez = () => bezTex ||= kumas(9);
+// Ayak altı temas gölgesi: gölge haritasının yetişemediği son santimetreler; gölgede duran asker de yere basar
+let izGeo, izMat; const izler = g => { if (!izGeo) { izGeo = new T.PlaneGeometry(.30, .46).rotateX(-PI / 2); izGeo.ortak = true; izMat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: tex(canvas(64, 64, (c, w, h) => { const r = c.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(8,8,10,.72)'); r.addColorStop(.45, 'rgba(8,8,10,.42)'); r.addColorStop(1, 'rgba(8,8,10,0)'); c.fillStyle = r; c.fillRect(0, 0, w, h); })) }); } return [0, 1].map(() => { const m = new T.Mesh(izGeo, izMat); m.renderOrder = 1; g.add(m); return m; }); };
 class Soldier {
   constructor(team, scene, look = {}) {
     look = tidy(look); this.no = look.b; this.team = team;
-    const m = (c, r = .85, k = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: k }), cloth = new T.MeshStandardMaterial({ map: camo(look.d), bumpMap: bez(), bumpScale: 1.6, vertexColors: true, roughness: .92 }), kit = new T.MeshStandardMaterial({ map: doku(), bumpMap: doku(), bumpScale: 1.4, vertexColors: true, roughness: .84 }), deri = eldiven(), band = m(TEAM[team], .7), g = this.g = new T.Group(), add = (geo, mat, sh = true) => { const x = new T.Mesh(geo, mat); x.castShadow = sh; g.add(x); return x; };
+    const m = (c, r = .85, k = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: k }), cloth = new T.MeshStandardMaterial({ map: camo(look.d), bumpMap: bez(), bumpScale: 1.6, vertexColors: true, roughness: .92 }), kit = new T.MeshStandardMaterial({ map: doku(), bumpMap: doku(), bumpScale: 1.4, vertexColors: true, roughness: .84 }), kitB = kit.clone(), deri = eldiven(), band = m(TEAM[team], .7), g = this.g = new T.Group(), add = (geo, mat, sh = true) => { const x = new T.Mesh(geo, mat); x.castShadow = sh; g.add(x); return x; };
     this.bones = body.names.map(() => new T.Bone()); this.bone = Object.fromEntries(body.names.map((k, i) => [k, this.bones[i]])); const k = this.mesh = new T.SkinnedMesh(body.geo[1], cloth); k.bind(new T.Skeleton(this.bones, body.inv), new T.Matrix4()); k.frustumCulled = false; k.castShadow = true; g.add(k);
     const bm = body.bas && basMal(look.b, TEAM[team], ayrinti()); if (bm) { const y = this.bas = new T.SkinnedMesh(basAg(look.b, 1), bm); y.bind(k.skeleton, k.bindMatrix); y.frustumCulled = false; y.castShadow = true; telsizGolge(y); y.morphTargetInfluences = new Array(KANAL).fill(0); g.add(y); } this.nef = this.irk = 0; this.kad = 1;
-    this.sirt = add(boyali('sirt', look.b, team), kit); this.yuz = add(boyali('yuz', look.b, team), kit); this.visor = add(weld([[R(.158, .052, .03, .014), at(0, .012, -.124)], [R(.1, .044, .03, .012), at(0, .012, -.131)], [new T.CylinderGeometry(.108, .108, .024, 20, 1, true), at(0, .012, -.005)]]), look.y === 1 ? m(0xc9a659, .12, .5) : m(0x15181b, .18, .3), false); if (body.bas) { g.remove(this.visor); this.visor.geometry.dispose(); this.visor.material.dispose(); g.add(this.visor = gozluk(look.y !== 1, body.rest.bas)); } this.bare = look.y === 2; this.visor.visible = !this.bare;
+    this.sirt = add(boyali('sirt', look.b, team), kit); this.yuz = add(boyali('yuz', look.b, team), kitB); this.visor = add(weld([[R(.158, .052, .03, .014), at(0, .012, -.124)], [R(.1, .044, .03, .012), at(0, .012, -.131)], [new T.CylinderGeometry(.108, .108, .024, 20, 1, true), at(0, .012, -.005)]]), look.y === 1 ? m(0xc9a659, .12, .5) : m(0x15181b, .18, .3), false); if (body.bas) { g.remove(this.visor); this.visor.geometry.dispose(); this.visor.material.dispose(); g.add(this.visor = gozluk(look.y !== 1, body.rest.bas)); } this.bare = look.y === 2; this.visor.visible = !this.bare;
     this.bands = [0, 1].map(() => add(C(.074, .055, 14, .07), band, false)); this.fists = [false, true].map(k => add(elAgi(k, 'bos', true), deri, false));
-    this.guns = GUN.map((_, w) => w).map(w => { const x = gun(w); x.visible = false; g.add(x); return x; }); scene.add(g); this.own = [cloth, kit, deri, band, this.visor.material, ...this.visor.children.map(x => x.material), ...(bm ? [bm] : [])]; for (const m of [cloth, kit, band]) { m.userData.belir = TEAM[team]; m.userData.kumas = m === cloth; belir(m, TEAM[team], m === cloth); } this.qb = new T.Quaternion(); this.inv = new T.Quaternion();
+    this.guns = GUN.map((_, w) => w).map(w => { const x = gun(w); x.visible = false; g.add(x); return x; }); scene.add(g); this.own = [cloth, kit, kitB, deri, band, this.visor.material, ...this.visor.children.map(x => x.material), ...(bm ? [bm] : [])]; kit.userData.serit = 1; for (const m of [cloth, kit, kitB, band]) { m.userData.belir = TEAM[team]; m.userData.kumas = m === cloth; belir(m, TEAM[team], m === cloth); } this.qb = new T.Quaternion(); this.inv = new T.Quaternion();
   }
   span(m, a, b) { const p = V(a), q = V(b), d = q.clone().sub(p), l = d.length() || .001; m.position.copy(p.add(q).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / l)); m.scale.set(1, l, 1); }
   frame(m, p, up, right) { const u = V(up).normalize(), r = V(right); r.addScaledVector(u, -r.dot(u)).normalize(); m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(r, u, r.clone().cross(u))); m.position.copy(V(p)); }
@@ -124,6 +126,7 @@ class Soldier {
       // silahı tutan el silahın ekseninde, boş el ön kolun ucunda durur
       const e = this.fists[i], bos = free || !i && w === 5, ad = bos ? 'bos' : !i && b.dol ? '7kav' : w + (i ? 'sag' : 'sol'), d = bos ? null : vec.sub(k, b.grip); e.geometry = elAgi(!!i, ad, !!this.uz, bos ? null : [vec.dot(d, b.r), vec.dot(d, b.up), -vec.dot(d, b.aim)]); if (bos) { e.position.copy(V(c)); e.quaternion.copy(q); } else { this.frame(e, b.grip, b.up, b.r); if (ad === '7kav') { const p = DURUS(ad).p; e.position.copy(V(c)).sub(p.clone().applyQuaternion(e.quaternion)); } } });
     b.legs.forEach(([a, k, c], i) => { const s = i ? 'R' : 'L'; limb('but' + s, a, k, 'kaval' + s); const q = limb('kaval' + s, k, c, 'ayak' + s), f = free ? q : this.basis([0, 1, 0], b.r); if (!free) f.multiply(new T.Quaternion().setFromEuler(new T.Euler(-b.ayak[i][0], b.ayak[i][1], 0, 'YXZ'))); this.set('ayak' + s, V(c), f); const pq = free ? f : f.clone().multiply(new T.Quaternion().setFromAxisAngle(V([1, 0, 0]), -max(0, -b.ayak[i][0]) * .8)); this.set('parmak' + s, V(vec.sub(R0['parmak' + s], R0['ayak' + s])).applyQuaternion(f).add(V(c)), pq); });
+this.iz ||= izler(this.g); this.iz.forEach((m, i) => { const c = b.legs[i][2], h = b.taban == null ? 9 : c[1] - b.taban; m.visible = !free && this.kad < 2 && h < .2; if (m.visible) { const k = clamp(1.35 - (h - .075) * 7, .25, 1); m.position.set(c[0] + b.aim[0] * .05, b.taban + .006, c[2] + b.aim[2] * .05); m.rotation.y = Math.atan2(-b.aim[0], -b.aim[2]); m.scale.setScalar(k); } });
 this.sirt.position.copy(hip); this.sirt.quaternion.copy(Q); this.sirt.scale.set(1 + .012 * this.nef, fit, 1 + .034 * this.nef); this.yuz.position.copy(hp); this.yuz.quaternion.copy(qh); if (this.bas) { this.visor.position.copy(hp); this.visor.quaternion.copy(qh); } else this.frame(this.visor, b.head, hu, b.r);
     this.guns.forEach((x, i) => { x.visible = i === w && !free; if (x.visible) { x.position.copy(V(b.grip)); this.frame(x, b.grip, b.up, b.r); } });
   }
@@ -166,34 +169,64 @@ class Fall {
 
 /** Rakip arka plandan ayrılır: kenarlarında takım renginde ince bir ışık vardır, uzakta güçlenir; gölgede de tamamen kararmaz */
 // Deri: gözenek, yanak ve burun kızarıklığı, tıraş gölgesi. Kumaş ve teçhizat: solma, toz, dikiş kiri. Altı metrede söner; takım rengi değişmez
+// Dikiş, cep, kapama, manşet ve düğmeler çekirdek'ten (human_realism.wgsl: dikis, kolYer, manset, dugme). Dönen: x dikiş 0-1, y düğmeye uzaklık/yarıçap
+const DIKIS = `
+#if defined( KIVRIM ) && defined( STANDARD )
+float kutuS( vec2 p, vec2 m, vec2 b ) { vec2 d = abs( p - m ) - b; return length( max( d, 0. ) ) + min( max( d.x, d.y ), 0. ); }
+vec2 dikis( vec3 y, int pan ) { float ax = abs( y.x ), d = 1., g = 9.;
+ if ( pan == 0 ) {
+  if ( y.z > .05 && ax < .17 ) { if ( y.y < 1.4025 ) d = min( abs( ax - .0175 ), abs( abs( y.y - 1.386 ) - .0165 ) + step( .0175, ax ) ); d = min( d, abs( kutuS( vec2( ax, y.y ), vec2( .088, 1.325 ), vec2( .048, .062 ) ) ) ); if ( y.y < 1.37 ) g = length( vec2( ax, ( fract( ( y.y - 1.345 ) / .082 + .5 ) - .5 ) * .082 ) ) / .0062; }
+  d = min( d, abs( ax - .178 - .25 * ( 1.38 - y.y ) * step( y.y, 1.38 ) ) + step( y.y, 1.22 ) ); d = min( d, abs( ax * .42 + y.y - 1.560 + .05 * step( y.z, 0. ) ) + step( .178, ax ) + step( ax, .055 ) );
+  if ( ax > .2 ) { vec3 r = vec3( ax, y.yz ) - vec3( .1941, 1.4437, .0221 ), e = vec3( .6573, -.7536, -.0086 ), z = vec3( .7536, .6573, -.0001 ), q = vec3( dot( r, e ) - .1207, dot( r, cross( e, z ) ) * sign( y.x ), dot( r, z ) );
+   if ( q.z > 0. ) { d = min( d, abs( kutuS( q.xy, vec2( 0. ), vec2( .068, .046 ) ) ) ); if ( abs( q.y ) < .046 ) d = min( d, abs( q.x + .030 ) ); } d = min( d, abs( q.x - .150 ) + step( q.z, -.03 ) ); }
+  if ( ax > .36 ) { vec3 r = vec3( ax, y.yz ) - vec3( .50318, 1.11462, .21316 ), e = vec3( .5067, -.4819, .7149 ), c = r - e * dot( r, e ), z = normalize( vec3( .75, .55, -.15 ) ); float o = dot( r, e ) - .0085; d = min( d, min( abs( o + .0405 ), abs( o + .004 ) ) ); if ( dot( c, z ) > 0. ) g = min( g, length( vec2( o + .022, dot( c, normalize( cross( e, z ) ) ) ) ) / .0062 ); }
+ } else { if ( ax > .13 ) { d = abs( kutuS( y.zy, vec2( .012, .61 ), vec2( .070, .085 ) ) ); if ( abs( y.z - .012 ) < .07 ) { d = min( d, abs( y.y - .655 ) ); d = min( d, abs( abs( y.z - .012 ) - .018 ) + step( .655, y.y ) ); } }
+  d = min( d, abs( y.z - .005 ) + step( y.y, .70 ) * step( .525, y.y ) + step( ax, .10 ) ); if ( y.z > .02 && y.y > .40 && y.y < .62 ) d = min( d, min( abs( y.y - .585 ), min( abs( y.y - .43 ), abs( abs( y.y - .507 ) - .022 ) ) ) ); }
+ return vec2( 1. - smoothstep( .0008, .0032, d ), g ); }
+#endif`;
 const KUMASTEN = `#if defined( STANDARD ) && defined( USE_MAP )
 float yk = 1. - smoothstep( 2.5, 7., length( vViewPosition ) ); vec3 yb = abs( vYon ); vec2 yu = yb.x > yb.z && yb.x > yb.y ? vYer.zy : yb.y > yb.z ? vYer.xz : vYer.xy; vec3 iri = texture2D( ayrinti, yu * 1.7 ).rgb - .5, inc = texture2D( ayrinti, yu * 7. ).rgb - .5;
 #ifdef KIVRIM
- vec3 kv = vec3( .5, .5, .6 ); float kg = 0.; vec2 kuv = vec2( 0. );
+ kat_ = int( vKat + .5 ); vec3 kv = vec3( .5, .5, .6 ); float kg = 0.; vec2 kuv = vec2( 0. );
  if ( vMapUv.x < .97 ) { float ax = abs( vYer.x ), kol = smoothstep( .19, .23, ax ) * step( .95, vYer.y ), ld = length( vViewPosition ); vec2 ku = kol > .5 ? vec2( vYer.z * 1.9, ax * 2.3 ) : vec2( ( vYer.x + vYer.z * .8 ) * 1.7, vYer.y * 1.9 ); kuv = ku; kv = texture2D( kivrim, ku ).rgb; float g1 = vYer.y - .52, g2 = vYer.y - .26, g3 = vYer.y - .86, g4 = ax - .37;
   kg = ( 1. - smoothstep( 6., 13., ld ) ) * ( kol > .5 ? .5 + .6 * exp( -g4 * g4 * 70. ) : .42 + .7 * ( exp( -g1 * g1 * 90. ) + exp( -g2 * g2 * 160. ) + .7 * exp( -g3 * g3 * 160. ) ) ); diffuseColor.rgb *= 1. - ( .62 - kv.b ) * .62 * kg;
-  if ( yk > .01 ) { float d = 1.; if ( vYer.y < .92 ) { if ( ax > .13 ) { vec2 q = abs( vYer.zy - vec2( .012, .61 ) ) - vec2( .070, .085 ); d = abs( max( q.x, q.y ) ); if ( abs( vYer.z - .012 ) < .07 ) d = min( d, abs( vYer.y - .655 ) ); } d = min( d, abs( vYer.z - .005 ) + step( vYer.y, .70 ) * step( .525, vYer.y ) + step( ax, .10 ) ); if ( vYer.z > .02 && vYer.y > .4 && vYer.y < .62 ) d = min( d, min( abs( vYer.y - .585 ), abs( vYer.y - .43 ) ) ); } diffuseColor.rgb *= 1. - .5 * yk * ( 1. - smoothstep( .0010, .0034, d ) ); } }
+  if ( yk > .01 && kat_ < 2 ) { vec2 dk = dikis( vYer, kat_ ); dik = dk.x * yk; diffuseColor.rgb *= 1. - .5 * dik; if ( dk.y < 1.25 ) { float ic = smoothstep( 1.04, .92, dk.y ) * yk; diffuseColor.rgb = mix( diffuseColor.rgb * ( 1. - .5 * yk ), vec3( .022, .021, .019 ), ic ); dik = max( dik, 1. - ic ); } } }
+ else if ( kat_ == 4 ) { float y = vYer.y, l = iri.b + .5, e1 = vYer.z - .1655, e2 = -.015 - vYer.z + .25 * ( y - .09 );
+  if ( y < .0315 ) { float ds = smoothstep( .06, .2, abs( fract( y * 95. ) - .5 ) * 2. ); diffuseColor.rgb = vec3( .024, .023, .022 ) * ( .55 + .45 * ds ); dik = ( 1. - ds ) * yk; mat_ = .82; }
+  else { float bur = abs( abs( e1 + .0032 ) - .0011 ), top_ = abs( abs( e2 + .003 ) - .0011 ) + step( .115, y ), st = step( .42, fract( ( abs( vYer.x ) + y ) * 330. ) ), ip = ( 1. - smoothstep( .0003, .0009, min( min( bur, top_ ) + step( y, .036 ), abs( y - .0385 ) ) ) ) * st * yk; dik = ( 1. - smoothstep( .0004, .0026, min( abs( e1 ), abs( e2 ) + step( .115, y ) ) + step( y, .036 ) ) ) * yk; diffuseColor.rgb = mix( diffuseColor.rgb * ( .62 + .75 * l ) * ( 1. - .5 * dik ), vec3( .17, .155, .13 ) * vColor.r * 14., ip * .7 ); mat_ = .40 + .22 * l; }
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .105, .092, .075 ), smoothstep( .075, 0., y ) * .5 * smoothstep( .4, .7, l ) ); }
+ else if ( kat_ > 5 ) mat_ = kat_ == 7 ? .42 : .85;
 #endif
 #if defined( USE_COLOR ) && ! defined( KUMAS )
  { vec3 t = vColor.rgb; float a = t.r / max( t.g, .001 ), b = t.g / max( t.b, .001 ); ten = step( vMapUv.x, .006 ) * smoothstep( 1.15, 1.35, a ) * ( 1. - smoothstep( 2.4, 2.9, a ) ) * smoothstep( 1.1, 1.3, b ) * smoothstep( .012, .03, t.r ); }
 #endif
  if ( ten > .01 ) { float yanak = smoothstep( .05, .0, length( vec2( abs( vYer.x ) - .036, vYer.y - .012 ) ) ) * step( vYer.z, 0. ), sakal = smoothstep( -.012, -.04, vYer.y ) * smoothstep( .03, -.03, vYer.z ); diffuseColor.rgb *= mix( vec3( 1. ), vec3( 1.04, .9, .88 ), yanak * ten ) * ( 1. + ( iri.b * .16 + inc.b * .22 ) * yk * ten ); diffuseColor.rgb *= 1. - sakal * ten * yk * ( .16 + inc.b * .3 ); }
- else { inc = texture2D( dokuma, yu * 5.5 ).rgb - .5; diffuseColor.rgb *= 1. + ( iri.b * .42 + inc.b * .8 ) * yk; float cep = smoothstep( .0, .5, vYon.y ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .2, .165, .12 ), cep * .16 * yk ); float gri = dot( diffuseColor.rgb, vec3( .3, .55, .15 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( gri ) * vec3( 1.12, 1.02, .86 ), clamp( iri.b * .5 + .06, 0., .22 ) * yk ); }
+ else if ( mat_ > 0. ) inc = ( texture2D( ayrinti, yu * 5. ).rgb - .5 ) * .55;
+ else { inc = texture2D( dokuma, yu * 5.5 ).rgb - .5; diffuseColor.rgb *= 1. + ( iri.b * .42 + inc.b * .8 ) * yk; 
+#ifdef SERIT
+  // 25 mm'lik taşıyıcı şeritler 38 mm'de bir; 38 mm'de bir dikey dikişle tutulur
+  if ( abs( vYon.y ) < .45 && yk > .01 ) { float sy = fract( vYer.y / .038 ), sx = abs( fract( ( abs( vYon.z ) > .6 ? vYer.x : vYer.z ) / .038 ) - .5 ), ic = smoothstep( .12, .19, sy ) * ( 1. - smoothstep( .79, .86, sy ) ), dk = ic * ( 1. - smoothstep( .03, .07, sx ) ) * step( .35, fract( vYer.y * 420. ) ); dik = ( ic * .9 - dk * .5 ) * yk; diffuseColor.rgb *= 1. + ( ic * .20 - .14 - dk * .30 ) * yk; }
+#endif
+  float cep = smoothstep( .0, .5, vYon.y ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .2, .165, .12 ), cep * .16 * yk ); float gri = dot( diffuseColor.rgb, vec3( .3, .55, .15 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( gri ) * vec3( 1.12, 1.02, .86 ), clamp( iri.b * .5 + .06, 0., .22 ) * yk ); }
 #endif`;
 const PURUZ = `#if defined( STANDARD ) && defined( USE_MAP )
 { vec3 dx = dFdx( vViewPosition ), dy = dFdy( vViewPosition ); vec2 ux = dFdx( yu ), uy = dFdy( yu );
 #ifdef KIVRIM
  if ( kg > .01 ) { vec2 wx = dFdx( kuv ), wy = dFdy( kuv ); vec3 Tk = normalize( dx * wy.y - dy * wx.y + 1e-7 ), Bk = normalize( dy * wx.x - dx * wy.x + 1e-7 ); normal = normalize( normal - ( Tk * ( kv.r - .5 ) + Bk * ( kv.g - .5 ) ) * 1.5 * kg ); }
 #endif
- vec3 Tn = normalize( dx * uy.y - dy * ux.y + 1e-7 ), Bn = normalize( dy * ux.x - dx * uy.x + 1e-7 ); normal = normalize( normal - ( Tn * inc.x + Bn * inc.y ) * yk * ( ten > .01 ? .55 : 1.5 ) ); roughnessFactor = mix( roughnessFactor + inc.b * .12 * yk, .52 + inc.b * .3, ten ); }
+ vec3 Tn = normalize( dx * uy.y - dy * ux.y + 1e-7 ), Bn = normalize( dy * ux.x - dx * uy.x + 1e-7 ); normal = normalize( normal - ( Tn * inc.x + Bn * inc.y ) * yk * ( ten > .01 ? .55 : 1.05 ) );
+#if defined( USE_BUMPMAP )
+ if ( dik > .001 || yk > .5 ) normal = perturbNormalArb( - vViewPosition, normal, vec2( dFdx( dik ), dFdy( dik ) ) * -.0016, faceDirection );
+#endif
+ roughnessFactor = mix( roughnessFactor + inc.b * .12 * yk, .52 + inc.b * .3, ten ); if ( mat_ > 0. ) roughnessFactor = clamp( mat_ + inc.b * .2 * yk, .2, 1. ); }
 #endif`;
-const belir = (m, c, kumas) => { m.fog = false; if (kumas) m.defines = { ...m.defines, KUMAS: 1, ...(kivrim ? { KIVRIM: 1 } : {}) }; m.onBeforeCompile = s => { s.uniforms.belir = { value: new T.Color(c) }; s.uniforms.ayrinti = { value: ayrinti() }; s.uniforms.dokuma = { value: DOKU.dokuma }; s.uniforms.kivrim = { value: kivrim }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYer, vYon;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYer = position; vYon = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 belir; uniform sampler2D ayrinti, dokuma, kivrim; varying vec3 vYer, vYon; float ten = 0.;').replace('#include <color_fragment>', '#include <color_fragment>\n' + KUMASTEN).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PURUZ).replace('#include <opaque_fragment>', `{ float ken = pow( 1. - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0., 1. ), 2. ), uz = smoothstep( 5., 26., length( vViewPosition ) ); float kum = 1.;
+const belir = (m, c, kumas) => { m.fog = false; if (m.userData.serit) m.defines = { ...m.defines, SERIT: 1 }; if (kumas) m.defines = { ...m.defines, KUMAS: 1, ...(kivrim ? { KIVRIM: 1 } : {}) }; m.onBeforeCompile = s => { s.uniforms.belir = { value: new T.Color(c) }; s.uniforms.ayrinti = { value: ayrinti() }; s.uniforms.dokuma = { value: DOKU.dokuma }; s.uniforms.kivrim = { value: kivrim }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYer, vYon; varying float vKat;\n#ifdef KIVRIM\nattribute vec4 kat;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYer = position; vYon = normal;\n#ifdef KIVRIM\nvKat = kat.x;\n#else\nvKat = 0.;\n#endif'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 belir; uniform sampler2D ayrinti, dokuma, kivrim; varying vec3 vYer, vYon; varying float vKat; float ten = 0., dik = 0., mat_ = 0.; int kat_ = 0;\n' + DIKIS).replace('#include <color_fragment>', '#include <color_fragment>\n' + KUMASTEN).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PURUZ).replace('#include <opaque_fragment>', `{ float ken = pow( 1. - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0., 1. ), 2. ), uz = smoothstep( 5., 26., length( vViewPosition ) ); float kum = 1.;
 #ifdef KUMAS
  kum = vMapUv.x > .97 ? .25 : 1.; float parlak = dot( outgoingLight, vec3( .3, .55, .15 ) ); outgoingLight = mix( outgoingLight, belir * ( .05 + parlak * 1.25 ), .88 * smoothstep( 4., 12., length( vViewPosition ) ) * kum );
 #else
  float parlak = dot( outgoingLight, vec3( .3, .55, .15 ) ); outgoingLight = mix( outgoingLight, belir * ( .04 + parlak * 1.7 ), .62 * smoothstep( 3.5, 11., length( vViewPosition ) ) );
 #endif
- float yakin = 1. - smoothstep( 3., 8., length( vViewPosition ) ); outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( .3, .55, .15 ) ) ), .24 * yakin * step( ten, .01 ) * step( .5, kum ) ); outgoingLight += belir * kum * ( .015 + .095 * uz + ken * ( .1 - .06 * yakin + .64 * uz ) ); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'belir' + (kumas ? 1 : 0); return m; };
+ float yakin = 1. - smoothstep( 3., 8., length( vViewPosition ) ); outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( .3, .55, .15 ) ) ), .24 * yakin * step( ten, .01 ) * step( .5, kum ) ); outgoingLight += belir * kum * ( .015 + .095 * uz + ken * ( .1 - .06 * yakin + .64 * uz ) ); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'belir' + (kumas ? 1 : 0) + (m.userData.serit || 0); return m; };
 const flats = new WeakMap(), flat = m => { if (m.userData.plain) return m.userData.plain; let x = flats.get(m); if (!x) { flats.set(m, x = new T.MeshLambertMaterial({ map: m.map, color: m.color, vertexColors: m.vertexColors, side: m.side })); x.emissive = m.emissive; if (m.transparent) { x.transparent = true; x.opacity = m.opacity; x.depthWrite = m.depthWrite; } if (m.userData.kur) m.userData.kur(x); if (m.userData.belir !== undefined) belir(x, m.userData.belir, m.userData.kumas); } x.emissiveIntensity = m.emissiveIntensity; return x; };
 // ---- Sahne ----
 const DIK = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2);
@@ -202,7 +235,7 @@ export class View {
     const r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.autoClear = false;
     const s = this.scene = new T.Scene(); s.fog = new T.Fog(0xd6c4a8, 32, 170); this.cam = new T.PerspectiveCamera(60, 2, .05, 260); this.cam.rotation.order = 'YXZ';
     const sky = this.gokyuzu = dome(); sky.renderOrder = 5; s.add(sky);
-    s.add(this.hemi = new T.HemisphereLight(0xcfe2f5, 0x8a7355, 1.35)); const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.position.copy(LIGHT.dir).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -31, right: 31, top: 27, bottom: -27, near: 5, far: 80 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; s.add(sun);
+    s.add(this.hemi = new T.HemisphereLight(0xcfe2f5, 0x8a7355, 1.35)); const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.position.copy(LIGHT.dir).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -31, right: 31, top: 27, bottom: -27, near: 5, far: 80 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.00025; sun.shadow.normalBias = .018; s.add(sun);
     this.flashLight = new T.PointLight(0xffc36b, 0, 9, 1.8); s.add(this.flashLight);
     // eldeki silah ayrı sahnede: duvara girmez
     const h = this.hand = new T.Scene(), l1 = new T.HemisphereLight(0xdfeaf5, 0x9a8468, 1.5); h.add(l1); this.gleam = 1; const l2 = new T.DirectionalLight(0xffe2b8, 2.6); l2.position.set(-1, 2, 1.2); h.add(l2); this.gun2 = l2; this.shade = (e, dt) => { this.gleam = lerp(this.gleam, ray(e, LIGHT.dir.toArray(), 60) ? 0 : 1, 1 - Math.exp(-9 * dt)); const k = this.gleam; l1.intensity = 2 - .5 * k; l2.intensity = 1.3 + 1.3 * k; h.environmentIntensity = .8; }; this.hcam = new T.PerspectiveCamera(52, 2, .01, 5); this.rig = new T.Group(); h.add(this.rig); this.build();
@@ -326,7 +359,7 @@ export class View {
   /** Işığın rengi, sis ve gök haritaya göre değişir; yansımalar da o gökten hesaplanır */
   havala() {
     // gölge haritası haritanın tamamını kaplar
-    { const b = HALF[0] > 20, c = this.sun.shadow.camera, w = b ? 48.5 : 31, y = b ? 38.5 : 27; if (c.right !== w) { this.sun.position.copy(LIGHT.dir).multiplyScalar(b ? 58 : 40); Object.assign(c, { left: -w, right: w, top: y, bottom: -y, far: b ? 108 : 80 }); c.updateProjectionMatrix(); } this.sun.shadow.normalBias = b ? .05 : .03; }
+    { const b = HALF[0] > 20, c = this.sun.shadow.camera, w = b ? 48.5 : 31, y = b ? 38.5 : 27; if (c.right !== w) { this.sun.position.copy(LIGHT.dir).multiplyScalar(b ? 58 : 40); Object.assign(c, { left: -w, right: w, top: y, bottom: -y, far: b ? 108 : 80 }); c.updateProjectionMatrix(); } this.sun.shadow.normalBias = b ? .03 : .018; }
     const h = hava(); this.hemi.color.setHex(h.ust); this.hemi.intensity = h.hemi; this.hemi.groundColor.setHex(MAP ? h.yer : 0x8a7355); this.sun.color.copy(h.renk); this.sun.intensity = h.guc; this.scene.fog.color.setHex(h.sis); this.gun2.color.setHex(h.el); if (this.gokAd === h.gok) return;
     this.gokAd = h.gok; this.gokyuzu.material.uniforms.gok.value = h.doku; const old = this.envT, pm = new T.PMREMGenerator(this.r), e = new T.Scene(), s = this.gokyuzu.clone(); s.position.set(0, 0, 0); e.add(s); const g = new T.Mesh(new T.CircleGeometry(120, 20), new T.MeshBasicMaterial({ color: h.alt })); g.rotation.x = -PI / 2; g.position.y = -4; e.add(g); this.envT = pm.fromScene(e, .03); this.env = this.scene.environment = this.hand.environment = this.envT.texture; this.scene.environmentIntensity = .45; pm.dispose(); if (old) old.dispose();
   }

@@ -309,3 +309,21 @@ Eskiden bip iki kısa yapay tondu; kurma ve imha aynı tıkı tekrarlıyordu; ı
 Varsayım: can kaybının kan kaybına oranı (%30), acı ve irkilme sürelerinin eğrisi, güç yüzü. Gerçek ekran kartında ve telefonda hız ölçülmedi. Ses kulakla dinlenmedi.
 
 **Düzeltme:** El titremesi (8-12 Hz) silahtan çıkarıldı. Oyuncu "sürekli titreme var" dedi; ölçümde silah gergin anda kare başına 8 mrad'a kadar sıçrıyordu, çıkarınca 0 (`yapim/titre.cjs`). İkinci kaynak: peş peşe irkilme yarıda kesilip baştan başlıyordu (tek karede 20 mrad); artık yumuşak sönüyor, silahta en çok 1,4 mrad. Oyuncu yine "dururken bile titriyor" dedi: soluk silahı ekranda 3,5 piksel kaydırıyor, kenarlar kıpırdıyordu (karede 284 piksel; silah gizliyken 56). Soluk ve irkilme de silahtan çıkarıldı, dururken silah tam sabit (`yapim/piksel.cjs`). Beden tepkileri diğer askerlerde ve seste sürüyor.
+
+## 24. tur: çekirdek'in son karakteri Saha'da
+
+Oyuncu "çekirdekteki karakter çok daha iyi, iyi aktarılmamış" dedi. Neden: Saha'nın insanı çekirdek'in eski kaynağından üretilmişti.
+
+| Karar | Neden | Ölçü |
+|---|---|---|
+| Baş, saç, kaş, kirpik ve bot çekirdek'in son kaynağından yeniden üretildi; deri rengi fotoğraf dokusundan, ten farkı üstüne hesaplanır | Boyama ten plastik duruyordu | Yakın görüntüyle denetlendi |
+| Öteki üç yüzün farkı büyütüldü | Dördü aynı kişi gibiydi | En büyük kayma 13 / 47 / 48 mm |
+| Gömlek, pantolon ve botta dikiş, cep, bağcık; yelekte taşıyıcı şerit | Düz yüzey oyuncak gibi | Yalnız yakında çizilir, uzak takım rengi kuralı değişmedi |
+| Zırhlı'nın çene koruması yüzü saran kabuk oldu | Burun içinden çıkıyordu | Yakın görüntüyle denetlendi |
+| Kaymada arka diz altta katlı, ön bacak uzanır | Asker havada oturuyordu | Diz ve topuk yerde (test). Yalnız bacağın isabet bölgesi değişti |
+| Duran askerin ayağı yere iner | Yarım kalan adımın yüksekliği durunca kalıyordu | 5 cm → 0 (test) |
+| Gölge payı daraltıldı, ayak altına temas gölgesi kondu | Gölge ayaktan kopuktu, asker havada görünüyordu | Yakın görüntüyle denetlendi |
+
+**Yük** (sekiz asker, yazılımsal çizim, tek ölçüm, yalnız kıyas; bütün kare, önce → sonra): 3 m 296 → 317, 8 m 162 → 162, 20 m 103 → 104 ms; düz kademe 90 → 93, 70 → 70, 38 → 38. **İndirme:** insan dosyaları 1,46 MB yerine 2,08 MB.
+
+**Lisans:** yüz taraması CC BY 3.0; ad "Emeği geçenler" sayfasında durmalı. Varsayım: gerçek ekran kartında ve telefonda oran benzer; ölçülmedi.

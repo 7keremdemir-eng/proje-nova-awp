@@ -273,16 +273,16 @@ export function bones(s) {
   const ayak = [], leg = k => {
     // Basış: ayak yere değdiği yerde kalır, gövde üstünden geçer (geriye hızı gövdenin hızına eşittir). Savruluş: ayak havadan öne gelir. Adım sesi değdiği andadır
     const ph = s.step + (k > 0 ? PI : 0), u = ph - 2 * PI * floor(ph / (2 * PI)), yol = s.ground ? BASIS * (1 - .3 * c) * min(1, hiz / 2) : 0, bas = clamp(2 * yol * adimHizi(hiz), .3, 5), yerde = u < bas, z = yerde ? u / bas : (u - bas) / (2 * PI - bas);
-    const w = yol * (yerde ? 1 - 2 * z : -cos(PI * z)), up = yerde ? 0 : sin(PI * z), air = s.ground ? 0 : 1, a = add(add(hip, kr, k * .105), U, -.015), dur = (1 - sp) * (1 - c), git = min(1, hiz / 2), ite = git * (1 - .6 * c) * (yerde ? yum(.55, 1, z) : 1 - yum(0, .3, z)), top = git * (1 - c) * (yerde ? 1 - yum(0, .18, z) : yum(.55, 1, z)) * .8;
-    const foot = slide ? at(k * .11, .12, k > 0 ? .85 : .5) : at(k * (.105 + .035 * dur) + sd * w + k * .025, .075 + up * (.05 + .16 * sp) + ite * .075 + air * (k > 0 ? .22 : .1) + (k > 0 ? .05 * c * (1 - git) : 0), fw * w + (k > 0 ? -.15 : .13) * dur + c * (k > 0 ? -.3 : .22) * (1 - .85 * git) + air * (k > 0 ? -.15 : .1));
+    const w = yol * (yerde ? 1 - 2 * z : -cos(PI * z)), up = yerde ? 0 : sin(PI * z) * min(1, hiz / 1.2), air = s.ground ? 0 : 1, a = add(add(hip, kr, k * .105), U, -.015), dur = (1 - sp) * (1 - c), git = min(1, hiz / 2), ite = git * (1 - .6 * c) * (yerde ? yum(.55, 1, z) : 1 - yum(0, .3, z)), top = git * (1 - c) * (yerde ? 1 - yum(0, .18, z) : yum(.55, 1, z)) * .8;
+    const foot = slide ? k > 0 ? at(.13, .075, .72) : at(-.10, .10, -.30) : at(k * (.105 + .035 * dur) + sd * w + k * .025, .075 + up * (.05 + .16 * sp) + ite * .075 + air * (k > 0 ? .22 : .1) + (k > 0 ? .05 * c * (1 - git) : 0), fw * w + (k > 0 ? -.15 : .13) * dur + c * (k > 0 ? -.3 : .22) * (1 - .85 * git) + air * (k > 0 ? -.15 : .1));
     if (!slide) { const dx = foot[0] - a[0], dz = foot[2] - a[2], h = sqrt(max(.04, .796 - dx * dx - dz * dz)); if (a[1] - foot[1] > h) foot[1] = a[1] - h; }   // bacak uzayamaz: yetişmeyen ayağın topuğu kalkar
-    ayak.push([slide ? .5 : (fw < -.3 ? 0 : -ite * .75 + top * .35) - air * .4 - (k > 0 ? .75 * c * (1 - min(1, hiz / 2)) : 0), -k * (.16 + .16 * dur * (k > 0 ? 1 : .3))]); return [a, two(a, foot, .443, .452, add(f, r, k * .3)), foot];
+    ayak.push([slide ? k > 0 ? .45 : -1.35 : (fw < -.3 ? 0 : -ite * .75 + top * .35) - air * .4 - (k > 0 ? .75 * c * (1 - min(1, hiz / 2)) : 0), -k * (.16 + .16 * dur * (k > 0 ? 1 : .3))]); return [a, slide && k < 0 ? [a[0] + f[0] * .28 - r[0] * .10, s.p[1] + .085, a[2] + f[2] * .28 - r[2] * .10] : two(a, foot, .443, .452, add(f, r, k * .3)), foot];
   };
   const aim = look(s.yaw, s.pitch), up = cross(r, aim), gun = q => add(add(add(grip, r, q[0]), up, q[1]), aim, q[2]), grip = add(add(add(chest, aim, kisa ? .4 : bicak ? .3 : .25), r, bicak ? .2 : kisa ? .03 : .085), up, (KAB[s.w] ?? .1) - .03 * (1 - (s.ads || 0)));
   const sag = gun(SAG[s.w] || SAG[0]), sol = bicak ? add(add(add(chest, aim, .27), r, -.15), up, .03) : s.dol ? gun([-.09, -.13, .03]) : gun(SOL[s.w] || SOL[0]);
   const arm = (k, to) => { let a = add(add(chest, tr, k * .185), U, k > 0 ? .05 : .035); const d = sub(to, a), l = len(d), M = KOL[0] + KOL[1] - .012; if (l > M) a = add(a, d, (l - M) / l); return [a, two(a, to, KOL[0], KOL[1], add([0, -1, 0], r, k > 0 ? .5 : -.22)), to]; };
   const kollar = [arm(-1, sol), arm(1, sag)], avuc = [bicak ? add(sol, unit(sub(sol, kollar[0][1])), .09) : s.dol ? add(sol, aim, .09) : kisa ? add(add(sol, aim, .085), r, .02) : add(add(sol, aim, .085), r, .07), add(grip, aim, .035)];
-  return { hip, chest, neck, head, legs: [leg(-1), leg(1)], arms: kollar, avuc, grip, aim, up, r, tr, kr, ayak, dol: !!s.dol && !bicak, egik: kisa || bicak ? .03 : .15 };
+  return { taban: s.ground ? s.p[1] : null, hip, chest, neck, head, legs: [leg(-1), leg(1)], arms: kollar, avuc, grip, aim, up, r, tr, kr, ayak, dol: !!s.dol && !bicak, egik: kisa || bicak ? .03 : .15 };
 }
 const lerp3 = (a, b, k) => add(a, sub(b, a), k);
 // bölge: [ad, a, b, yarıçap]
