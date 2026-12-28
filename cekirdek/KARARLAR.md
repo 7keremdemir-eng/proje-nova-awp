@@ -69,6 +69,7 @@
 | Sırttaki kalın çanta levhanın kendisine değil, ona oturtulan düzgün kubbeye dizilir | Bel çukurunda çanta kitap gibi katlanıyordu | Dört sınıf arkadan |
 | Yelek cepleri, kemer ve çanta sönümlü üç yayla sallanır (kişi başına üç vektör, kare başına bellek ayrılmaz) | Donanım bedene yapışık duruyordu | `yuk_salinimi`: koşuda 7 / 6 / 13 mm, durunca 0,05 mm; 60 ve 120 karede aynı düzeyde. Yay sertliği ve sönüm varsayım |
 | Kare 80/s'den hızlıysa 12 m'den uzaktakilerin uzuvları iki karede bir çözülür, bedenin yeri her kare ötelenir | 246 kişide işlemci süresi | 120 karede 2 yardımcıyla 0,43 ms. Atlanan karede uzuv farkı koşuda en çok 73 mm (`seyrek_poz`), 12 m'den birkaç piksel. İsabet hesabı bundan etkilenmez, sunucu kendi duruşunu çözer |
+| Konç uzakta ve birinci şahısta ayrıca sadeleşir (`lod.mjs`: `KONC`, `KENDI.konc`) | İlk hâli birinci şahısta 10 bin üçgeni olduğu gibi gönderiyordu | Oyun sahnesinde üçgen artışı %7'den %2'ye indi |
 | Aynı seyreltme 60 karede denendi, alınmadı | 24 m eşiğiyle | 0,513 -> 0,511 ms: kazanç yok |
 | Gölge haritası 4096, alıcı düzlemine göre kaydırma | Miğfer ve yakada basamaklı gölge | Aynı kare önce ve sonra; yalnız yüksek kademe |
 | Burun oluğundaki kızarıklık dudak sayılmaz, dudakta kıl bitmez | Üst dudağın üstünde parlak halka, ağız çizgisinde siyah noktalar vardı | Doku kesiti önce ve sonra |

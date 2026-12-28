@@ -74,6 +74,7 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Tur sonu ile yeni tur arası | < 1,5 s | 1,20 s |
 | Dış tarama: LeePerrySmith.glb | oturur | ortanca sapma 2,2 mm; 180° dönük, 7 kat büyük ve meshopt sıkıştırılmış kopyalar da aynı yere oturur |
 | Donanımlı yeni karakterin oyundaki bedeli, yazılımla çizim, 9-11 s | | düşük 354 -> 368 ms/kare (+%4), orta 538 -> 558 (+%4, ikişer ölçüm); üçgen sayısı yakın |
+| Konç, sallanma ve kol içinin bedeli, yazılımla çizim, 9 s | | düşük 504 -> 520 ms/kare, orta 748 -> 769 (ikisi de +%3, tek temiz ölçüm); üçgen +%2 |
 | Yeni görüntünün bedeli, yazılımla çizim, 9 s | | düşük kademe 429 -> 474 ms/kare (+%10), orta 600 -> 750 (+%25). Kaba ölçüm: 12-21 kare |
 | Göz küresinin geriye alınması | 3,5 mm | 3,5 mm; kapak derisi göz yüzeyinin en az 0,6 mm önünde |
 | Basan ayağın kayması | 0 | 0,000 mm |
