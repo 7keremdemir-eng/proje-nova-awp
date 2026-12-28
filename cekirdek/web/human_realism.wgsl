@@ -7,6 +7,7 @@ const KEMIK = 80u;
 override KENAR: f32 = 0.0;   // 1: örneksiz çizim (ince teller nokta nokta kalır, kenarlar son geçişte yumuşar)
 override YUMUSAK: f32 = 0.0;   // 1: uzaklıkla yumuşayan gölge; yalnız yüksek kademede, İncele sahnesinde derlenir
 const EL_L0 = 19u; const EL_L1 = 39u; const EL_R0 = 51u; const EL_R1 = 71u;   // el kemikleri (iskelet.rs sırası)
+override DONANIM: f32 = 0.0;   // 1: donanım programı. Deri, saç ve kumaş kodu taşımaz; öteki program da donanım kodu taşımaz (derleyici atar)
 override KARISIM: u32 = 0u;   // kumaş karışım kayıtlarının kasFark içindeki ilk yeri
 const BAS0 = 7u; const BAS1 = 13u;                                            // boyun üstü ve baş
 
@@ -111,7 +112,8 @@ fn yakaUz(y: vec3f) -> f32 { let p = vec2f(y.x, y.z - 0.0164); let r = length(p 
 fn tYaka(y: vec3f) -> f32 { return 1.507 + 0.34 * (0.075 - y.z) + 0.16 * max(abs(y.x) - 0.055, 0.0); }
 fn vYari(y: vec3f) -> f32 { return 0.060 * pow(clamp((y.y - 1.405) / 0.135, 0.0, 1.0), 0.8) - 1.0 * step(y.z, 0.02); }
 /// Çizilen kumaş köşesi: en çok 12 parçacığın Catmull-Clark karışımı (yapim/insan.py). mor = ilk kayıt << 4 | adet; kayıt = parçacık | ağırlık << 16.
-fn karisim(mor: u32, t0: u32, nor: bool) -> vec3f { var t = vec3f(0.0); let b = mor >> 4u; for (var j = 0u; j < (mor & 15u); j++) { let q = bitcast<u32>(kasFark[KARISIM + ((b + j) >> 2u)][(b + j) & 3u]); let i = t0 + (q & 0xffffu); t += select(kumasP[i].xyz, kumasNor[i].xyz, nor) * (f32(q >> 16u) / 65535.0); } return t; }
+struct Kar { p: vec3f, n: vec3f }
+fn karisim(mor: u32, t0: u32) -> Kar { var t: Kar; let b = mor >> 4u; for (var j = 0u; j < (mor & 15u); j++) { let q = bitcast<u32>(kasFark[KARISIM + ((b + j) >> 2u)][(b + j) & 3u]); let i = t0 + (q & 0xffffu); let w = f32(q >> 16u) / 65535.0; t.p += kumasP[i].xyz * w; t.n += kumasNor[i].xyz * w; } return t; }
 fn bagla(g: KG, no: u32, snf: u32) -> Son {
   let k = kisiler[no]; let mal = g.m.x; var p = g.p; var o: Son; o.q = vec4f(0, 0, 0, 1); o.solma = 0.0; var n = g.n.xyz;
   let say = g.mor & 31u; let bas = g.mor >> 5u;
@@ -128,7 +130,7 @@ fn bagla(g: KG, no: u32, snf: u32) -> Son {
   if (mal == 2u) { o.q = vec4f(qdon(q.r, sekizYon(vec2f(g.m.yz) / 255.0)), 1.0); } o.gizle = k.kavrama.w > 0.5 && g.b.x >= BAS0 && g.b.x < BAS1 && mal != 3u;
   // donanımın örttüğü kumaş yeleğin altına çekilir (delemez), kenarında temas gölgesi alır. kum: 0-15 parçacık, 16-22 örtülme, 24-30 temas
   let ku = u32(max(g.kum, 0)); let orU = f32((ku >> 16u) & 127u) / 127.0 * f32(snf < 4u); if (mal == 3u && snf < 4u) { o.tem = f32(ku >> 24u) / 127.0; }
-  if (mal == 3u && g.kum >= 0 && k.kumas >= 0.0) { let t0 = u32(k.kumas) * u32(K.kumasN); let kp = karisim(g.mor, t0, false); let kn0 = karisim(g.mor, t0, true); let bk = (g.mor >> 4u) + (g.mor & 15u); let taban = unpack4x8snorm(bitcast<u32>(kasFark[KARISIM + (bk >> 2u)][bk & 3u])).xyz; let kn = normalize(kn0) + (o.n - qdon(q.r, taban));   /* kırışık: dinlenme normalinin farkı, kemikle döner */ o.p = mix(kp, o.p, orU); o.n = normalize(mix(kn, o.n, orU) + vec3f(0.0, 1e-6, 0.0)); }
+  if (mal == 3u && g.kum >= 0 && k.kumas >= 0.0 && orU < 0.999) { let t0 = u32(k.kumas) * u32(K.kumasN); let kr = karisim(g.mor, t0); let kp = kr.p; let kn0 = kr.n; let bk = (g.mor >> 4u) + (g.mor & 15u); let taban = unpack4x8snorm(bitcast<u32>(kasFark[KARISIM + (bk >> 2u)][bk & 3u])).xyz; let kn = normalize(kn0) + (o.n - qdon(q.r, taban));   /* kırışık: dinlenme normalinin farkı, kemikle döner */ o.p = mix(kp, o.p, orU); o.n = normalize(mix(kn, o.n, orU) + vec3f(0.0, 1e-6, 0.0)); }
   if (mal == 3u) { o.p += o.n * ((f32(g.m.z) / 255.0 * 0.024 - 0.008) * (1.0 - orU) - 0.009 * orU); }   // cep kabarığı ve devrik yaka: kumaşın kendi yüzeyinden dışa
   let el = (g.b.x >= EL_L0 && g.b.x < EL_L1) || (g.b.x >= EL_R0 && g.b.x < EL_R1);
   if ((mal == 0u || (mal == 8u && (g.m.y == 6u || g.m.y == 7u))) && el) {                                    // yumuşak doku: yüzeye giren deri yüzeye yaslanır, basınçla solar
@@ -232,6 +234,8 @@ struct CikO { @location(0) yay: vec4f, @location(1) oz: vec4f, @location(2) renk
   if (v.no.y == 2u) { let dolgu = abs(v.renk - 0.5) < 0.1; let h = karma(vec3f(floor(v.c.xy), 1.7)); if (select(mix(1.0, v.ek.y, step(0.75, v.renk)), v.uv.x, dolgu) <= h * select(mix(1.0, 0.35, smoothstep(0.12, 0.34, v.ek.y)), 1.0, dolgu)) { discard; } }
   return boyaKisi(v, on);
 }
+/// Donanım: hiç atılan piksel yok, kart arkada kalanı boyamadan eler.
+@fragment fn fsD(v: VS) -> Cik { return boyaKisi(v, true); }
 /// Dört örnekli çizim (yüksek): örtme payı kadar örnek boyanır.
 @fragment fn fs4(v: VS, @builtin(front_facing) on: bool) -> CikO {
   var ort = 15u;
@@ -245,9 +249,11 @@ fn alanEgim(n: vec3f, dp1: vec3f, dp2: vec3f, a1: f32, a2: f32) -> vec3f { let x
 /// Sınıf rengi: 0 saldırı toprak, 1 keşif haki, 2 sıhhiye taş grisi, 3 ağır is siyahı; antrasit üniformadan ayrılır. Yazı ve marka yok.
 fn sinifRenk(s: u32) -> vec3f { return array<vec3f, 4>(vec3f(0.128, 0.094, 0.058), vec3f(0.070, 0.078, 0.046), vec3f(0.150, 0.138, 0.112), vec3f(0.034, 0.035, 0.038))[min(s, 3u)]; }
 fn takimRenk(t: f32) -> vec3f { return mix(vec3f(0.42, 0.030, 0.022), vec3f(0.022, 0.085, 0.36), t); }
+/// Üç eksende ince pürüz; göz ayıramayacak uzaklıkta hesaplanmaz.
+fn tane(p: vec3f, yakin: f32) -> vec3f { if (yakin < 0.01) { return vec3f(0.0); } return vec3f(gurultu(p), gurultu(p + 3.0), gurultu(p + 7.0)) - 0.5; }
 fn donanim(v: VS, k: Kisi, n0: vec3f, dp1: vec3f, dp2: vec3f, du1: vec2f, du2: vec2f, uzak: f32) -> Don {
   let id = u32(v.ek.y * 255.0 + 0.5); let d = v.renk * 0.016; let asin = v.ek.z; let y = v.yerel; let m = (v.uv - 0.5) * 2.0; let fm = (abs(du1) + abs(du2)) * 2.0; var o: Don; o.n = n0; o.met = 0.0; o.tuy = 0.0; o.ao = 1.0; o.f0 = 0.0; o.r = 0.7;
-  let kir = fbm(y * 34.0 + 3.0); let genis = fbm(y * 9.0 + 11.0); let sr = sinifRenk(v.no.z); let tk = takimRenk(k.takim); let oyun = (1.0 - K.stil) * smoothstep(5.0, 16.0, uzak); var dikili = 0.0; var kabart = 0.0; let yakin = 1.0 - smoothstep(0.00025, 0.0007, max(fm.x, fm.y));
+  var kir = 0.5; if (uzak < 7.0) { kir = fbm(y * 34.0 + 3.0); } var genis = 0.5; if (uzak < 16.0) { genis = fbm(y * 9.0 + 11.0); } let sr = sinifRenk(v.no.z); let tk = takimRenk(k.takim); let oyun = (1.0 - K.stil) * smoothstep(5.0, 16.0, uzak); var dikili = 0.0; var kabart = 0.0; let yakin = 1.0 - smoothstep(0.00025, 0.0007, max(fm.x, fm.y));
   var kum = id <= 2u || id == 5u; if (id == 9u && v.no.z == 2u) { kum = true; }
   if (kum) {
     // 1000 denye Cordura: 0,9 mm iplik, her iplik demeti ayrı tonda; kolan 1,5 mm balıksırtı; şarjör ceplerinde aynı bez
@@ -258,25 +264,25 @@ fn donanim(v: VS, k: Kisi, n0: vec3f, dp1: vec3f, dp2: vec3f, du1: vec2f, du2: v
     // çift dikiş, kenar biyesi, kenar aşınması ve toz
     let dg = alanEgim(n0, dp1, dp2, dpdx(d), dpdy(d)); let boyun = fract((m.x + m.y) / 0.0038); let s1 = exp(-kare((d - 0.0034) / 0.00055)); let s2 = exp(-kare((d - 0.0066) / 0.00055)) * f32(id != 1u); let ip = (s1 + s2) * smoothstep(0.22, 0.30, boyun) * smoothstep(1.0, 0.92, boyun) * yakin; let ol = s1 + s2; dikili = ol * yakin; kabart = 1.0;
     o.n = normalize(o.n - dg * (0.9 * (-(d - 0.0034) / 0.0008 * s1 - (d - 0.0066) / 0.0008 * s2) * -0.42 * yakin)); o.alb = mix(o.alb * (1.0 - 0.45 * dikili), c * 1.9 + 0.012, ip * 0.75); o.ao = 1.0 - 0.40 * dikili * (1.0 - ip);
-    let as_ = max(asin, smoothstep(0.0022, 0.0, d)) * smoothstep(0.38, 0.70, kir); o.alb = mix(o.alb, o.alb * 1.9 + 0.010, as_ * 0.55); o.alb = mix(o.alb, vec3f(0.150, 0.128, 0.098), 0.16 * smoothstep(0.45, 0.80, genis) * smoothstep(-0.2, 0.7, n0.y + 0.35)); let isl = k.ter * smoothstep(0.52, 0.74, fbm(y * 7.0 + 5.0) + 0.25 * smoothstep(1.2, 1.45, y.y)); o.alb *= 1.0 - 0.42 * isl; o.r -= 0.14 * isl;
+    let as_ = max(asin, smoothstep(0.0022, 0.0, d)) * smoothstep(0.38, 0.70, kir); o.alb = mix(o.alb, o.alb * 1.9 + 0.010, as_ * 0.55); o.alb = mix(o.alb, vec3f(0.150, 0.128, 0.098), 0.16 * smoothstep(0.45, 0.80, genis) * smoothstep(-0.2, 0.7, n0.y + 0.35)); var isl = 0.0; if (k.ter > 0.03 && uzak < 12.0) { isl = k.ter * smoothstep(0.52, 0.74, fbm(y * 7.0 + 5.0) + 0.25 * smoothstep(1.2, 1.45, y.y)); } o.alb *= 1.0 - 0.42 * isl; o.r -= 0.14 * isl;
   } else if (id == 9u) {   // miğfer kabuğu: kum dokulu mat boya, kenarda aşınma
-    let g = vec3f(gurultu(y * 1500.0), gurultu(y * 1500.0 + 3.0), gurultu(y * 1500.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.26 * yakin + (vec3f(gurultu(y * 320.0), gurultu(y * 320.0 + 3.0), gurultu(y * 320.0 + 7.0)) - 0.5) * 0.05); var c = mix(sr * 1.15 + 0.006, tk * 0.5, 0.62 * oyun); let as_ = smoothstep(0.50, 0.72, kir + 0.30 * asin + 0.12 * smoothstep(0.012, 0.0, d)); c = mix(c, c * 1.55 + 0.02, as_ * 0.6); let ciz = smoothstep(0.020, 0.0, abs(gurultu(vec3f(y.x * 60.0 + y.y * 220.0, y.y * 60.0, y.z * 30.0)) - 0.5)) * smoothstep(0.55, 0.75, genis); o.alb = mix(c, c * 1.8 + 0.02, ciz * 0.35) * (0.80 + 0.4 * genis); o.r = 0.56 + 0.12 * kir - 0.10 * as_;
+    let g = tane(y * 1500.0, yakin); o.n = normalize(n0 + g * 0.26 * yakin + (vec3f(gurultu(y * 320.0), gurultu(y * 320.0 + 3.0), gurultu(y * 320.0 + 7.0)) - 0.5) * 0.05); var c = mix(sr * 1.15 + 0.006, tk * 0.5, 0.62 * oyun); let as_ = smoothstep(0.50, 0.72, kir + 0.30 * asin + 0.12 * smoothstep(0.012, 0.0, d)); c = mix(c, c * 1.55 + 0.02, as_ * 0.6); let ciz = smoothstep(0.020, 0.0, abs(gurultu(vec3f(y.x * 60.0 + y.y * 220.0, y.y * 60.0, y.z * 30.0)) - 0.5)) * smoothstep(0.55, 0.75, genis); o.alb = mix(c, c * 1.8 + 0.02, ciz * 0.35) * (0.80 + 0.4 * genis); o.r = 0.56 + 0.12 * kir - 0.10 * as_;
   } else if (id == 3u) {   // kalıp polimer: taneli yüzey, köşede parlamış aşınma
-    let g = vec3f(gurultu(y * 1900.0), gurultu(y * 1900.0 + 3.0), gurultu(y * 1900.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.22 * yakin); o.alb = vec3f(0.026, 0.027, 0.028) * (0.8 + 0.4 * genis) + 0.020 * asin * kir; o.r = mix(0.50 + 0.10 * kir, 0.34, asin * 0.6);
+    let g = tane(y * 1900.0, yakin); o.n = normalize(n0 + g * 0.22 * yakin); o.alb = vec3f(0.026, 0.027, 0.028) * (0.8 + 0.4 * genis) + 0.020 * asin * kir; o.r = mix(0.50 + 0.10 * kir, 0.34, asin * 0.6);
   } else if (id == 4u) {   // fırçalanmış koyu metal: fırça yönünde uzayan çizgiler, köşede çıplak çelik
     let fz = gurultu(vec3f(m.x * 240.0, m.y * 9000.0, 1.0)) - 0.5; let e = vec2f(0.0, fz * 0.42 * yakin); o.n = egil(n0, dp1, dp2, du1, du2, e); let as_ = clamp(asin * 0.9 + smoothstep(0.62, 0.80, kir) * 0.25, 0.0, 1.0); o.alb = mix(vec3f(0.135, 0.136, 0.142), vec3f(0.46, 0.45, 0.43), as_) * (0.86 + 0.3 * fz); o.met = 1.0; o.r = mix(0.38, 0.24, as_) + 0.10 * kir;
   } else if (id == 6u) {   // avuç: işlenmiş deri, ince tane, bükümde kırışık; tutulan yerde parlamış
-    let g = vec3f(gurultu(y * 1100.0), gurultu(y * 1100.0 + 3.0), gurultu(y * 1100.0 + 7.0)) - 0.5; let g2 = vec3f(gurultu(y * 330.0), gurultu(y * 330.0 + 3.0), gurultu(y * 330.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.24 * yakin + g2 * 0.24 * smoothstep(3.0, 0.8, uzak)); let par = smoothstep(0.50, 0.75, kir); o.alb = mix(vec3f(0.050, 0.044, 0.038), vec3f(0.092, 0.080, 0.066), par * 0.7) * (0.75 + 0.5 * genis); o.r = mix(0.62, 0.42, par); o.f0 = 0.045;
+    let g = tane(y * 1100.0, yakin); let g2 = vec3f(gurultu(y * 330.0), gurultu(y * 330.0 + 3.0), gurultu(y * 330.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.24 * yakin + g2 * 0.24 * smoothstep(3.0, 0.8, uzak)); let par = smoothstep(0.50, 0.75, kir); o.alb = mix(vec3f(0.050, 0.044, 0.038), vec3f(0.092, 0.080, 0.066), par * 0.7) * (0.75 + 0.5 * genis); o.r = mix(0.62, 0.42, par); o.f0 = 0.045;
   } else if (id == 7u) {   // elin sırtı: esnek örgü
     let u = vec2f(m.x, m.y) / 0.0011; let fw = max(fm.x, fm.y) / 0.0011; let ince = 1.0 - smoothstep(0.35, 0.9, fw); let zg = abs(fract(u.x) - 0.5) * 0.9; let il = fract(u.y + zg) - 0.5; o.n = egil(n0, dp1, dp2, du1, du2, vec2f((fract(u.x) - 0.5) * 0.7, il * 1.1) * ince); o.alb = mix(sr * 0.9 + 0.006, tk * 0.5, 0.35 * oyun) * (0.75 + 0.5 * genis) * (1.0 - 0.35 * ince * smoothstep(0.32, 0.5, abs(il))); o.r = 0.84; o.tuy = 0.55;
-  } else if (id == 8u) { let g = vec3f(gurultu(y * 1300.0), gurultu(y * 1300.0 + 3.0), gurultu(y * 1300.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.12 * yakin); o.alb = vec3f(0.019, 0.019, 0.020) * (0.8 + 0.4 * genis) + 0.030 * smoothstep(0.55, 0.80, kir) * (0.35 + 0.65 * asin); o.r = 0.66 + 0.10 * kir - 0.08 * asin;
+  } else if (id == 8u) { let g = tane(y * 1300.0, yakin); o.n = normalize(n0 + g * 0.12 * yakin); o.alb = vec3f(0.019, 0.019, 0.020) * (0.8 + 0.4 * genis) + 0.030 * smoothstep(0.55, 0.80, kir) * (0.35 + 0.65 * asin); o.r = 0.66 + 0.10 * kir - 0.08 * asin;
   } else if (id == 10u) { o.alb = vec3f(0.010, 0.011, 0.013); o.r = 0.07 + 0.10 * smoothstep(0.62, 0.85, kir); o.f0 = 0.085;   // kaplamalı koruyucu cam
-  } else if (id == 11u) { let g = vec3f(gurultu(y * 800.0), gurultu(y * 800.0 + 3.0), gurultu(y * 800.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.7 * yakin); o.alb = vec3f(0.021, 0.021, 0.022) * (0.6 + 0.8 * gurultu(y * 800.0)); o.r = 0.95;
+  } else if (id == 11u) { let g = tane(y * 800.0, yakin); o.n = normalize(n0 + g * 0.7 * yakin); o.alb = vec3f(0.021, 0.021, 0.022) * (0.6 + 0.8 * gurultu(y * 800.0)); o.r = 0.95;
   } else { let hv = gurultu(y * 1700.0); let g = vec3f(hv, gurultu(y * 1700.0 + 3.0), gurultu(y * 1700.0 + 7.0)) - 0.5; o.n = normalize(n0 + g * 0.8 * yakin); o.alb = (sr * 0.75 + 0.004) * (0.55 + 0.9 * hv); o.r = 0.95; o.tuy = 0.5; }
   return o;
 }
 fn boyaKisi(v: VS, on: bool) -> Cik {
-  let k = kisiler[v.no.x]; let mal = v.no.y; let V = normalize(K.goz - v.p); var n = select(vec3f(0.0, 1.0, 0.0), v.n * inverseSqrt(max(dot(v.n, v.n), 1e-12)), dot(v.n, v.n) > 1e-8);   // bozuk normal NaN üretmesin
+  let k = kisiler[v.no.x]; var mal = v.no.y; if (DONANIM > 0.5) { mal = 100u; } let V = normalize(K.goz - v.p); var n = select(vec3f(0.0, 1.0, 0.0), v.n * inverseSqrt(max(dot(v.n, v.n), 1e-12)), dot(v.n, v.n) > 1e-8);   // bozuk normal NaN üretmesin
   if (!on && mal == 3u) { n = -n; }
   let dp1 = dpdx(v.p); let dp2 = dpdy(v.p); let du1 = dpdx(v.uv); let du2 = dpdy(v.uv); let L = K.gunes; let ao = v.ek.x;
   let uzak = distance(v.p, K.goz);
@@ -368,7 +374,7 @@ fn boyaKisi(v: VS, on: bool) -> Cik {
       let par = smoothstep(0.35, 0.75, l) * 0.35 + 0.65; alb = mix(vec3f(0.036, 0.030, 0.026), vec3f(0.075, 0.060, 0.048), smoothstep(0.55, 0.85, fbm(y * 21.0 + 4.0)) * 0.6) * par; alb = mix(alb, vec3f(0.17, 0.155, 0.13), dk * 0.8);
       r = 0.44 + 0.22 * l; golgelik *= 1.0 - 0.45 * (1.0 - smoothstep(0.0004, 0.0022, min(abs(e1), abs(e2) + step(0.115, y.y)) + step(y.y, 0.036))); }
     alb = mix(alb, vec3f(0.105, 0.092, 0.075), smoothstep(0.075, 0.0, y.y) * 0.45 * smoothstep(0.30, 0.65, fbm(y * 38.0 + 9.0)));   // taban çevresinde toz
-  } else if (mal == 8u) { let q = donanim(v, k, n, dp1, dp2, du1, du2, uzak); n = q.n; alb = q.alb; r = q.r; met = q.met; tuy = q.tuy; golgelik *= q.ao; if (q.f0 > 0.0) { f0y = q.f0; }
+  } else if (DONANIM > 0.5) { let q = donanim(v, k, n, dp1, dp2, du1, du2, uzak); n = q.n; alb = q.alb; r = q.r; met = q.met; tuy = q.tuy; golgelik *= q.ao; if (q.f0 > 0.0) { f0y = q.f0; }
   } else if (mal == 5u) { let l = fbm(v.yerel * 60.0); alb = vec3f(0.125, 0.128, 0.138) * (0.6 + v.renk) * (0.85 + 0.3 * l); met = 0.88; r = 0.40 + 0.18 * l;
   } else if (mal == 6u) { let l = gurultu(v.yerel * 900.0); alb = vec3f(0.036, 0.037, 0.038) + v.renk * 0.07; r = 0.52 + 0.10 * l; n = normalize(n + (vec3f(l, gurultu(v.yerel * 900.0 + 3.0), gurultu(v.yerel * 900.0 + 8.0)) - 0.5) * 0.10);
   } else if (v.renk > 0.5) { alb = vec3f(0.34, 0.10, 0.09); r = 0.26; golgelik = ao * 0.45;   // dil
