@@ -572,14 +572,15 @@ function facing(x, z, yaw, en = 7) { let best = yaw, far = -1; for (let i = -en;
 export const MODES = { 1: { ad: '1v1', goal: 10 }, 2: { ad: '2v2', goal: 25 }, 3: { ad: '3v3', goal: 40 }, 5: { ad: '5v5', goal: 60 } }, BOY = [1, 2, 3, 5], EN = 10, TIME = 300, BACK = 2.6, SAFE = 1.5, GOLD = 45;
 /** Bu kalabalığa yeten en küçük maç boyu */
 export const boyu = (n, en = 1) => BOY.find(b => b >= en && b * 2 >= n) || 5;
-// solo: herkes kendi takımıdır, takım numarası 0..9
+// solo: herkes kendi takımıdır, takım numarası 0..9. awp: yalnız AWP ve bıçak, AWP tek atışta öldürür, bomba yok. harita: özel haritasını paylaştığı mod
 export const TUR = {
   takim: { ad: 'Takım', not: 'Rakip takımı vur, sayıya ilk ulaşan kazanır.' },
   tek: { ad: 'Herkes tek', not: 'Takım yok, herkes rakip.', solo: true },
   yaris: { ad: 'Silah yarışı', not: 'Her öldürmede silahın değişir, son silah bıçak. Bıçakla vurduğun bir basamak geriler.', solo: true },
   bolge: { ad: 'Bölge', not: 'İşaretli alanda kalabalık olan takım saniyede bir sayı alır. Alan 40 saniyede bir taşınır.' },
   kur: { ad: 'Bomba kur', not: 'Bir takım A ya da B alanına bomba kurar, öteki alanları korur. Vurulan, tur bitene kadar dönmez.' },
-  awp: { ad: 'AWP', not: 'Yalnız AWP ve bıçak. AWP mermisi nereye, hangi uzaklıktan değerse değsin öldürür.' },
+  awp: { ad: 'AWP', not: 'Yalnız AWP ve bıçak. AWP mermisi nereye, hangi uzaklıktan değerse değsin öldürür.', awp: true },
+  awptek: { ad: 'Herkes tek AWP', not: 'Takım yok, herkes rakip. Yalnız AWP ve bıçak, AWP mermisi nereye değse öldürür.', solo: true, awp: true, harita: 'awp' },
   talim: { ad: 'Atış alanı', not: 'Ateş etmeyen hedefler.' }
 };
 export const RACE = [3, 3, 0, 8, 1, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };
@@ -587,11 +588,11 @@ export const RACE = [3, 3, 0, 8, 1, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };
 export const KURAL = [{ ad: 'Olağan', not: 'Ek kural yok.' }, { ad: 'Ay yürüyüşü', not: 'Yerçekimi düşük: uzağa ve yükseğe zıplarsın.', g: .6 }, { ad: 'Kafa avı', not: 'Kafadan vuruş öldürür, gövdeye vuruş az can götürür.', kafa: true }, { ad: 'Cam gibi', not: 'Her isabet iki buçuk kat ağır.', guc: 2.5 }, { ad: 'Magnum gecesi', not: 'Herkeste yalnız Magnum ve bıçak var.', sil: 9 }, { ad: 'Hızlı ayak', not: 'Herkes dörtte bir daha hızlı koşar.', hiz: 1.25 }, { ad: 'Rastgele silah', not: 'Her doğuşta başka iki silah gelir.', zar: true }, { ad: 'Can çalan', not: 'Öldüren 50 can kazanır.', can: 50 }, { ad: 'Bomba yağmuru', not: 'Bomba dört saniyede yenilenir.', dolum: 4 }];
 export const hafta = (t = Date.now()) => floor((t / 864e5 + 3) / 7), haftaKurali = t => 1 + hafta(t) % (KURAL.length - 1); export let KUR = KURAL[0]; export const kural = i => { KUR = KURAL[i] || KURAL[0]; return KURAL.indexOf(KUR); };
 /** Moddaki tek ateşli silah (yanında bıçak); 0: silah serbest ya da başka kurala bağlı */
-export const tekSil = tur => tur === 'awp' ? AWP : tur === 'yaris' || tur === 'talim' ? 0 : KUR.sil || 0;
-export const goalOf = (tur, size) => tur === 'tek' ? [10, 15, 20, 20, 20][size - 1] : tur === 'yaris' ? RACE.length : tur === 'bolge' ? [40, 60, 60, 60, 60][size - 1] : tur === 'talim' ? Infinity : tur === 'kur' ? 6 : MODES[size].goal;
+export const tekSil = tur => TUR[tur].awp ? AWP : tur === 'yaris' || tur === 'talim' ? 0 : KUR.sil || 0;
+export const goalOf = (tur, size) => tur === 'tek' || tur === 'awptek' ? [10, 15, 20, 20, 20][size - 1] : tur === 'yaris' ? RACE.length : tur === 'bolge' ? [40, 60, 60, 60, 60][size - 1] : tur === 'talim' ? Infinity : tur === 'kur' ? 6 : MODES[size].goal;
 const top = l => { const a = max(...l); return l.filter(x => x === a).length > 1 ? -1 : l.indexOf(a); };
 export class Match {
-  constructor(size, emit, tur = 'takim', help = false) { this.size = size; this.tur = tur; this.solo = !!TUR[tur].solo; this.goal = goalOf(tur, size); this.help = help; this.emit = emit; this.men = new Map(); this.score = this.solo ? Array(EN).fill(0) : [0, 0]; this.left = tur === 'talim' ? 900 : TIME; this.over = false; this.gold = false; this.zone = 0; this.zoneT = ZONE.t; this.own = -1; this.sec = [0, 0]; this.t = 0; }
+  constructor(size, emit, tur = 'takim', help = false) { this.size = size; this.tur = tur; this.solo = !!TUR[tur].solo; this.awp = !!TUR[tur].awp; this.goal = goalOf(tur, size); this.help = help; this.emit = emit; this.men = new Map(); this.score = this.solo ? Array(EN).fill(0) : [0, 0]; this.left = tur === 'talim' ? 900 : TIME; this.over = false; this.gold = false; this.zone = 0; this.zoneT = ZONE.t; this.own = -1; this.sec = [0, 0]; this.t = 0; }
   join(id, name, team, bot = false) { const m = { id, name, team, bot, hp: 0, k: 0, d: 0, y: 0, adim: 0, kafa: 0, uzak: 0, run: 0, seri: 0, bomba: 0, bicak: 0, hasar: 0, alan: 0, oc: 0, kotu: 0, from: new Map(), foe: null, dead: true, wait: 0, safe: 0, away: false, deadT: -9, p: null }; this.men.set(id, m); return m; }
   spot(m) {
     // Tek başına oyunda rakip her yöndedir: sahanın her yerinden, kimsenin görmediği uzak bir yer aranır
@@ -623,13 +624,13 @@ export class Match {
       ölmeden hemen önce sıkılan mermi de sayılır (yolda geçen süre atanın kusuru değildir) */
   fired(id, w, now) { const m = this.men.get(id), g = GUNS[w]; if (!m || m.dead && this.t - m.deadT > .2 || !g || this.over || !this.allowed(m, w)) return false; m.safe = 0; const gap = 60 / g.rate, next = (m.next || 0); if (now < next - .25) return false; m.next = max(now - 1, next) + gap * .9; return true; }
   /** Bomba atabilir mi: can başına hak, sonra bekleme */
-  throws(id, k, now) { const m = this.men.get(id); if (!m || m.dead || this.over || this.tur === 'yaris' || this.tur === 'awp' || !BOMB[k] || now < (m.nadeT || 0)) return false; const b = m.bom ||= { n: BOMB[k].n, t: now }, sure = this.dolum() - 1; while (b.n < BOMB[k].n && now - b.t >= sure) { b.n++; b.t += sure + 1; } if (b.n < 1) return false; if (b.n >= BOMB[k].n) b.t = now; b.n--; m.safe = 0; m.nadeT = now + .5; return true; }
+  throws(id, k, now) { const m = this.men.get(id); if (!m || m.dead || this.over || this.tur === 'yaris' || this.awp || !BOMB[k] || now < (m.nadeT || 0)) return false; const b = m.bom ||= { n: BOMB[k].n, t: now }, sure = this.dolum() - 1; while (b.n < BOMB[k].n && now - b.t >= sure) { b.n++; b.t += sure + 1; } if (b.n < 1) return false; if (b.n >= BOMB[k].n) b.t = now; b.n--; m.safe = 0; m.nadeT = now + .5; return true; }
   dolum() { return this.tur === 'talim' ? 2 : KUR.dolum || REFILL; }
   /** El bombası patladı */
   boom(id, p) { const l = []; for (const m of this.men.values()) if (!m.dead && m.p) { const d = blast(p, m.p, m.low || 0) * (m.id === id ? .6 : 1); if (d > 3) l.push([m.id, d]); } for (const [to, d] of l) this.hit(id, to, PATLAMA, 'govde', d); }
   hit(from, to, w, part, dmg) {
     const a = this.men.get(from), b = this.men.get(to), g = GUNS[w], self = from === to && w === PATLAMA; if (!a || !b || !g && w !== PATLAMA || this.over || b.dead || b.away || b.safe > 0 || a.team === b.team && !self || !(part in PART) || !(dmg > 0)) return false;
-    dmg = max(1, Math.round(min(dmg, g ? most(w, part) : 135) * (self ? 1 : this.aid(a.team)) * (self ? 1 : KUR.guc || 1) * (KUR.kafa && g && !g.reach ? part === 'kafa' ? 4 : .4 : 1))); if (this.kosu || this.tur === 'awp' && w === AWP) dmg = b.hp; const lost = min(dmg, b.hp); b.hp -= dmg; if (!self) { b.from.set(from, (b.from.get(from) || 0) + lost); a.hasar += lost; }
+    dmg = max(1, Math.round(min(dmg, g ? most(w, part) : 135) * (self ? 1 : this.aid(a.team)) * (self ? 1 : KUR.guc || 1) * (KUR.kafa && g && !g.reach ? part === 'kafa' ? 4 : .4 : 1))); if (this.kosu || this.awp && w === AWP) dmg = b.hp; const lost = min(dmg, b.hp); b.hp -= dmg; if (!self) { b.from.set(from, (b.from.get(from) || 0) + lost); a.hasar += lost; }
     if (b.hp > 0) { this.emit({ e: 'yara', id: to, by: from, hp: b.hp, part, dmg: lost, w }); return true; }
     b.hp = 0; b.dead = true; b.deadT = this.t; b.wait = this.kosu ? 1e9 : this.tur === 'talim' ? 1 : BACK; b.d++; b.run = 0; b.kotu++; let ast = null, big = 34; for (const [id, x] of b.from) if (id !== from && x > big && this.men.has(id)) { big = x; ast = id; } if (ast) this.men.get(ast).y++;
     const far = a.p && b.p ? hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) : 0, back = a.foe === to;
