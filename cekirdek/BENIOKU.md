@@ -31,6 +31,7 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Bölüm 3 | `src/anatomical_ik_physics.rs` | 77 kemik, tüm beden IK, ağırlık merkezi ve destek içi basınç merkezi (ZMP), kurtarma adımı, topuktan parmağa ayak, eğilme, kayma, vuruş torku, geri tepme, 3 boğumlu parmaklar, parmak ucu ezilmesi |
 | Bölüm 4 | `web/human_realism.wgsl` | İkili dördey deri bağlama, sakkad, göz bebeği, yüz kasları, gerinimle açılan kırışık, saçılma, kan akışı, ter, sakal kökleri, Marschner saç, Charlie kumaş parlaması, poza bağlı kas şişmesi, GPU Verlet kumaş + SDF |
 | Bölüm 5 | `src/netcode_sync.rs`, `src/bin/sunucu.rs`, `ts/webtransport_client.ts` | Bit paketleme, tahmin, uzlaştırma, geri sarma, 128 adım/s sunucu |
+| Donanım | `yapim/ekipman.py`, `yapim/lod.mjs`, `web/human_realism.wgsl` (`donanim`) | Yelek, cep, telsiz, miğfer, kulaklık, eldiven, çanta; 13 malzeme; beş görünüş, beş ayrıntı kademesi |
 | Fotoğraf yüzü | `yapim/tarama.py`, `web/renk*.webp`, `web/deri-n*.webp` | Gerçek kafa taraması 77 kemikli bedene oturtulur; fotoğraf rengi ve gözenek kabartması dokuya pişirilir |
 | Kendi taraman | `ts/glb.ts` | .glb okur (meshopt dahil), yüze ya da tüm bedene hizalar, kemik ağırlığı ve mimik aktarır, en çok 45 / 14 / 4 bin üçgene indirir |
 | Işık | `ts/ortam.ts`, `web/varliklar/*.hdr` | Gerçek ortamın 360° HDR fotoğrafı: yansıma (GGX süzgeçli 6 düzey) ve yaygın ışık (SH9); köşe ve temas gölgesi |
@@ -72,9 +73,13 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 | Botların siperde geçirdiği süre | | %47,8; iki yana da eğilir |
 | Tur sonu ile yeni tur arası | < 1,5 s | 1,20 s |
 | Dış tarama: LeePerrySmith.glb | oturur | ortanca sapma 2,2 mm; 180° dönük, 7 kat büyük ve meshopt sıkıştırılmış kopyalar da aynı yere oturur |
+| Donanımlı yeni karakterin oyundaki bedeli, yazılımla çizim, 9-11 s | | düşük 354 -> 368 ms/kare (+%4), orta 537 -> 551 (+%3); aynı üçgen sayısı |
 | Yeni görüntünün bedeli, yazılımla çizim, 9 s | | düşük kademe 429 -> 474 ms/kare (+%10), orta 600 -> 750 (+%25). Kaba ölçüm: 12-21 kare |
 | Göz küresinin geriye alınması | 3,5 mm | 3,5 mm; kapak derisi göz yüzeyinin en az 0,6 mm önünde |
 | Basan ayağın kayması | 0 | 0,000 mm |
+| Nişanda dipçik ile omuz çukuru arası | < 45 mm (düz duruş) | 44 mm; en zor duruşta 68 mm, önceki sürümde 125 mm |
+| Dinlenirken leğen | yana 2-5°, öne 3-7° | 3,0° ve 4,0° |
+| Tam solukta omuzun yükselmesi | 1,5-20 mm, ayak oynamaz | 10,9 mm, ayak 0,000 mm |
 | Görünen beden ile vurulan beden farkı | küçük | 14 mm (bacak 26 mm) |
 
 ## Bilinen sınırlar
@@ -96,6 +101,8 @@ Ekrana sertifika özeti yazar; Oyna > Bağlantı alanına adres ve özet girilir
 - Hız kıyası (yazılımla çizim, aynı sahne, eski sürüm `e2aa25d`, süreler yalnız oran için anlamlıdır): orta kademe 1360 × 765 oyunda kare 1570 -> 1305 ms (%17), aşamaların toplamı 2619 -> 1899 ms (%27). Sayfanın açıldığı kademe yüksekten ortaya indiği için ilk kareler 2074 -> 674 ms.
 - Gerçek ekran kartında ölçüm: Ayarlar, Hız, "Hızı ölç (10 sn)". Sonuç ekrana yazılır ve panoya kopyalanır; hiçbir yere gönderilmez.
 - Kas şişmesi ölçülerden değil, göz kararı seçilmiş milimetrelerdendir (varsayım).
+- Donanım bedene bağlıdır, fizikle sallanmaz; yalnız gömlek ve pantolon kumaş çözücüsündedir.
+- Dipçik çömelip sağa eğilerek nişan alınca omuz çukurundan 68 mm ayrılır.
 - Kıyafette iç içe geçme gözle, seçilmiş duruşlarda denetlendi; her ara kare taranmadı.
 - Botun yan dikişinde çok yakından küçük koyu bir kırık çizgi görünür.
 - Maç süresi ve bot uyumu yalnız yerel maçta çalışır; sunucu maçı sürekli akar.

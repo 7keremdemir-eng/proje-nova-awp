@@ -288,6 +288,8 @@ pub const ONKOL: [f32; 2] = [0.25, 0.75];
 pub const EGIL_ACI: f32 = 0.46;
 /// Ayakta dinlenirken: düşen kalça (rad), leğenin öne devrilmesi (rad), gevşeyen omuz (rad), soluğun omurgada dalgası (rad). Ayakta leğen devrilmesi 4-7° (yayın), ötekiler varsayım.
 pub const KALCA_DUS: f32 = 0.052; pub const LEGEN_ON: f32 = 0.070; pub const OMUZ_DUS: f32 = 0.085; pub const SOLUK_DALGA: f32 = 0.012;
+/// Nişanda dipçiğin omuz cebine oturması: gövde hedefe döner (yan duruşun payı azalır), gövde ve boyun dipçiğe yatar, köprücük yükselir. Değerler dipcik_omuzda testiyle ayarlandı.
+pub const NISAN_KARE: f32 = 0.62; pub const NISAN_YAT: f32 = 0.05; pub const NISAN_BOYUN: [f32; 2] = [0.48, 0.34]; pub const NISAN_OMUZ: f32 = 0.24;
 /// Durum + bellekten 80 kemiğin dünya dönmesini ve yerini kurar. Yineleme yok; maliyet sabit.
 /// titre: 12 titreme kanalı, soluk: göğüs açılması, kuvvet: kavrama kuvveti (N, parmak ezilmesi için).
 pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32, kuvvet: f32, z: &mut Poz) {
@@ -313,21 +315,21 @@ pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32,
     }
     z.q[ROOT] = qk; z.p[ROOT] = kok;
     // gövde: kalçadan göğse beş omurda paylaşılan dönüş
-    let bl_ = -0.44 * hazir * (1.0 - 0.25 * yuru); let kosu_don = kar(0.09, 0.17, kosma) * cos(f) * yuru * (1.0 - 0.75 * hazir); let yb = q_b.ters().dn(yt);
-    let gp = d.pitch * can; let one = yb.z * 0.9 + 0.07 * hazir + 0.10 * nis + 0.10 * kosma + 0.16 * d.comel - soluk * 0.018 - s.govde * 0.9; let mut qg = q_b * Q::z(-eg_) * Q::x(-gp * (0.62 + 0.30 * kis(gp) * nis)) * Q::y(bl_ + kosu_don) * Q::z(-yb.x * 0.7 - kl * 0.8 + 0.030 * dur) * Q::x(one - 0.42 * ky); qg = vb * qg;
+    let bl_ = -0.44 * hazir * (1.0 - 0.25 * yuru) * (1.0 - NISAN_KARE * nis); let kosu_don = kar(0.09, 0.17, kosma) * cos(f) * yuru * (1.0 - 0.75 * hazir); let yb = q_b.ters().dn(yt);
+    let gp = d.pitch * can; let one = yb.z * 0.9 + 0.07 * hazir + 0.10 * nis + 0.10 * kosma + 0.16 * d.comel - soluk * 0.018 - s.govde * 0.9; let mut qg = q_b * Q::z(-eg_) * Q::x(-gp * (0.62 + 0.30 * kis(gp) * nis)) * Q::y(bl_ + kosu_don) * Q::z(-yb.x * 0.7 - kl * 0.8 + 0.030 * dur + NISAN_YAT * nis) * Q::x(one - 0.42 * ky); qg = vb * qg;
     if olu > 0.0 { qg = qg.kar(qk * Q::x(0.12) * Q::y(0.2), olu); }
     let zincir = |z: &mut Poz, k: usize, q: Q| { let a = ATA[k] as usize; z.p[k] = z.p[a] + z.q[a].dn(b(k) - b(a)); z.q[k] = q; };
     // omurganın S'i: bel çukuru geriye, sırt kamburu öne. Soluk dalgası karından göğse çıkar: alt omur erken, üst omur geç açılır (soluk üssü); ek hız ve bellek istemez
     for (k, o, e, us) in [(SPINE05, 0.18, -0.010, 0.60), (SPINE04, 0.40, -0.050, 0.75), (SPINE03, 0.66, -0.030, 1.0), (SPINE02, 0.86, 0.022, 1.35), (SPINE01, 1.0, 0.0, 1.7)] { zincir(z, k, qk.kar(qg, o) * Q::x(e * dur - SOLUK_DALGA * soluk.max(0.0).powf(us) * can * (1.0 - o * 0.6))); }
     // boyun ve baş: bakış dünya yönünde sabit kalır (vestibülo-oküler dengeleme); nişanda yanak dipçiğe yatar
     let mut qh = Q::BIR.kar(vb, 0.45) * q_b * Q::z(-eg_ * 0.22) * Q::x(-gp) * Q::z(0.17 * nis) * Q::x(0.03 + s.govde * 0.35); if olu > 0.0 { qh = qh.kar(qg * Q::y(0.5) * Q::x(-0.2), olu); }
-    let eg = Q::x(0.30 * hazir + 0.22 * nis + 0.12 * kosma); for (k, o) in [(NECK01, 0.22), (NECK02, 0.48), (NECK03, 0.76)] { let q = qg.kar(qh, o); let e = Q::BIR.kar(eg, 1.0 - o * 0.6); zincir(z, k, q * e); }
+    let eg = Q::z(NISAN_BOYUN[1] * nis) * Q::x(0.30 * hazir + NISAN_BOYUN[0] * nis + 0.12 * kosma); for (k, o) in [(NECK01, 0.22), (NECK02, 0.48), (NECK03, 0.76)] { let q = qg.kar(qh, o); let e = Q::BIR.kar(eg, 1.0 - o * 0.6); zincir(z, k, q * e); }
     zincir(z, HEAD, qh); zincir(z, JAW, qh * Q::x(-0.006 + 0.065 * kis(soluk - 0.55) + 0.22 * olu)); zincir(z, EYE_L, qh); zincir(z, EYE_R, qh);
     // silah
     let gz = |z: &Poz, v: V3| z.p[SPINE01] + z.q[SPINE01].dn(v - b(SPINE01)); let cep = gz(z, v3(-0.128, 1.468, 0.125 - 0.010 * soluk)); let goz = z.p[HEAD] + qh.dn(V3::d([GOZ[1][0], GOZ[1][1], GOZ[1][2]]) - b(HEAD));
     let dl = if d.dolum >= 0.0 { sin(PI * kis(d.dolum)).powf(0.5) * can } else { 0.0 }; let sw = Q::y(titre[0] * 1.4 + s.tepme[2]) * Q::x(-(titre[1] * 1.4 + soluk * 0.0045 * (1.0 - 0.6 * nis) + s.tepme[1])) * Q::z(titre[2] * 2.0);
     let qs_h = q_b * Q::x(-gp + 0.03 + 0.10 * dl) * sw * Q::z(0.02 + 0.42 * dl); let ps_h = cep - qs_h.dn(v3(0.0, 0.014, -0.258 + s.tepme[0]));
-    let qs_n = q_b * Q::x(-gp) * sw; let ps_n = goz - qs_n.dn(v3(0.0, 0.1235, -0.190 + s.tepme[0]));
+    let qs_n = q_b * Q::x(-gp) * sw * Q::z(-0.55 * eg_); let ps_n = goz - qs_n.dn(v3(0.0, 0.1235, -0.190 + s.tepme[0]));
     let sal = sin(f) * 0.05 * yuru; let qs_k = qg * Q::y(0.80 + sal) * Q::x(-0.62); let ps_k = gz(z, v3(-0.13, 1.235 + 0.012 * cos(2.0 * f) * yuru, 0.255)); // koşu: çapraz taşıma, namlu yukarı solda
     let (qs, ps) = { let a = (qs_k.kar(qs_h, hazir), ps_k.kar(ps_h, hazir)); let n = nis * (1.0 - dl) * (1.0 - s.kosu); (a.0.kar(qs_n, n), a.1.kar(ps_n, n)) };
     let (qs, ps) = if olu > 0.0 && d.silah > 0.5 { let yr = v3(d.yer.x, s.zemin_y + 0.03, d.yer.z) + q_b.dn(v3(-0.45, 0.0, 0.25)); let o = yum(0.0, 0.7, d.olum); (qs.kar(q_b * Q::y(0.7) * Q::z(1.5), o), ps.kar(yr, o)) } else { (qs, ps) };
@@ -347,7 +349,7 @@ pub fn poz(d: &Durum, s: &Beden, kv: &Kavramalar, titre: &[f32; 12], soluk: f32,
         let (mut hp, mut hq) = if k == 0 { (sol_p, q_sol) } else { (sg(kv.sag.bilek), q_sag) }; if bos > 0.0 { hp = hp.kar(rahat_p, bos); hq = hq.kar(rahat_q, bos); } let _ = titre;
         if olu > 0.0 { let yr = z.p[SPINE01] + q_b.dn(v3(c.yan * 0.52, 0.0, 0.05 - 0.25 * k as f32)); let yr = v3(yr.x, s.zemin_y + 0.05, yr.z); hp = hp.kar(yr, olu); }
         // köprücük: el öne/yukarı gidince omuz da gider (skapulohumeral ritim)
-        let qg1 = z.q[SPINE01]; let om0 = z.p[SPINE01] + qg1.dn(b(c.u1) - b(SPINE01)); let yr = qg1.ters().dn(hp - om0); let kal = kis((yr.y + 0.18) * 1.0) * 0.30 + soluk.max(0.0).powf(1.7) * 0.026 + 0.09 * nis - OMUZ_DUS * can * (1.0 - nis) * (1.0 - 0.5 * kosma * yuru); let ile = kis((yr.z - 0.12) * 1.1) * 0.34 + if k == 1 { 0.055 * hazir - s.dal * 6.0 } else { 0.0 };   // sağ kürek öne gelir: dipçik omuz başıyla göğüs kası arasındaki çukura oturur
+        let qg1 = z.q[SPINE01]; let om0 = z.p[SPINE01] + qg1.dn(b(c.u1) - b(SPINE01)); let yr = qg1.ters().dn(hp - om0); let kal = kis((yr.y + 0.18) * 1.0) * 0.30 + soluk.max(0.0).powf(1.7) * 0.026 + NISAN_OMUZ * nis - OMUZ_DUS * can * (1.0 - nis) * (1.0 - 0.5 * kosma * yuru); let ile = kis((yr.z - 0.12) * 1.1) * 0.34 + if k == 1 { 0.055 * hazir - s.dal * 6.0 } else { 0.38 * nis };   // sağ kürek öne gelir: dipçik omuz başıyla göğüs kası arasındaki çukura oturur
         zincir(z, c.kop, qg1 * Q::y(-c.yan * ile) * Q::z(c.yan * kal)); let qkop = z.q[c.kop]; let om = z.p[c.kop] + qkop.dn(b(c.u1) - b(c.kop));
         let (bo, bd, bw) = (b(c.u1), b(c.f1), b(c.el)); let ku = kar(1.0, 0.35, bos); let kut = qg1.dn(v3(c.yan * (if k == 0 { DESTEK_DIRSEK } else { 0.62 }) * ku + c.yan * 0.12, -0.92 * ku, -0.20 - 0.9 * bos)); let (di, uc, yan) = iki(om, hp, (bd - bo).boy(), (bw - bd).boy(), kut);
         let bk = (bd - bo).dik((bw - bo).birim()).birim(); let qu = Q::yonel((bd - bo).birim(), bk, (di - om).birim(), yan); let qf = Q::yonel((bw - bd).birim(), bk, (uc - di).birim(), yan);
@@ -477,4 +479,26 @@ mod tests {
     #[test] fn vurus_torku() { for (b_, sol) in [(0u8, true), (2, true), (4, true), (4, false), (5, true)] { let mut s = Beden::default(); let d = Durum::default(); for _ in 0..60 { ilerlet(&d, &mut s, &duz, 1.0 / 120.0, 0.0); } vurul(&mut s, 0.0, b_, sol, v3(0.0, 0.0, -5.6)); let (mut e, mut dz) = (V3::SIFIR, 0f32); for _ in 0..120 { ilerlet(&d, &mut s, &duz, 1.0 / 120.0, 0.0); if s.burk.boy() > e.boy() { e = s.burk; } dz = dz.max(s.diz); } println!("bölge {b_} sol {sol}: en çok öne/arkaya {:.1}°, burulma {:.1}°, diz {:.0} mm, 1 s sonra {:.2}°", e.x * 57.3, e.y * 57.3, dz * 1e3, s.burk.boy() * 57.3); if b_ == 0 || b_ == 2 { assert!(e.x < -0.02); } if b_ == 4 { assert!(e.y.abs() > 0.05 && (e.y > 0.0) == sol); } if b_ == 5 { assert!(dz > 0.01); } assert!(s.burk.boy() < 0.01); } }
     /// Hazır parmak tablosu, tam çözümle aynı eli verir.
     #[test] fn uzak_parmak() { let kv = Kavramalar::kur(); let mut a = Poz::BOS; let mut c = Poz::BOS; let d = Durum::default(); let mut s = Beden::default(); for _ in 0..30 { ilerlet(&d, &mut s, &duz, 1.0 / 60.0, 0.0); } poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut a); s.uzak = true; poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut c); let e = (0..KEMIK).map(|k| (a.p[k] - c.p[k]).boy()).fold(0.0, f32::max); println!("uzak eldeki en büyük fark {:.1} mm", e * 1e3); assert!(e < 0.012); }
+    /// Dinlenen duruş: leğen 2-5° yana düşer ve 3-7° öne devrilir, sağ (yük taşıyan) kalça yüksektir; nişan alınca duruş toparlanır.
+    #[test] fn durus_dogal() {
+        let kv = Kavramalar::kur(); let ol = |nis: f32| { let d = Durum { nisan: nis, ..Durum::default() }; let mut s = Beden::default(); let mut z = Poz::BOS; for _ in 0..120 { ilerlet(&d, &mut s, &duz, 1.0 / 60.0, 0.0); } poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut z); z };
+        let (a, n) = (ol(0.0), ol(1.0)); let egim = |z: &Poz| { let k = z.p[UPPERLEG01_R] - z.p[UPPERLEG01_L]; (k.y / k.boy()).asin() * 57.2958 }; let on = |z: &Poz| { let y = z.q[0].dn(v3(0.0, 0.0, 1.0)); -y.y.asin() * 57.2958 };
+        let omuz = |z: &Poz, k: usize| z.p[SPINE01].y - z.p[k].y; let dus = [omuz(&a, UPPERARM01_L) - omuz(&n, UPPERARM01_L), omuz(&a, UPPERARM01_R) - omuz(&n, UPPERARM01_R)];
+        println!("dinlenirken leğen yana {:.1}° (nişanda {:.1}°), öne {:.1}°; omuz nişana göre {:.0} / {:.0} mm aşağıda", egim(&a), egim(&n), on(&a), dus[0] * 1e3, dus[1] * 1e3);
+        assert!((2.0..5.0).contains(&egim(&a)) && egim(&n).abs() < 1.5 && (3.0..7.0).contains(&on(&a)) && dus.iter().all(|x| *x > 0.005));
+    }
+    /// Soluk dalgası karından göğse çıkar: yarı solukta alt omur yolunun daha büyük payını almıştır; soluk omuzu kaldırır, ayağı oynatmaz.
+    #[test] fn soluk_dalgasi() {
+        let kv = Kavramalar::kur(); let d = Durum::default(); let mut s = Beden::default(); for _ in 0..120 { ilerlet(&d, &mut s, &duz, 1.0 / 60.0, 0.0); } let al = |so: f32| { let mut z = Poz::BOS; poz(&d, &s, &kv, &[0.0; 12], so, 6.0, &mut z); z }; let (a, y, t) = (al(0.0), al(0.5), al(1.0));
+        let ac = |z: &Poz, k: usize| { let q = a.q[k].ters() * z.q[k]; 2.0 * v3(q.x, q.y, q.z).boy().min(1.0).asin() }; let pay: Vec<f32> = [SPINE05, SPINE04, SPINE03, SPINE02, SPINE01].iter().map(|k| ac(&y, *k) / ac(&t, *k)).collect(); let kal = [(t.p[CLAVICLE_L] - a.p[CLAVICLE_L]).boy(), (t.p[UPPERARM01_L] - a.p[UPPERARM01_L]).boy()]; let ayak = (t.p[FOOT_L] - a.p[FOOT_L]).boy().max((t.p[FOOT_R] - a.p[FOOT_R]).boy()); let ara = (y.p[UPPERARM01_L] - a.p[UPPERARM01_L]).boy() / kal[1];
+        println!("soluk: yarıda omur payları {pay:.2?}, köprücük {:.1} mm, omuz {:.1} mm (yarı solukta %{:.0}), ayak {:.3} mm", kal[0] * 1e3, kal[1] * 1e3, ara * 100.0, ayak * 1e3);
+        assert!(pay.windows(2).all(|w| w[0] > w[1]) && kal[1] > 0.0015 && kal[1] < 0.02 && ara < 0.5 && ayak < 1e-4);
+    }
+    /// Dipçik omuz cebinde: hazırda, nişanda, çömelikte, eğilmede, yukarı ve aşağı bakışta dipçik tabanı, köprücükle birlikte oynayan göğüs-omuz çukurundan ölçülür. Ayakta düz nişanda en çok 45 mm (kumaş, yelek ve dolgu payı), en zor duruşta 70 mm.
+    #[test] fn dipcik_omuzda() {
+        let kv = Kavramalar::kur(); let mut z = Poz::BOS; let mut en = [0f32; 2]; let mut dik = 9f32;
+        for nis in [0.0, 1.0] { for comel in [0.0, 1.0] { for egil in [-1.0, 0.0, 1.0] { for pitch in [-0.5, 0.0, 0.5] { let d = Durum { nisan: nis, comel, egil, pitch, ..Durum::default() }; let mut s = Beden::default(); for _ in 0..60 { ilerlet(&d, &mut s, &duz, 1.0 / 60.0, 0.0); } poz(&d, &s, &kv, &[0.0; 12], 0.0, 6.0, &mut z);
+let cl = CLAVICLE_R; let c = z.p[cl] + z.q[cl].dn(v3(-0.100, 1.462, 0.125) - b(cl)); let f = z.q[SILAH].ters().dn(c - z.p[SILAH]) - v3(0.0, 0.0, -0.258); let f = v3(f.x, f.y - f.y.clamp(-0.034, 0.064), f.z) * 1e3;  let e = &mut en[nis as usize]; *e = e.max(f.boy() * 1e-3); if nis > 0.5 && comel + egil.abs() + pitch.abs() == 0.0 { dik = f.boy() * 1e-3; } } } } }
+        println!("dipçik ile omuz cebi arası en çok: hazırda {:.0} mm, nişanda {:.0} mm (düz duruşta {:.0} mm)", en[0] * 1e3, en[1] * 1e3, dik * 1e3); assert!(en[0] < 0.05 && en[1] < 0.07 && dik < 0.045);
+    }
 }

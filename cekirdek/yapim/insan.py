@@ -203,7 +203,10 @@ F2, O2 = kucult(F4), kucult(O4)
 from scipy.ndimage import gaussian_filter as gf_
 kl_ = np.zeros((N, N)); kl_[MK] = np.minimum(yum_(1.9, 1.35, np.min([np.linalg.norm((p - c) * [.8, 1, .8], axis=1) / r for c, r in yari.values()], 0)), yum_(.0135, .0095, y - ey)); L2 = F2 @ [.3, .55, .15]; gm = (O2 > .5) & (kl_ > 0); ort_ = np.median(L2[gm]); iyi = (gm & (L2 > ort_ * .80)).astype(float); den = gf_(iyi, 14) + 1e-4; hed_ = np.stack([gf_(F2[..., k] * iyi, 14) / den for k in range(3)], 2); hed_[den < .02] = [np.median(F2[..., k][gm]) for k in range(3)]; kr_ = kl_ * np.clip((1 - L2 / np.maximum(hed_ @ [.3, .55, .15], 1e-3) - .06) / .12, 0, 1) * (O2 > .5); kr_ = gf_(kr_, 1.5)[..., None]; F2 = F2 * (1 - kr_) + hed_ * kr_; k4_ = np.kron(kr_[..., 0], np.ones((2, 2)))[..., None]; F4 = (F4 * (1 - k4_) + np.kron(hed_, np.ones((2, 2, 1))) * k4_).astype(np.float32); print('kirpik lekesi giderilen piksel', int((kr_ > .5).sum()))
 fo, ok_ = F2[MK].astype(float), O2[MK].astype(float); lum = fo @ [.3, .55, .15]
-kir_ = (fo[:, 0] - fo[:, 1]) / (fo.sum(1) + 1e-3); dudF = np.clip((kir_ - .27) / .10, 0, 1) * (ax < mw + .004) * (abs(y - my) < .019) * (z > ez - .03) * yuz; dudak = np.where(ok_ > .5, dudF, dudak)
+kir_ = (fo[:, 0] - fo[:, 1]) / (fo.sum(1) + 1e-3); dudF = np.clip((kir_ - .27) / .10, 0, 1) * (ax < mw + .004) * (abs(y - my) < .019) * (z > ez - .03) * yuz; olc = my + .0036 + .10 * ax   # fotoğraftaki gerçek dudak sınırı (ağız çizgisinden 3-4 mm yukarıda)
+dudF *= np.where(ax < .010, np.clip((olc + .0004 - y) / .0012 + .5, 0, 1), 1); dudak = np.where(ok_ > .5, dudF, dudak)   # burun oluğundaki kızarıklık dudak değildir
+# burun oluğu: taramadaki kırmızı yama ve parlak kenarı, çevresindeki deri tonuna çekilir (ayrıntı ve gözenek kalır)
+ol_y = np.zeros((N, N)); ol_y[MK] = yum_(.0065, .0048, ax) * yum_(.0002, .0014, y - olc) * yum_(.0130, .0090, y - olc) * (z > ez - .03) * yuz; cev_ = np.zeros((N, N)); cev_[MK] = (kir_ < .24) * (ax < .016) * (y > olc + .0010) * (y < olc + .013) * (z > ez - .03) * (ok_ > .5); dn_ = gf_(cev_, 22) + 1e-5; ton_ = np.stack([gf_(F2[..., k] * cev_, 22) / dn_ for k in range(3)], 2); kn_ = np.stack([gf_(F2[..., k], 1.1) for k in range(3)], 2); or_ = np.clip(ton_ / np.maximum(kn_, 1e-3), .4, 2.5) ** (ol_y * (dn_ > .02))[..., None]; F2 = F2 * or_; F4 = (F4 * np.kron(or_, np.ones((2, 2, 1)))).astype(np.float32); print('burun oluğu düzeltilen piksel', int((ol_y > .5).sum()))
 mel = .118 + .018 * g1 + .012 * g2; hb = .122 + .026 * fbm(p + 5, 60, 3) + .040 * g2 + .020 * fbm(p + 8, 140, 3)
 hb += .045 * G(.043, ey - .04, .021) + .065 * G(0, by_, .014) + .02 * G(0, ey + .055, .05, .02) + .035 * G(ex, ey - .002, .022, .012) + .09 * np.exp(-((ax - .078) / .014) ** 2) * (z < ez - .05) * yuz; mel += .022 * G(ex, ey - .012, .017, .007) + .012 * G(ex, ey + .006, .02, .008)
 cil = np.zeros(len(p))   # çil ve ben: yalnız yanak, burun, el sırtı
@@ -373,13 +376,16 @@ def sac(adet, tutam, mask, seg, en, sinif):
     serit(P_, en * rs.uniform(.75, 1.25, adet) * (.22 + .78 * yog), w0, None, 0, .30 + .30 * yum(ez - .035, ez - .005, p0[:, 2]) + .35 * (1 - yog) * (1 - .0), np.clip(.5 + .30 * rs.normal(0, 1, tutam)[ki] * .5 + rs.normal(0, .10, adet), 0, 1), bir_(n0), sinif)
 sac(9500, 420, lambda p: sacli(p) * (ustluk(p) > .35), 6, .00024, 1)
 sac(9900, 900, lambda p: sacli(p) * (ustluk(p) <= .5), 3, .00013, 1)
-ince_kil = lambda p: (sacli(p) > .015) * (1 - yum(.30, .85, sacli(p))); sac(3400, 700, ince_kil, 3, .000085, 4)   # saç çizgisindeki ince, kısa ayva tüyleri: sınır birden başlamaz
+ince_kil = lambda p: (sacli(p) > .015) * (1 - yum(.30, .85, sacli(p))); sac(7600, 1500, ince_kil, 3, .000074, 4)   # saç çizgisindeki ince, kısa ayva tüyleri: sınır birden başlamaz
 # iç dolgu: saçın yarı yüksekliğinde kapalı bir yüzey; tellerin arasından deri görünmez, uzak kademelerde saçın hacmi budur
 ortu = lambda p: yum(.10, .95, sacli(p)) * yum(.007, .016, uzunluk(p)); qm = ortu(SV)[q1].max(1) > .02; ku_, kq = sik(q1[qm]); kv = SV[ku_]; ke_ = np.sort(np.stack([kq, np.roll(kq, -1, 1)], 2).reshape(-1, 2), 1); kE, kc = np.unique(ke_, axis=0, return_counts=True); kn_y = np.unique(kE[kc == 1]); uz_ = cKDTree(kv[kn_y]).query(kv)[0]
 KH = yukseklik(kv) * .60 * np.clip(uz_ / .026, 0, 1) ** 1.1 + .0003; kv2, kn2 = kv + SN[ku_] * KH[:, None], None; kn2 = normal(kv2, kq); ot = okt(bir_(teg(tarak(kv), SN[ku_])))
 ekle(kv2, kn2, uc(kq), np.stack([ortu(kv), np.clip(uzunluk(kv) * .4 / .09, 0, 1)], 1), SW[ku_], 2, np.clip(.30 + KH * 12, 0, .75), ot[:, 0], ot[:, 1], None, None, .5, 2)
 def kasyon(p, n): s = np.sign(p[:, :1]); a = np.abs(p[:, 0]); y_ = np.interp(a, [.012, .022, .05], [.80, .12, -.34]); return teg(np.stack([s[:, 0] * np.interp(a, [.012, .022], [.35, 1]), y_ + (kasy(a) - p[:, 1]) * 90, 0 * a], 1), n) + n * .16
-tel(lambda p: sakalli(p) * yum(my + .03, my - .02, p[:, 1]) ** .3 * .9, 5600, lambda p: np.full(len(p), .0011), .000030, lambda p, n: teg(np.stack([0 * p[:, 0], np.full(len(p), -1.), np.full(len(p), .1)], 1), n) + n * .55, 2, 1, .0)   # kirli sakal: çene, boğaz ve üst dudakta aşağı yatan kısa kıllar
+dudaksiz = lambda p: 1 - (abs(p[:, 0]) < mw + .003) * (p[:, 1] < my + .0052) * (p[:, 1] > my - .0118)   # dudağın üstünde ve ağız çizgisinde kıl bitmez
+tel(lambda p: dudaksiz(p) * sakalli(p) * yum(my + .03, my - .02, p[:, 1]) ** .3 * .9, 5600, lambda p: np.full(len(p), .0011), .000030, lambda p, n: teg(np.stack([0 * p[:, 0], np.full(len(p), -1.), np.full(len(p), .1)], 1), n) + n * .55, 2, 1, .0)   # kirli sakal: çene, boğaz ve üst dudakta aşağı yatan kısa kıllar
+asagi_ = lambda p, n: teg(np.stack([.10 * np.sign(p[:, 0]), np.full(len(p), -1.), np.full(len(p), .16)], 1), n) + n * .42
+tel(lambda p: dudaksiz(p) * sakalli(p) ** 1.35 * yum(my + .032, my - .01, p[:, 1]) ** .25, 8600, lambda p: np.full(len(p), .0023), .000046, asagi_, 3, 1, .25)   # ikinci kat: çene çizgisi, favori ve bıyıkta daha uzun, daha kalın, aşağı yatan kıllar
 tel(lambda p: kasli(p) ** 1.6, 1500, lambda p: np.full(len(p), .0066), .000058, kasyon, 3, 1, .1)
 bvhS = BVHTree.FromPolygons([tuple(a) for a in SV], [tuple(int(i) for i in f) for f in q1])
 for s, D_ in zip('lr', 'LR'):   # kirpik
