@@ -370,3 +370,18 @@ Oyuncu "oyun hâlâ kasıyor" dedi. Aynı bilgisayarda iki ekran kartı var: Chr
 | Açılışta kademe sınırı 13 → 10 ms, dört ölçümün en iyisi | Lobi karesinde asker ve silah yok, maç daha ağır; tek gürültülü ölçüm NVIDIA'da Gar'ı %66 çözünürlükte başlatıyordu | Intel, ölçek 1,5: Liman 60,2, Gar 59,9 kare/sn. NVIDIA'da Gar tam kalitede 60,1 |
 
 Telefonda ve çevrimiçi maçta ölçülmedi. Boş önbellekte sayfanın açılışı bu bilgisayarda 9-15 sn sürüyor; bu tur ele alınmadı.
+
+## 28. tur: ilk görülende donma, susan silah, kalite
+
+Oyuncu "5v5'te açılışta ve rakip görünce donuyor, fare basılıyken silah atmayı bırakıyor" dedi ve kalitenin düşüp düşmediğini sordu. Düşebiliyordu: açılıştaki ölçüm derleme sürerken yapıldığı için NVIDIA'da oyunu %66 çözünürlükte, Intel'de %52 çözünürlük ve düz malzemeyle başlattığı görüldü. 27. turun 10 ms sınırı bunu sıklaştırdı.
+
+| Karar | Neden | Ölçü (önce → sonra; 5v5, Liman, 1920×945) |
+|---|---|---|
+| Bütün hazırlık yükleme ekranında (`hazirlik`): paralel derleme, dört kılık, üç uzaklık, bütün silahlar bir kez çizilir | İlk çizim ekran kartını bekletiyordu; yaklaşan askerin yakın modeli de o an üretiliyordu | Açılışta derleme beklemesi 10,2 → 1,5 sn |
+| Kademe, hazırlıktan sonra maç sahnesiyle ölçülür (ortanca, 14 ms sınırı) | Boş ve soğuk ölçüm güçlü kartı yavaş sanıyordu | Çözünürlük NVIDIA %66 → %100, Intel %52 → %100; ikisi de 60 kare/sn |
+| Askerin ve elin sınır küresi elle verilir | three.js ilk görülen askerin bütün köşelerini geziyordu | Maç başında 82 ms → yok |
+| Ses düzeneği yükleme ekranında kurulur (`ses.kur`) | "Botlarla oyna" tıklamasını çeyrek saniye bekletiyordu | Tıklama 325 → 45 ms |
+| Göstergelerin her hâli yükleme ekranının ardında bir kez boyanır (`hudProva`, kopya üstünde) | Chrome yazı, halka ve hasar göstergesini ilk göründüğü an derliyordu; şarjör bitince ve yeniden ateşe başlarken duruyordu. Göstergeler gizlenince takılma kayboluyordu | Gar 5v5: 50-270 ms'lik duruşlar → 5 maçta 50 ms üstü yok |
+| Ölünce ve doğunca basılı tuşlar unutulmaz (`birak`) | `loose()` fareyi de WASD'yi de bıraktırıyordu | Tuş basılıyken doğunca 2,5 sn'de 0 → 22 mermi, 0 → 12,4 m yol |
+
+Şarjör bitince 2,4 saniyelik doldurma (Tüfek) kuraldır, değişmedi. Telefonda ve çevrimiçi maçta ölçülmedi.

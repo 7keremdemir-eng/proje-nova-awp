@@ -16,7 +16,8 @@ function play(kind, to, t, gain = 1, rate = 1) { const n = pick(kind), b = n && 
 /** Kaydın en güçlü anı 'an' zamanına denk gelir: şarjörün oturduğu tık, elin oturduğu kareyle aynı anda duyulur */
 function tam(kind, to, an, gain, rate = 1) { const n = pick(kind), b = n && buffer(n); if (!b) return null; const s = A.createBufferSource(), g = A.createGain(), t = an - peak.get(n) / rate, now = A.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); g.connect(to); s.start(Math.max(t, now), Math.max(0, now - t) * rate); return { s, g }; }
 
-export function wake() {
+/** Ses düzeneğini kurar (çeyrek saniye sürer). Yükleme ekranında çağrılır; ses yine ilk dokunuşta açılır */
+export function kur() {
   if (!A) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     const c = A.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 8; c.ratio.value = 5; c.attack.value = .002; c.release.value = .12; const end = A.createGain(); end.gain.value = .82; out = A.createGain(); out.gain.value = level; fil = A.createBiquadFilter(); fil.type = 'lowpass'; fil.frequency.value = 20000; fil.Q.value = .3; kis = A.createGain(); out.connect(kis); kis.connect(fil); fil.connect(c);
@@ -30,8 +31,9 @@ export function wake() {
     // Kapalı yerin iki yankısı: küçük oda kısa ve parlak, salon uzun ve koyu. Bulunulan yere göre aralarında geçilir
     const yanki = (sn, son, koyu, donus) => { const n = A.sampleRate * sn | 0, b = A.createBuffer(2, n, A.sampleRate); for (let k = 0; k < 2; k++) { const e = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const t = i / A.sampleRate; y += ((rand() * 2 - 1) - y) * Math.max(.06, koyu - t * koyu * .8); e[i] = t < .004 ? 0 : y * Math.exp(-t / son) * .55; } for (const [t, a] of donus) { const i0 = (t + k * .0017) * A.sampleRate | 0; for (let i = 0; i < 60 && i0 + i < n; i++) e[i0 + i] += a * (rand() * 2 - 1) * (1 - i / 60); } } const c = A.createConvolver(), g = A.createGain(); c.buffer = b; g.gain.value = 0; room.connect(c); c.connect(g); g.connect(out); return g; };
     gKucuk = yanki(.45, .085, .62, [[.009, .5], [.016, .42], [.027, .3]]); gSalon = yanki(1.3, .27, .42, [[.021, .4], [.038, .34], [.061, .26], [.09, .18]]);
-  } if (A.state !== 'running') A.resume().catch(() => {});
+  }
 }
+export function wake() { kur(); if (A && A.state !== 'running') A.resume().catch(() => {}); }
 export function volume(v) { level = v; if (out) out.gain.value = pat.gain.value = v; }
 export function ear(p, y) { pos = p; yaw = y; if (!fizik || !A || A.currentTime - odaT < .25) return; odaT = A.currentTime; const o = fizik.oda(p), b = Math.min(1, Math.max(0, (o.boy - 2.5) / 5)); ici = o.ic; const q = (g, v) => g.gain.setTargetAtTime(v, odaT, .12); q(gAcik, o.ic ? .1 : .5); q(gKucuk, o.ic * (1 - b) * .6); q(gSalon, o.ic * b * .62); }
 /** Sesin yolunu hesaplayan işlevler oyundan gelir (oyun.js: engel, dolas, oda) */
