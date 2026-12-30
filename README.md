@@ -73,6 +73,7 @@ Damada en alt iki ayar bu ölçüyle ayrılmıyor, bu yüzden tek düzey sayıl�
 - `saha/tus.js`: klavye ve fare atamaları, varsayılanlar.
 - `saha/gorunum.js`: askerler, silahlar, efektler ve kamera. Silahlar `saha/silah.bin`, asker bedeni `futbol/oyuncu.bin` dosyasından gelir.
 - `saha/ses.js`: ses. Kayıtlar `saha/ses.bin` içindedir; mesafe, duvar ve yankı çalışırken eklenir.
+- Tüfekler: Bozkır, Kartal ve Fısıltı yakınlaştırmaz; Şahin ve Kurt'un 2x dürbünü vardır. Değerleri ve mermi başına geri tepme desenleri `oyun.js` içindeki `GUNS` tablosundadır. Seri atan silahların serisi normal tutuşta da dürbündeki kadar düzenlidir. Bu beş model `saha/yapim/silah_tufek.py` ile çizilir (Blender'ın `bpy` paketi gerekir): `python silah_tufek.py silah.bin silah2.bin silah2-ao.bin`. Seçim resimlerini `silah_resim.py` üretir.
 - `saha/NOTLAR.md`: oyun taramalarının maddeleri (silah, tuşlar, harita); hangi kararın nereden geldiği.
 - `saha/ag.js`: telefonlar arası bağlantı. `saha/ana.js`: kontroller (dokunma, klavye, oyun kolu), lobi, göstergeler, son vuruş tekrarı, karne ve maç akışı.
 

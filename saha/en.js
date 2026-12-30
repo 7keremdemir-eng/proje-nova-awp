@@ -111,7 +111,7 @@ Arkadaşına meydan oku|Challenge a friend
 Link kopyalandı|Link copied
 Link kopyalandı.|Link copied.
 Meydan okuma linki|Challenge link
-Haritadaki 12 hedefi en kısa sürede vur. Her hedef tek isabette düşer, sıra serbesttir. Süre ilk adımında başlar. Silahların Tüfek ve Tabanca.|Hit the 12 targets on the map as fast as you can. Each falls in one hit, in any order. The clock starts with your first step. You carry the Rifle and the Pistol.
+Haritadaki 12 hedefi en kısa sürede vur. Her hedef tek isabette düşer, sıra serbesttir. Süre ilk adımında başlar. Silahların Bozkır ve Tabanca.|Hit the 12 targets on the map as fast as you can. Each falls in one hit, in any order. The clock starts with your first step. You carry the Steppe and the Pistol.
 Parkurlar|Courses
 Koşulmadı|Not run yet
 koşulmadı|not run yet
@@ -193,7 +193,11 @@ Sarı|Yellow
 Turkuaz|Turquoise
 Pembe|Pink
 Geri|Back
-Her mesafede güvenilir.|Reliable at any distance.
+Kafadan tek mermi; serisi sert teper.|One shot to the head; kicks hard when sprayed.
+Hızlı atar, serisi kolay tutulur.|Fires fast, easy to control.
+Susturuculu: sesi az, izi yok. 20 mermi.|Silenced: quiet, no tracers. 20 rounds.
+Dürbünlü; yakınlaştırınca çok isabetli.|Scoped; very accurate when zoomed.
+Dürbünlü; yavaş atar, sert vurur.|Scoped; fires slowly, hits hard.
 Dibinde tek atış, uzakta etkisiz.|One shot up close, useless far away.
 Gövdeden tek atış; ağır ve yavaş.|One shot to the body; heavy and slow.
 Yakında en hızlı, uzakta zayıflar.|Fastest up close, weaker far away.
@@ -443,7 +447,11 @@ Batı yükleme yolu|West loading road
 Doğu yükleme yolu|East loading road
 Güney meydanı|South square
 Kuzey meydanı|North square
-Tüfek|Rifle
+Bozkır|Steppe
+Kartal|Eagle
+Fısıltı|Whisper
+Şahin|Falcon
+Kurt|Wolf
 Pompalı|Shotgun
 Makineli|SMG
 Tabanca|Pistol

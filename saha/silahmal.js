@@ -25,7 +25,7 @@ export function deriEk(m, k = 9) { m.customProgramCacheKey = () => 'deri'; m.onB
 /** Parçaları birleştirir: [geometri, matris, renk, kat] */
 export function katla(weld, l) { const g = weld(l), n = g.attributes.position.count, a = new Float32Array(n * 2); let i = 0; for (const [q, , , k = 2] of l) for (let j = 0; j < q.attributes.position.count; j++, i++) { a[i * 2] = k; a[i * 2 + 1] = 1; } g.setAttribute('mal', new T.BufferAttribute(a, 2)); return g; }
 // Tetiklerin gövde ağındaki yeri: [y alt, y üst, z ön, z arka] (silahın kendi ekseni, metre)
-const TETIK = { 0: [.017, .040, -.068, -.050], 1: [-.029, .005, -.064, -.039], 2: [-.019, .014, -.056, -.044], 3: [.004, .039, -.089, -.071], 4: [.034, .059, -.061, -.040], 9: [.002, .035, -.083, -.073], 10: [.020, .046, -.071, -.053], 11: [.002, .029, -.053, -.031] };
+const TFK = [.017, .0402, -.0685, -.0555], TETIK = { 0: TFK, 12: TFK, 13: TFK, 14: TFK, 15: TFK, 1: [-.029, .005, -.064, -.039], 2: [-.019, .014, -.056, -.044], 3: [.004, .039, -.089, -.071], 4: [.034, .059, -.061, -.040], 9: [.002, .035, -.083, -.073], 10: [.020, .046, -.071, -.053], 11: [.002, .029, -.053, -.031] };
 /** Tetiği gövdeden ayırır: [gövde, tetik, tetiğin dönme yeri] ya da null */
 export function tetikAyir(g, no) {
   const k = TETIK[no]; if (!k) return null; const p = g.attributes.position, I = g.index.array, a = [], b = [], ic = i => Math.abs(p.getX(i)) < .0062 && p.getY(i) > k[0] && p.getY(i) < k[1] && p.getZ(i) > k[2] && p.getZ(i) < k[3]; for (let i = 0; i < I.length; i += 3) (ic(I[i]) && ic(I[i + 1]) && ic(I[i + 2]) ? b : a).push(I[i], I[i + 1], I[i + 2]); if (!b.length) return null;

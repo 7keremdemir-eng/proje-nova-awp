@@ -1,6 +1,6 @@
 // Saha: kurulan bombanın modeli. Bez sarılı kalıplar, kayışlar, vidalı denetim kutusu, gömme ekran, basınca inen on tuş, kablolar ve anten.
 import * as T from './three.module.min.js';
-import { silahMal, katla } from './silahmal.js?v=1';
+import { silahMal, katla } from './silahmal.js?v=2';
 const at = (x, y, z, rx = 0, ry = 0, rz = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(1, 1, 1)), C = (r, l, n = 12, r2 = r) => new T.CylinderGeometry(r2, r, l, n);
 /** Köşesi yuvarlak kutu */
 const R = (w, h, d, r = .006) => { const g = new T.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, H = [w / 2 - r, h / 2 - r, d / 2 - r]; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], e = v.map(x => Math.abs(x) > .49 ? Math.sign(x) : 0), l = Math.hypot(...e); p.setXYZ(i, ...v.map((x, k) => Math.sign(x) * H[k] + e[k] / l * r)); n.setXYZ(i, e[0] / l, e[1] / l, e[2] / l); } return g; };
