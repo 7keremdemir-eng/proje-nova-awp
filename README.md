@@ -92,6 +92,10 @@ Saha'nın bu kopyasına eklenen moddur: lobide Oyun bölümünden **AWP** seçil
 
 **Herkes tek AWP**, aynı kuralların takımsız hâlidir (deathmatch): herkes rakip, kişi sınırı yok (linke tıklayan maç sürerken de girer; oda tenhaysa botlar 2, 4, 6 ya da 10 kişiye tamamlar), vurulan 2,6 saniye sonra haritanın herhangi bir yerinde döner. Hedef 10, 15 ya da 20 öldürme, en çok 5 dakika. Herkes tek'in harita listesinde AWP India seçilince de bu mod oynanır.
 
+**AWP dürbünü** iki kademelidir: nişan tuşuna (sağ tık, telefonda ⊕) ilk basış 2x, ikinci basış 8x yakınlaştırır, üçüncüsü kapatır. Atıştan sonra aynı kademeye döner. Dürbün kapalıyken AWP ve Menzilli'de nişangâh görünmez.
+
+**Nişangâh** (Ayarlar, Nişangâhı ayarla) CS2'deki gibi kurulur: sabit ya da dinamik, uzunluk, kalınlık, boşluk, dış çizgi, görünürlük, orta nokta, T biçimi, renk. CS2'nin paylaşma kodu yapıştırılabilir (`CS…` ve eski `CSGO-…`), kendi ayarın da koda çevrilir. Hesaplar `saha/nisan.js` içindedir; kodun bayt düzeni [csgo-sharecode](https://github.com/akiver/csgo-sharecode) belgelerinden alındı.
+
 **Kişi sınırı.** Takımsız modların hepsinde (Herkes tek, Herkes tek AWP, Silah yarışı) sınır yoktur; takımlı modlarda en çok 10 kişi oynar. Oyunun sunucusu olmadığı için bütün oyuncuların konumunu odayı kuran yollar: dört misafirden sonra saniyede 30, on birden sonra 20 kez. Kalabalık odayı bilgisayarı ve yükleme hızı en iyi olan kurmalıdır.
 
 **Sohbet.** Odada, sol alttaki küçük kutuda. Bilgisayarda Enter ya da Y açar, Enter yollar, Esc kapatır; telefonda menünün altındaki düğme. Ölüyken de yazılır. Yazarken klavye oyuna gitmez, maç sürer. Mesajı kuran dağıtır: en çok 100 harf, kişi başına saniyede bir; hiçbir yere kaydedilmez.

@@ -260,6 +260,36 @@ Nişanı aç/kapat yap|Toggle aim
 Ham fare girişi (ivmesiz)|Raw mouse input (no acceleration)
 Tuşları değiştir|Change keys
 Nişangâh|Crosshair
+Nişangâhı ayarla|Adjust crosshair
+Hazır|Presets
+Klasik|Classic
+Nokta|Dot
+Artı|Plus
+Biçim|Style
+Sabit|Static
+Dinamik|Dynamic
+Yürürken, zıplarken ve ateş ederken açılır.|Opens up while you move, jump and shoot.
+Hep aynı durur. Hareket ederken saçılma yine olur, yalnız gösterilmez.|Always stays the same. Spread still applies while moving, it is just not shown.
+Uzunluk|Length
+Kalınlık|Thickness
+Boşluk|Gap
+Dış çizgi|Outline
+yok|none
+Görünürlük|Opacity
+Orta nokta|Center dot
+T biçimi (üst çizgi yok)|T style (no top line)
+Rakibin üstündeyken kızarsın|Turn red over an enemy
+Renk|Color
+Kırmızı|Red
+CS2 kodu|CS2 code
+CS2’de nişangâh ayarlarındaki paylaşma kodunu buraya yapıştır. Eski CSGO- kodları da olur.|Paste the share code from your CS2 crosshair settings here. Old CSGO- codes work too.
+Uygula|Apply
+Kodumu kopyala|Copy my code
+Nişangâh koddan alındı.|Crosshair loaded from the code.
+Kod tanınmadı. Baştan sona kopyaladığından emin ol.|Code not recognized. Make sure you copied all of it.
+Kod kopyalandı.|Code copied.
+Kodu elle kopyala.|Copy the code by hand.
+AWP ve Menzilli’de nişangâh çıkmaz, dürbün kullanılır. AWP’de nişan tuşu sırayla 2x, 8x yakınlaştırır ve kapatır.|The AWP and the marksman rifle have no crosshair, use the scope. On the AWP the aim button cycles 2x, 8x and off.
 Küçük|Small
 Orta|Medium
 Büyük|Large
