@@ -94,6 +94,8 @@ Saha'nın bu kopyasına eklenen moddur: lobide Oyun bölümünden **AWP** seçil
 
 **AWP dürbünü** iki kademelidir: nişan tuşuna (sağ tık, telefonda ⊕) ilk basış 2x, ikinci basış 8x yakınlaştırır, üçüncüsü kapatır. Atıştan sonra aynı kademeye döner. Dürbün kapalıyken AWP ve Menzilli'de nişangâh görünmez.
 
+**Sürüm.** Sayfa açılınca ve sekmeye dönünce sunucudaki sürüme bakar; yenisi çıktıysa lobideyken kendini yeniler. Açık olan sürüm Ayarlar'ın en altında yazar. Bunun çalışması için `ana.js` her değiştiğinde `saha.html`'deki `ana.js?v=` artırılmalıdır.
+
 **Nişangâh** (Ayarlar, Nişangâhı ayarla) CS2'deki gibi kurulur: sabit ya da dinamik, uzunluk, kalınlık, boşluk, dış çizgi, görünürlük, orta nokta, T biçimi, renk. CS2'nin paylaşma kodu yapıştırılabilir (`CS…` ve eski `CSGO-…`), kendi ayarın da koda çevrilir. Hesaplar `saha/nisan.js` içindedir; kodun bayt düzeni [csgo-sharecode](https://github.com/akiver/csgo-sharecode) belgelerinden alındı.
 
 **Kişi sınırı.** Takımsız modların hepsinde (Herkes tek, Herkes tek AWP, Silah yarışı) sınır yoktur; takımlı modlarda en çok 10 kişi oynar. Oyunun sunucusu olmadığı için bütün oyuncuların konumunu odayı kuran yollar: dört misafirden sonra saniyede 30, on birden sonra 20 kez. Kalabalık odayı bilgisayarı ve yükleme hızı en iyi olan kurmalıdır.
