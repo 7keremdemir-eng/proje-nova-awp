@@ -47,11 +47,17 @@ let kulak = false; export const ear3 = v => { kulak = v; };
 function place(p, reach = 14, wall = false, cik = out, taban = 500) { const g = A.createGain(); if (!p) { g.connect(cik); g.son = g; return { g, d: 0, t: A.currentTime }; } const Y = wall && fizik ? yol3(p) : null, e = Y ? Y.e : wall ? 1 : 0; if (Y) p = Y.p; const dx = p[0] - pos[0], dz = p[2] - pos[2], u0 = Math.hypot(dx, p[1] - pos[1], dz) || .01, d = Y ? Y.d : u0, side = d < .5 ? 0 : (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / u0, l = A.createBiquadFilter(); l.type = 'lowpass'; const back = d > .5 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / u0 > .25 ? .6 : 1; l.frequency.value = Math.max(taban, 16000 / (1 + d * .06) * back * (1 - .84 * e)); g.gain.value = (1 - .38 * e) / (1 + Math.pow(d / reach, 1.7)); g.connect(l); if (kulak && A.createPanner && d > .5) { const s = A.createPanner(), f = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / u0, u = (p[1] - pos[1]) / u0; s.panningModel = 'HRTF'; s.distanceModel = 'linear'; s.rolloffFactor = 0; if (s.positionX) { s.positionX.value = side; s.positionY.value = u; s.positionZ.value = f; } else s.setPosition(side, u, f); l.connect(s); s.connect(cik); g.son = s; } else if (A.createStereoPanner) { const s = A.createStereoPanner(); s.pan.value = side * .85; l.connect(s); s.connect(cik); g.son = s; } else { l.connect(cik); g.son = l; } return { g, d, t: A.currentTime + d / SPEED }; }
 function hiss(to, t, len, type, f, f2, vol, q = .8) { const s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b); b.connect(g); g.connect(to); s.start(t, rand() * .5); s.stop(t + len + .02); birak(s, g, to); }
 function tone(to, t, len, type, f, f2, vol) { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g); g.connect(to); o.start(t); o.stop(t + len + .02); birak(o, g, to); }
-const ok = () => A && A.state === 'running', KIND = ['tufek', 'pompa', 'keskin', 'makineli', 'tabanca', , , 'keskin', 'tufek', 'tabanca'], PERDE = [1, 1, 1, 1, 1, 1, 1, 1.22, .84, .74];
+const ok = () => A && A.state === 'running', KIND = ['tufek', 'pompa', 'keskin', 'makineli', 'tabanca', , , 'keskin', 'tufek', 'tabanca', 'tufek', 'tufek', 'tufek', 'tufek'], PERDE = [.93, 1, 1, 1, 1, 1, 1, 1.22, .84, .74, 1.09, 1.2, 1.03, .97];
 
 let mine = null;
+/** Susturuculu tüfek: patlamanın tizi ve gövdesi kesilir, kısa bir üfleme ve mekanizmanın tıkırtısı kalır; yakında duyulur */
+function susturucu(p, wall) {
+  const { g, d, t } = place(p, 11, wall); if (p && d > 45) return; const k = p ? .8 : .62, r = .97 + rand() * .06, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; f.Q.value = .4; f.connect(g); const y = A.createGain(); y.gain.value = .3; f.connect(y); y.connect(room);
+  const n = play('tufek', f, t, k * .8, 1.2 * r); hiss(g, t, .07, 'bandpass', 2300 * r, 700, .42 * k, .7); tone(g, t, .06, 'triangle', 190, 70, .35 * k); if (p) return;
+  if (mine && t - mine.t < .3) mine.n.g.gain.setTargetAtTime(.2, t, .02); mine = n && { n, t }; hiss(g, t + .03, .02, 'bandpass', 3500 * r, 2800, .16, 5);
+}
 export function shot(w, p, wall) {
-  if (!ok()) return; if (w === 5) return swing(p); const { g, d, t } = place(p, 26, wall), far = p ? Math.min(1, Math.max(0, (d - 6) / 24)) : 0, r = (.97 + rand() * .06) * PERDE[w], k = p ? 1 : .8; g.connect(room);
+  if (!ok()) return; if (w === 5) return swing(p); if (w === 11) return susturucu(p, wall); const { g, d, t } = place(p, 26, wall), far = p ? Math.min(1, Math.max(0, (d - 6) / 24)) : 0, r = (.97 + rand() * .06) * PERDE[w], k = p ? 1 : .8; g.connect(room);
   const n = play(KIND[w], g, t, k * (1 - far * .75), r); if (p) play(KIND[w] + 'U', g, t, k * (.35 + far * 1.1), r);
   if (!n) { hiss(g, t, .015, 'highpass', 6500, 4200, .6 * k); hiss(g, t, .16, 'lowpass', 4000, 300, k); tone(g, t, .14, 'triangle', 220, 60, .8 * k); }
   // kısa namlu kaydı ince kalıyordu (tüfekten 10 dB kısık): gövdesi ayrı katmanla dolar
@@ -60,7 +66,7 @@ export function shot(w, p, wall) {
   if (p) return;
   // seri atışta önceki merminin kuyruğu çekilir, yenisi öne çıkar
   if (mine && t - mine.t < .3) mine.n.g.gain.setTargetAtTime(.22, t, .025); mine = n && { n, t };
-  if (w === 0 || w === 3 || w === 8) hiss(g, t + .035, .02, 'bandpass', 3300 * r, 2700, .12, 5);
+  if (w === 0 || w === 3 || w === 8 || w > 9) hiss(g, t + .035, .02, 'bandpass', 3300 * r, 2700, .12, 5);
   if (w === 1) play('pompaCek', g, t + .3, .6); if (w === 2) play('surgu', g, t + .32, .6);
 }
 /** Yakından geçen mermi: ses hızını aşan merminin çatlağı ve arkasından ıslığı */

@@ -339,19 +339,32 @@ export function strike(o, d, s, far) { const c = [s.p[0], s.p[1] + .9, s.p[2]], 
 // hiz taşıyanın yürüyüşü, pen tahta ya da ince sacın arkasında kalan pay, raise koşudan sonra silahı doğrultma süresi
 // pen: [namlu çıkış enerjisi (J), çam tahtada santimetre başına kayıp (J), sac çelikte milimetre başına kayıp (J)]; dayanağı KARARLAR.md 21. tur
 export const GUNS = [
-  { ad: 'Tüfek', dmg: 28, head: 4, mod: .86, near: 18, rate: 600, mag: 30, reload: 2.4, auto: true, aim: .19, hip: .95, ads: .08, bloom: .16, cool: 3.2, max: 1.8, run: 2.3, kick: [.58, .3], zoom: 1.35, hiz: 1, pen: [2010, 33, 315], raise: .15, n: 1, draw: .5 },
+  { ad: 'Bozkır', dmg: 28, head: 4, mod: .98, near: 0, rate: 600, mag: 30, reload: 2.5, auto: true, aim: .19, hip: .22, ads: .22, bloom: .16, cool: 3.2, max: 1.8, run: 4.6, kick: [.58, .3], zoom: 1, hiz: .98, pen: [2010, 33, 315], raise: .15, n: 1, draw: .5 },
   { ad: 'Pompalı', dmg: 15, head: 1.8, mod: .7, near: 7.5, rate: 76, mag: 6, reload: 0, shell: .5, auto: false, aim: .17, hip: 2.3, ads: 1.9, bloom: 0, cool: 3, max: 0, run: .8, kick: [2.8, .35], zoom: 1.15, hiz: 1.05, pen: [270, 20, 380], raise: .17, n: 9, draw: .6 },
   { ad: 'AWP', dmg: 112, head: 4, mod: .99, near: 0, rate: 41, mag: 5, reload: 3.6, auto: false, aim: .28, hip: 4.6, ads: .02, bloom: 0, cool: 3, max: 0, run: 6, kick: [3.2, .35], zoom: 4, hiz: .92, pen: [4700, 42, 330], raise: .2, n: 1, draw: .75 },
-  { ad: 'Makineli', dmg: 25, head: 2.6, mod: .76, near: 8, rate: 850, mag: 32, reload: 1.9, auto: true, aim: .15, hip: .8, ads: .25, bloom: .1, cool: 3.4, max: 1.5, run: 1.1, kick: [.4, .32], zoom: 1.2, hiz: 1.05, pen: [550, 21, 405], raise: .1, n: 1, draw: .38 },
+  { ad: 'Makineli', dmg: 25, head: 2.6, mod: .76, near: 8, rate: 850, mag: 32, reload: 1.9, auto: true, aim: .15, hip: .3, ads: .25, bloom: .1, cool: 3.4, max: 1.5, run: 1.1, kick: [.4, .32], zoom: 1.2, hiz: 1.05, pen: [550, 21, 405], raise: .1, n: 1, draw: .38 },
   { ad: 'Tabanca', dmg: 30, head: 3.5, mod: .85, near: 25, rate: 380, mag: 13, reload: 1.45, auto: false, aim: .13, hip: .7, ads: .12, bloom: .55, cool: 4.5, max: 2, run: 1, kick: [1.05, .3], zoom: 1.2, hiz: 1.08, pen: [480, 21, 405], raise: .07, n: 1, draw: .25 },
   { ad: 'Bıçak', dmg: 34, back: 76, stab: 55, stabBack: 153, stabRate: 60, head: 1, mod: 1, near: 9, rate: 120, mag: 1, reload: 0, auto: true, aim: .15, hip: 0, ads: 0, bloom: 0, cool: 3, max: 0, run: 0, kick: [0, 0], zoom: 1, hiz: 1.14, pen: null, raise: 0, n: 1, draw: .3, reach: 2 }
   // 6 numara bombanındır (PATLAMA), burada boş kalır
 ];
 GUNS[7] = { ad: 'Menzilli', dmg: 51, head: 2.2, mod: .96, near: 32, rate: 205, mag: 12, reload: 2.6, auto: false, aim: .24, hip: 2.6, ads: .04, bloom: .5, cool: 2.4, max: 1.6, run: 3.4, kick: [1.5, .4], zoom: 2.4, hiz: .96, pen: [3400, 33, 315], raise: .18, n: 1, draw: .6 };
-GUNS[8] = { ad: 'Ağır', dmg: 29, head: 3, mod: .88, near: 20, rate: 680, mag: 75, reload: 4.6, auto: true, aim: .33, hip: 2.1, ads: .16, bloom: .07, cool: 2.2, max: 1.2, run: 3.2, kick: [.5, .38], zoom: 1.3, hiz: .86, pen: [2100, 33, 315], raise: .24, n: 1, draw: .85 };
+GUNS[8] = { ad: 'Ağır', dmg: 29, head: 3, mod: .88, near: 20, rate: 680, mag: 75, reload: 4.6, auto: true, aim: .33, hip: .3, ads: .16, bloom: .07, cool: 2.2, max: 1.2, run: 3.2, kick: [.5, .38], zoom: 1.3, hiz: .86, pen: [2100, 33, 315], raise: .24, n: 1, draw: .85 };
 GUNS[9] = { ad: 'Magnum', dmg: 54, head: 2.4, mod: .8, near: 14, rate: 165, mag: 7, reload: 2.1, auto: false, aim: .17, hip: 1.2, ads: .1, bloom: .9, cool: 3.4, max: 2, run: 1.2, kick: [2.9, .5], zoom: 1.25, hiz: 1.03, pen: [1450, 30, 420], raise: .1, n: 1, draw: .4 };
-/** Seçilebilen ateşli silahlar, sayfadaki sırayla. durbun: nişanda dürbün açılır, kurma: her atışta mekanizma çekilir, kisa: tek elle tutulan boy */
-export const SILAH = [0, 3, 8, 7, 2, 1, 9, 4], durbunlu = w => w === 2 || w === 7, kisaMi = w => w === 4 || w === 9;
+// Beş tüfek (0 Bozkır, 10 Kartal, 11 Fısıltı, 12 Şahin, 13 Kurt) CS2'deki karşılıklarının değerlerini taşır: hasar, zırhlı ve miğferli rakibe verilendir
+const TUFEK = { near: 0, auto: true, cool: 3.2, max: 1.8, kick: [.5, .3], pen: [1760, 33, 330], raise: .15, n: 1, draw: .5 };
+GUNS[10] = { ...TUFEK, ad: 'Kartal', dmg: 23.1, head: 4, mod: .97, rate: 666, mag: 30, reload: 3.1, aim: .19, hip: .18, ads: .18, bloom: .14, run: 4, zoom: 1, hiz: 1.03 };
+GUNS[11] = { ...TUFEK, ad: 'Fısıltı', dmg: 26.6, head: 3.475, mod: .94, rate: 600, mag: 20, reload: 3.1, aim: .19, hip: .15, ads: .15, bloom: .12, run: 3.7, zoom: 1, hiz: 1.03 };
+GUNS[12] = { ...TUFEK, ad: 'Şahin', dmg: 25.2, head: 4, mod: .98, rate: 600, mag: 30, reload: 3.8, aim: .2, hip: .24, ads: .08, bloom: .14, run: 4, zoom: 2, hiz: 1 };
+GUNS[13] = { ...TUFEK, ad: 'Kurt', dmg: 30, head: 4, mod: .98, rate: 545, mag: 30, reload: 2.8, aim: .2, hip: .26, ads: .08, bloom: .15, run: 4.3, zoom: 2, hiz: .96 };
+// Her tüfeğin kendi geri tepme deseni: mermi başına [yukarı, sola], 22 birim bir derece. Hep aynıdır; fareyi tersine çekmek karşılar
+const desen = (yukari, sola) => yukari.map((v, i) => [v / 22, sola[i] / 22]);
+GUNS[0].desen = desen([5, 10, 18, 27, 30, 30, 27, 22, 13, 3, -2, 6, 9, 8, -4, 4, 6, 8, 5, -3, 2, 3, 5, 2, 3, 0, -3, -5, -4, 0], [0, 2, -2, 0, 6, 9, 8, -10, -30, -26, 4, -8, -20, -6, 30, 22, 16, 22, 26, -12, 4, -5, -8, 10, 6, -14, -26, -34, -16, 0]);
+GUNS[10].desen = desen([4, 8, 13, 18, 22, 24, 18, 13, 7, 8, 4, -2, 0, -4, 3, 3, 1, -1, 2, 0, 4, 3, 2, 0, 1, 3, 3, 1, 0, 0], [1, 0, -3, 4, -6, -4, 12, 12, 18, -2, -16, -26, -22, -22, -2, 8, -8, -12, 2, 26, 12, 22, 10, 8, -8, 5, 4, 3, 2, 0]);
+GUNS[11].desen = desen([4, 6, 11, 16, 19, 20, 14, 11, 6, 4, -1, 0, -2, 3, 2, 1, -1, 1, 0, 0], [1, 0, -3, 3, -5, -4, 11, 9, 15, -10, -20, -17, -18, 0, 7, -8, -11, 2, 3, 0]);
+GUNS[12].desen = desen([5, 11, 18, 22, 25, 24, 18, 13, 10, 8, 4, 1, 4, 3, -6, -8, 0, 2, 4, 3, 3, 1, 2, 0, -1, 1, 2, 1, 0, 0], [3, 0, -4, -5, 4, 7, 11, 6, 10, -12, -5, 10, 2, -18, -30, -24, -10, 3, 6, 6, 14, 22, 20, 8, -4, -6, 4, 3, 0, 0]);
+GUNS[13].desen = desen([6, 13, 20, 25, 27, 28, 15, 14, 11, 8, 5, 6, -6, 0, 6, 3, 1, 0, 2, -2, 3, 4, 2, 0, 0, -2, 0, 1, 0, 0], [-3, -9, -7, -5, -6, -6, -15, 10, -6, -12, -5, 5, -24, -20, 12, 14, -8, 16, 20, 14, 10, 24, 18, -8, -6, -14, -20, -10, 0, 0]);
+/** Seçilebilen ateşli silahlar, sayfadaki sırayla. nisansiz: yakınlaştırması olmayan tüfek, durbun: nişanda dürbün açılır, kurma: her atışta mekanizma çekilir, kisa: tek elle tutulan boy */
+export const SILAH = [0, 10, 11, 12, 13, 3, 8, 7, 2, 1, 9, 4], nisansiz = w => w === 0 || w === 10 || w === 11, SESSIZ = 11, durbunlu = w => w === 2 || w === 7, kisaMi = w => w === 4 || w === 9;
 /** 0-1: hasarın yüzde yetmişe indiği uzaklık, 60 m ve üstü tam */
 export const menzil = w => { const g = GUNS[w]; return min(1, (g.near + 12.7 * Math.log(.7) / Math.log(g.mod)) / 60); };
 export const AWP = 2, BICAK = 5, PATLAMA = 6, adi = w => w === PATLAMA ? 'Bomba' : GUNS[w].ad;
@@ -362,12 +375,13 @@ export const arm = () => ({ w: 0, ammo: GUNS.map(g => g.reach ? Infinity : g.mag
 /** Silah değiştirip dönmek kurma süresini kısaltmaz: hz, her silahın yeniden hazır olacağı an */
 export function swap(a, w) { if (a.w === w || !GUNS[w]) return false; a.w = w; a.load = 0; a.wait = max(GUNS[w].draw, (a.hz[w] || 0) - a.t); a.bloom = 0; a.shots = a.seri = 0; return true; }
 // Geri tepme deseni: her seride aynıdır, öğrenilip karşılanabilir. Önce yukarı, sonra sağa sola. Derece döndürür.
-// Tüfek: ilk dokuz mermi hızlanarak yükselir, sonra geniş bir sağ-sol salınıma geçer.
-export const pattern = (w, n) => { const [v, h] = GUNS[w].kick; return !GUNS[w].auto ? [v, h * (n % 2 ? 1 : -1)] : [v * (n < 1 ? .55 : n < 2 ? .8 : n < 9 ? 1.08 : .2), h * (n < 3 ? .15 : sin((n - 3) * .42))]; };
+// Beş tüfeğin deseni tablodadır. Ötekilerde ilk dokuz mermi hızlanarak yükselir, sonra geniş bir sağ-sol salınıma geçer.
+export const pattern = (w, n) => { const d = GUNS[w].desen; if (d) return d[min(n, d.length - 1)]; const [v, h] = GUNS[w].kick; return !GUNS[w].auto ? [v, h * (n % 2 ? 1 : -1)] : [v * (n < 1 ? .55 : n < 2 ? .8 : n < 9 ? 1.08 : .2), h * (n < 3 ? .15 : sin((n - 3) * .42))]; };
 /** Oyuncu tepmeyi eliyle karşıladıysa o pay sonradan bir daha geri alınmaz */
 export function hold(a, dyaw, dpitch) { const b = a.back; if (dpitch < 0) b[0] = max(0, b[0] + dpitch); if (dyaw * b[1] < 0) b[1] = abs(dyaw) >= abs(b[1]) ? 0 : b[1] + dyaw; }
+// Seri atan silah normal tutuşta da nişandaki kadar düzenlidir: seri atışın saçılması ve tepmesi iki tutuşta aynıdır.
 // Saçılma: durunca ilk mermi nişangâha gider. Yürüme hızının üçte birine kadar ceza yoktur, üstünde hızla açılır; havada tutturulmaz
-const wander = (a, s) => { if (GUNS[a.w].reach) return .4; const g = GUNS[a.w], v = hypot(s.v[0], s.v[2]), mv = clamp((v - .34 * RUN.walk) / (.66 * RUN.walk), 0, 1.5), z = lerp(1, .35, s.ads); return (lerp(g.hip, g.ads, s.ads) + a.bloom * z + (s.ground ? g.run * mv : 2 + g.run) * z) * (s.low > .5 && s.ground ? .75 : 1); };
+const wander = (a, s) => { if (GUNS[a.w].reach) return .4; const g = GUNS[a.w], v = hypot(s.v[0], s.v[2]), mv = clamp((v - .34 * RUN.walk) / (.66 * RUN.walk), 0, 1.5), z = lerp(1, .35, s.ads); return (lerp(g.hip, g.ads, s.ads) + a.bloom * (g.auto ? .35 : z) + (s.ground ? g.run * mv : 2 + g.run) * z) * (s.low > .5 && s.ground ? .75 : 1); };
 const refill = a => { const g = GUNS[a.w]; a.load = a.all = g.shell ? g.shell + .2 : g.reload; a.seri = 0; a.ev = 'doldur'; };
 /** Tetik, şarjör, saçılma ve geri tepme. Ateş edilirse mermi yönlerini döndürür. */
 export function trigger(a, s, q, dt) {
@@ -384,7 +398,7 @@ export function trigger(a, s, q, dt) {
   a.down = true; if (!a.ammo[a.w]) { refill(a); return null; }
   a.ammo[a.w]--; a.span = 60 / (agir ? g.stabRate : g.rate); a.wait += a.span; a.hz[a.w] = a.t + a.wait; const wide = wander(a, s) * PI / 180, o = eye(s), dirs = [], f = look(s.yaw, s.pitch), r = [cos(s.yaw), 0, -sin(s.yaw)], u = cross(r, f);
   for (let i = 0; i < g.n; i++) { const t = 2 * PI * random(), m = wide * sqrt(random()); dirs.push(unit(add(add(f, r, cos(t) * m), u, sin(t) * m))); }
-  a.bloom = min(g.max, a.bloom + g.bloom); const [kp, ky] = pattern(a.w, floor(a.seri)), kk = a.ease * lerp(1, .85, s.ads) * (s.low > .5 ? .85 : 1) * PI / 180; a.shots++; a.seri++; a.agir = agir; u0[0] += kp * kk; u0[1] += ky * kk; return { w: a.w, o, dirs, agir };
+  a.bloom = min(g.max, a.bloom + g.bloom); const [kp, ky] = pattern(a.w, floor(a.seri)), kk = a.ease * (g.auto ? .85 : lerp(1, .85, s.ads)) * (s.low > .5 ? .85 : 1) * PI / 180; a.shots++; a.seri++; a.agir = agir; u0[0] += kp * kk; u0[1] += ky * kk; return { w: a.w, o, dirs, agir };
 }
 export const spread = wander;
 // Bıçak: önündeki dar bir yelpazede en yakın rakip. Hızlı kesik ya da ağır saplama; arkadan çok daha sert
@@ -535,7 +549,7 @@ export class Bot {
     if (foe && this.vis) {
       this.saw += dt; const body = bones(foe.s), t = lerp3(body.hip, body.chest, .55), v = sub(t, me), l = len(v), grow = K.err * (.35 + Math.exp(-this.saw / K.calm)) * PI / 180, wy = atan2(-v[0], -v[2]) + this.off[0] * grow, wp = atan2(v[1], hypot(v[0], v[2])) + this.off[1] * grow * .6;
       if (random() < dt * 2.2) this.off = [(random() - .5) * 2, (random() - .5) * 2]; const dy = wrap(wy - s.yaw), dp = wp - s.pitch, m = K.turn * dt; s.yaw += clamp(dy * min(1, 14 * dt), -m, m); s.pitch += clamp(dp * min(1, 14 * dt), -m, m);
-      const want = l < 5.5 ? 1 : 0; if (a.w !== want && this.kit.includes(want) && !a.load) swap(a, want); q.ads = l > (durbunlu(a.w) ? 4 : 9) && a.w !== 1 && a.w !== 5; this.flip -= dt; if (this.flip <= 0) { this.flip = .5 + random() * .9; this.side = random() < .5 ? -1 : 1; if (random() < .12 * K.move) this.hop = true; }
+      const want = l < 5.5 ? 1 : this.kit[0]; if (a.w !== want && this.kit.includes(want) && !a.load) swap(a, want); q.ads = l > (durbunlu(a.w) ? 4 : 9) && a.w !== 1 && a.w !== 5 && !nisansiz(a.w); this.flip -= dt; if (this.flip <= 0) { this.flip = .5 + random() * .9; this.side = random() < .5 ? -1 : 1; if (random() < .12 * K.move) this.hop = true; }
       q.x = this.side * K.move; q.z = a.w === 1 && l > 4.5 ? .9 : l > 13 ? .7 : l < 4 ? -.5 : 0; if (a.w === 5) { q.x *= .25; q.z = 1; q.sprint = l > 4; this.stuck += dt; if (this.stuck > 1.2) { this.stuck = 0; q.jump = true; } } else if ((hp < 30 || a.load) && K.taktik > .5 && l > 4) { if (!this.gizli && this.korun <= 0) { this.korun = 2.5; const y = siper(s, foe.s); if (y) { this.path = y; this.gizli = 1; } } if (!(this.gizli && this.yuru(s, q, dt))) { q.z = -.8; q.x *= .6; } } q.jump = !!this.hop; this.hop = false;
       if (this.saw > K.see && abs(dy) < .07 + .25 / l && (a.w !== 5 || l < 1.9)) { if (this.rest > 0) this.rest -= dt; else { q.fire = GUNS[a.w].auto || !a.down; this.hold += dt; if (l > 7) q.x *= .15; if (this.hold > K.burst / 10) { this.hold = 0; this.rest = .18 + random() * .3; } } }
       if (!this.gizli || !a.load && hp >= 30 || !this.path.length) { this.path = []; this.gizli = 0; } this.bak = null;
@@ -585,7 +599,7 @@ export const TUR = {
   awptek: { ad: 'Herkes tek AWP', not: 'Takım yok, herkes rakip. Yalnız AWP ve bıçak, AWP mermisi nereye değse öldürür.', solo: true, awp: true, harita: 'awp' },
   talim: { ad: 'Atış alanı', not: 'Ateş etmeyen hedefler.' }
 };
-export const RACE = [3, 3, 0, 8, 1, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };
+export const RACE = [3, 0, 10, 11, 12, 13, 8, 1, 7, 2, 9, 4, 5], ZONE = { r: 3.6, t: 40 };
 /** Maç kuralı: kuran seçer, herkeste aynı işler. Her hafta biri öne çıkar ama hepsi her zaman açıktır */
 export const KURAL = [{ ad: 'Olağan', not: 'Ek kural yok.' }, { ad: 'Ay yürüyüşü', not: 'Yerçekimi düşük: uzağa ve yükseğe zıplarsın.', g: .6 }, { ad: 'Kafa avı', not: 'Kafadan vuruş öldürür, gövdeye vuruş az can götürür.', kafa: true }, { ad: 'Cam gibi', not: 'Her isabet iki buçuk kat ağır.', guc: 2.5 }, { ad: 'Magnum gecesi', not: 'Herkeste yalnız Magnum ve bıçak var.', sil: 9 }, { ad: 'Hızlı ayak', not: 'Herkes dörtte bir daha hızlı koşar.', hiz: 1.25 }, { ad: 'Rastgele silah', not: 'Her doğuşta başka iki silah gelir.', zar: true }, { ad: 'Can çalan', not: 'Öldüren 50 can kazanır.', can: 50 }, { ad: 'Bomba yağmuru', not: 'Bomba dört saniyede yenilenir.', dolum: 4 }];
 export const hafta = (t = Date.now()) => floor((t / 864e5 + 3) / 7), haftaKurali = t => 1 + hafta(t) % (KURAL.length - 1); export let KUR = KURAL[0]; export const kural = i => { KUR = KURAL[i] || KURAL[0]; return KURAL.indexOf(KUR); };

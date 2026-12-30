@@ -43,6 +43,7 @@ Kurallar: maç içinde, doğuş beklerken ve ölüm ekranında reklam yok. Zorla
 | Silah çeliği, cevizi, polimeri; asker kumaşı | ambientCG (kumaş: Fabric030; ötekiler `yapim/malzeme.py` içinde) | CC0 | evet |
 | Savurma, sis, martı | OpenGameArt (game-sfx deposu) | CC0 | evet; tek tek sayfalarından doğrulanmadı |
 | Silah modelleri | Quaternius | CC0 | evet |
+| Bozkır, Kartal, Fısıltı, Şahin ve Kurt modelleri | bu proje (`saha/yapim/silah_tufek.py`) | kendi çizimimiz | hayır |
 | Bıçak modeli | Kenney | CC0 | evet |
 | Bomba modelleri, patlama kareleri | kendi üretimimiz (bomba.js, yapim/yuzey.py) | bizim | evet |
 | İnsan bedeni ve eller | MakeHuman | CC0 | evet |
