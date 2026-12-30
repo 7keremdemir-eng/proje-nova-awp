@@ -8,10 +8,11 @@ export const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x 
 // Aktarıcılar saati bir dakikadan çok kaymış cihazın mesajını atar. Saat, sitenin kendi yanıtındaki tarihle düzeltilir
 let drift = 0; const clock = fetch('surum.json?' + newId(), { cache: 'no-store' }).then(r => { const d = Date.parse(r.headers.get('date')) - Date.now(); if (Math.abs(d) > 3000) drift = d; }).catch(() => {}), stamp = () => Math.floor((Date.now() + drift) / 1000);
 
+const max0 = x => Math.max(0, x);
 export class Net {
   /** on: { open(id, kind), close(id), msg(id, m), state(text), way(t), kind(id, k): yol değişti, old(): karşı taraf eski sürümde,
       hal(id, u): konum paketi (ikili), host(giden): kuran gitti, oda sana geçti, guest(): başka bir kuran var, misafir oldun } */
-  constructor(code, id, host, on) { Object.assign(this, { code, id, host, on, peers: new Map(), dead: false, key: N.generateSecretKey(), seen: new Set(), hostId: null, tries: 0, others: new Map(), lone: 0, ever: false, busy: false, hurry: false, q: [], fast: new Map(), told: 0, ara: 0, surum: on.surum || SURUM }); this.start(); }
+  constructor(code, id, host, on) { Object.assign(this, { code, id, host, on, peers: new Map(), dead: false, key: N.generateSecretKey(), seen: new Set(), hostId: null, tries: 0, others: new Map(), lone: 0, ever: false, busy: false, hurry: false, q: [], fast: new Map(), told: 0, ara: 0, gitti: [], due: 0, surum: on.surum || SURUM }); this.start(); }
   async start() {
     // Kanal adı ve şifre koddan türetilir; tanışma mesajları (içinde ağ adresleri var) aktarıcılarda okunamaz
     const base = await crypto.subtle.importKey('raw', enc.encode(this.code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('nova-saha'), iterations: 120000 }, base, 384)); await Promise.race([clock, new Promise(r => setTimeout(r, 3000))]); if (this.dead) return;
@@ -92,9 +93,11 @@ export class Net {
   all(m, fast, but) { let y = false; for (const p of this.peers.values()) if (p.open) p.kind === 'yedek' ? y = true : p.id !== but && this.send(p.id, m, fast); if (y) this.post(m, fast, but || 0, 0); }
   /** Konum: her misafire kendi paketi (f(kimlik)), yedek yoldakilere ortak paket (f()) */
   her(f) { let y = false; for (const p of this.peers.values()) if (p.open) p.kind === 'yedek' ? y = true : this.send(p.id, f(p.id), true); if (y) this.post(f(), true, 0, 0); }
-  /** Yedek yol: herkese giden tek paket, sırası bozulmadan; konumun yalnız en yenisi gider */
-  post(m, fast, but, only) { if (m instanceof Uint8Array) m = { k: 'ikili', d: b64(m) }; fast ? this.fast.set(only, [m, but, only]) : this.q.push([m, but, only]); if (!this.timer) this.timer = setTimeout(() => this.flush(), 100); }
-  flush() { clearTimeout(this.timer); this.timer = 0; const l = [...this.q.splice(0), ...this.fast.values()]; this.fast.clear(); if (l.length && !this.dead) this.call({ k: 'veri', l }, this.host ? '*' : this.hostId || '*'); }
+  /** Yedek yol: herkese giden tek paket, sırası bozulmadan; konumun yalnız en yenisi gider. Konum 100 ms'de bir gider; atış, ölüm ve sohbet beklemez.
+      Aktarıcı sıkmasın diye saniyede en çok 16 paketten sonra onlar da 100 ms'ye uyar */
+  post(m, fast, but, only) { if (m instanceof Uint8Array) m = { k: 'ikili', d: b64(m) }; fast ? this.fast.set(only, [m, but, only]) : this.q.push([m, but, only]); const t = performance.now(), hiz = this.gitti.filter(x => t - x < 1000).length < 16, bekle = max0((fast || !hiz ? 100 : 30) - (t - (this.gitti.at(-1) || 0))) + (fast ? 0 : 6);
+    if (this.timer && this.due <= t + bekle) return; clearTimeout(this.timer); this.due = t + bekle; this.timer = setTimeout(() => this.flush(), bekle); }
+  flush() { clearTimeout(this.timer); this.timer = 0; const l = [...this.q.splice(0), ...this.fast.values()]; this.fast.clear(); if (l.length && !this.dead) { this.gitti.push(performance.now()); if (this.gitti.length > 20) this.gitti.shift(); } if (l.length && !this.dead) this.call({ k: 'veri', l }, this.host ? '*' : this.hostId || '*'); }
   /** kapanis: sayfa kapanıyor; kanalı biz kapatmayız ki veda yola çıkabilsin */
   stop(kapanis) { if (this.dead) return; for (const p of this.peers.values()) if (p.open && p.kind === 'dogrudan') for (const c of [p.a, p.b]) try { c.send('{"k":"git"}'); } catch {} if (this.host && this.son) try { this.pool.publish(RELAYS, this.son).forEach(p => p.catch(() => {})); } catch {} this.dead = true; clearTimeout(this.timer); document.removeEventListener('visibilitychange', this.wake); clearInterval(this.beat); const kapat = () => { for (const p of [...this.peers.values()]) this.shut(p); try { this.sub && this.sub.close(); this.pool && this.pool.close(RELAYS); } catch {} }; setTimeout(kapat, kapanis ? 1500 : 250); }
 }

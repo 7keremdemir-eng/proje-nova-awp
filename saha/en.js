@@ -162,6 +162,12 @@ Linki gönder|Send link
 Harita|Map
 Oyun|Mode
 Kaç kişi?|Players
+Botlar kaça tamamlasın?|Fill with bots up to
+Sınır yok|No limit
+Kişi sınırı yok: linke tıklayan herkes oynar, maç sürerken de girer.|No player limit: everyone who opens the link plays, even mid-match.
+Yeni doğdu, korunuyor|Just spawned, protected
+Sohbete yaz|Write in chat
+Mesaj yaz|Write a message
 Olağan|Normal
 Diğerleri…|More…
 Kural|Rule
@@ -526,7 +532,7 @@ const t = s => cevir(s), P = [
   [/^(.+) kazandı$/, (_, a) => `${a === 'Rakip' ? 'Enemy' : a} won`], [/^(.+) \((kafa|arkadan)\) →$/, (_, a, b) => `${t(a)} (${b === 'kafa' ? 'head' : 'behind'}) →`], [/^(.+) →$/, (_, a) => t(a) + ' →'],
   [/^(.+) yükleniyor$/, (_, a) => `Loading ${t(a)}`], [/^(.+) için bekleniyor$/, 'Waiting for $1'],
   [/^(\S+) koş, (\S+) çömel ve kay, (.+) nişan al, (\S+) bomba, (\S+) bıçak, (.+) işaretle, (\S+) skor$/, (_, ...a) => `${t(a[0])} run, ${t(a[1])} crouch and slide, ${t(a[2])} aim, ${t(a[3])} grenade, ${t(a[4])} knife, ${t(a[5])} mark, ${t(a[6])} score`],
-  [/^(.+) ayrıldı, yerine bot geçti$/, '$1 left, a bot took over'], [/^(.+) bağlantısı koptu, bekleniyor$/, '$1 lost connection, waiting'], [/^(.+) geri döndü$/, '$1 is back'], [/^(.+) katıldı \((\d+)\/(\d+)\)$/, '$1 joined ($2/$3)'], [/^(.+) ayrıldı$/, '$1 left'],
+  [/^(.+) ayrıldı, yerine bot geçti$/, '$1 left, a bot took over'], [/^(.+) bağlantısı koptu, bekleniyor$/, '$1 lost connection, waiting'], [/^(.+) geri döndü$/, '$1 is back'], [/^(.+) katıldı \((\d+)\/(\d+)\)$/, '$1 joined ($2/$3)'], [/^(.+) ayrıldı$/, '$1 left'], [/^(.+) katıldı(?: \((\d+)\))?$/, (_, x, n) => `${x} joined${n ? ` (${n})` : ''}`],
   [/^(\d+) hedef\. Koş!$/, '$1 targets. Go!'], [/^(\d) yıldız$/, '$1 stars'], [/^(.+) ([\d,]+ sn) koşmuştu, ([\d,]+ sn) öndesin\.$/, (_, a, b, c) => `${a} ran ${t(b)}, you are ${t(c)} ahead.`], [/^(.+) ([\d,]+ sn) ile hâlâ önde, arada ([\d,]+ sn) var\.$/, (_, a, b, c) => `${a} still leads with ${t(b)}, ${t(c)} between you.`],
   [/^Eski rekorunu ([\d,]+ sn) geçtin\.$/, (_, a) => `You beat your old record by ${t(a)}.`], [/^Rekoruna ([\d,]+ sn) kaldı\.$/, (_, a) => `${t(a)} off your record.`], [/^(★+) için (\S+) saniye\.$/, '$2 seconds for $1.'], [/^([\d,]+) sn$/, (_, a) => a.replace(',', '.') + ' s'],
   [/^(.+) parkurunu ([\d,]+ sn) koştum, geçebilir misin\?$/, (_, a, b) => `I ran ${t(a)} in ${t(b)}, can you beat it?`], [/^(.+), (\S+) parkurunu ([\d,]+ sn) koştu\. Hayaleti seninle birlikte koşacak\.$/, (_, a, b, c) => `${a} ran ${t(b)} in ${t(c)}. Their ghost runs with you.`], [/^(.+) ile yarış$/, 'Race $1'],
@@ -539,7 +545,7 @@ const t = s => cevir(s), P = [
   [/^(\d+) ölümünün (\d+) tanesi şarjör değiştirirken oldu\. .+$/, '$2 of your $1 deaths came while reloading. Get into cover first, or switch to your second weapon.'],
   [/^Serinin ilk mermilerinde isabetin %(\d+), dokuzuncudan sonra %(\d+)\. .+$/, 'You hit $1% with the first shots of a spray and $2% from the ninth on. Fire short bursts at range.'],
   [/^İsabetlerinin %(\d+) kadarı kafaya\. .+$/, '$1% of your hits are headshots. Keep the crosshair at head height.'],
-  [/^Odada (\d+) kişi var$/, '$1 people in the room'], [/^(.+): takım değiştir$/, '$1: switch team'], [/^Odadasın, (.+)\. Maçı odayı kuran başlatacak\.$/, (_, a) => `You're in, ${t(a)}. The host will start the match.`], [/^(\d+) kişi$/, '$1 players'], [/^Son basamağa ulaşan kazanır, en çok 5 dakika\.$/, 'First to the last step wins, 5 minutes at most.'], [/^(\d+) sayıya ulaşan kazanır, en çok 5 dakika\.$/, 'First to $1 wins, 5 minutes at most.'],
+  [/^(.+): sohbet$/, '$1: chat'], [/^Takımlı oyunda en çok (\d+) kişi oynar, kalanlar sıradaki maçı bekler\. Herkes tek’te sınır yoktur\.$/, 'Team modes seat $1 players, the rest wait for the next match. Free for all has no limit.'], [/^Odada (\d+) kişi var$/, '$1 people in the room'], [/^(.+): takım değiştir$/, '$1: switch team'], [/^Odadasın, (.+)\. Maçı odayı kuran başlatacak\.$/, (_, a) => `You're in, ${t(a)}. The host will start the match.`], [/^(\d+) kişi$/, '$1 players'], [/^Son basamağa ulaşan kazanır, en çok 5 dakika\.$/, 'First to the last step wins, 5 minutes at most.'], [/^(\d+) sayıya ulaşan kazanır, en çok 5 dakika\.$/, 'First to $1 wins, 5 minutes at most.'],
   [/^Bu hafta: (.+)$/, (_, a) => `This week: ${t(a)}`], [/^(\d) maç kazanan ilk oyuncu serinin şampiyonu olur\. Takımda kazanan herkes galibiyet alır\.$/, 'The first player to win $1 matches is the champion. In teams, everyone on the winning side gets the win.'],
   [/^(.+), ([^,]+)\. (.+) Kural: ([^.]+)\. (.+)$/, (_, a, b, c, d, e) => `${t(a)}, ${t(b)}. ${t(c)} Rule: ${t(d)}. ${t(e)}`], [/^(Birinci|İkinci): (.+)$/, (_, a, b) => `${t(a)}: ${t(b)}`],
   [/^Dibinde (\S+) atış$/, 'Kills up close in $1'], [/^Gövdeden (\S+), kafadan (\S+) mermi$/, 'Kills in: body $1, head $2'], [/^Gövdeden (\S+) mermi$/, 'Kills in: body $1'], [/^(\d+), (\d+) galibiyet$/, '$1, $2 wins'], [/^%(\d+)$/, '$1%'],
@@ -565,7 +571,7 @@ export function cevir(s) {
 // Oyuncu adları çevrilmez
 const AD = '.ad,.etiket,#kisi b,#sonuc span,#tablo td:first-child,#eniyi b,#akis span', NIT = ['aria-label', 'placeholder', 'title'];
 function yaz(n) {
-  if (n.nodeType === 3) { const p = n.parentElement; if (!p || p.closest(AD) && !/\(sen\)|^Oyuncu( \d)?$/.test(n.data) || p.closest('script,style')) return; const s = cevir(n.data); if (s !== n.data) n.data = s; return; }
+  if (n.nodeType === 3) { const p = n.parentElement; if (!p || p.closest(AD) && !/\(sen\)|^Oyuncu( \d)?$/.test(n.data) || p.closest('script,style,#soz')) return; const s = cevir(n.data); if (s !== n.data) n.data = s; return; }
   if (n.nodeType !== 1) return; for (const k of NIT) if (n.hasAttribute(k)) { const v = n.getAttribute(k), s = cevir(v); if (s !== v) n.setAttribute(k, s); } for (const c of n.childNodes) yaz(c);
 }
 document.documentElement.lang = 'en'; yaz(document.body);
