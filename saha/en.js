@@ -557,7 +557,7 @@ Maça gel|Join the match
 Türkçe|Türkçe`.split('\n').map(l => l.split('|')));
 // Orta hem nişangâh boyu hem bot zorluğu; ikisinde de Medium doğru. Keskin hem silah hem unvan.
 const t = s => cevir(s), P = [
-  [/^\(sen\)$/, '(you)'], [/^(.+) \(sen\)$/, '$1 (you)'], [/^Oyuncu (\d)$/, 'Player $1'],
+  [/^\(sen\)$/, '(you)'], [/^(.+) \(sen\)$/, '$1 (you)'], [/^Oyuncu (\d)$/, 'Player $1'], [/^Sürüm (\d+)$/, 'Version $1'],
   [/^Üst üste (\d+)$/, '$1 in a row'], [/^(\d+) metreden$/, 'From $1 m'], [/^(\d+) metre$/, '$1 m'], [/^Sen ona (\d+) vurdun$/, 'You dealt $1'], [/^(\d+) canı kaldı$/, '$1 health left'],
   [/^(.+) kazandı$/, (_, a) => `${a === 'Rakip' ? 'Enemy' : a} won`], [/^(.+) \((kafa|arkadan)\) →$/, (_, a, b) => `${t(a)} (${b === 'kafa' ? 'head' : 'behind'}) →`], [/^(.+) →$/, (_, a) => t(a) + ' →'],
   [/^(.+) yükleniyor$/, (_, a) => `Loading ${t(a)}`], [/^(.+) için bekleniyor$/, 'Waiting for $1'],

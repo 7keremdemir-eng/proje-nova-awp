@@ -26,7 +26,7 @@ const ID = await (async () => {
   if (i && L) { let k = false; for (let n = 0; n < 6 && !(k = await al(i)); n++) await new Promise(r => setTimeout(r, 120)); if (k) return i; i = null; }
   if (!i) { sessionStorage.setItem('nova-saha-id', i = newId()); if (L) await al(i); } return i;
 })();
-if (set.dil === 'en') try { CEV = (await import('./en.js?v=14')).cevir; } catch {}
+if (set.dil === 'en') try { CEV = (await import('./en.js?v=15')).cevir; } catch {}
 const dilDugme = q => { const b = btn(set.dil === 'en' ? 'Türkçe' : 'English', () => { set.dil = set.dil === 'en' ? 'tr' : 'en'; keep(); location.reload(); }, q, 'alt'); b.id = 'dil'; b.lang = set.dil === 'en' ? 'tr' : 'en'; return b; };
 const name = () => (set.ad || (get('nova-profil') || {}).name || 'Oyuncu').slice(0, 14), touch = matchMedia('(pointer:coarse)').matches; if (!touch) document.body.classList.add('fare'); if (set.tus && set.tusv !== 2) { const c = set.tus.cokTut; if (c && c[0] === 'ControlLeft' && !Object.values(set.tus).flat().includes('KeyX')) c[0] = 'KeyX'; } set.tusv = 2; K.use(set.tus); K.learn();   // Ctrl tarayıcı kısayollarına karıştığı için varsayılan değil
 const make = (t, x, p, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; if (p) p.append(e); return e; }, btn = (x, f, p, c) => { const b = make('button', x, p, c); b.onclick = () => { S.wake(); f(); }; return b; };
@@ -193,6 +193,13 @@ function patlat(p) { const e = ear(); [[0, 0, 0], [1.8, 70, 1.1], [-1.6, 130, -1
 const izlenir = () => { const m = me(); return kurmada() && phase === 'mac' && m && !m.alive && (!deadAt || now() - deadAt > 2.2) ? [...men.values()].filter(x => x.team === m.team && x.alive && x.id !== ID && (host && x.bot || x.buf.length)) : []; };
 function seyir() { const l = izlenir(); if (!l.length) return bakilan = null; if (!l.some(x => x.id === bakilan)) { bakilan = l[0].id; bakKol = G.arm(); } return men.get(bakilan); }
 function sonrakiBak() { const l = izlenir(), i = l.findIndex(x => x.id === bakilan); if (l.length > 1) { bakilan = l[(i + 1) % l.length].id; bakKol = G.arm(); prev = null; } }
+/** Tarayıcı sayfanın eskisini saklamış olabilir (GitHub Pages 10 dakika saklatır). Yeni sürüm çıktıysa lobideyken sayfa kendini yeniler; aynı sürüm için bir kez */
+const SURUM = +new URL(import.meta.url).searchParams.get('v') || 0; let surumT = 0;
+async function yeniSurum(ilk) {
+  if (!SURUM || Date.now() - surumT < 6e4) return; surumT = Date.now();
+  try { const r = await fetch(location.pathname, { cache: 'reload' }), v = r.ok ? +((await r.text()).match(/saha\/ana\.js\?v=(\d+)/) || [])[1] : 0; if (!(v > SURUM) || phase !== 'lobi' || net && !ilk || sessionStorage.getItem('nova-saha-surum') === String(v)) return; sessionStorage.setItem('nova-saha-surum', v); location.reload(); } catch { /* bağlantı yoksa eldeki sürümle oynanır */ }
+}
+yeniSurum(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) yeniSurum(false); });
 let birakT = 0; const tasiyor = () => kurmada() && phase === 'mac' && alive() && kurD && kurD.faz === 'oyna' && kurD.tas === ID;
 /** Kurulacak bombayı yere bırakır; üstünden geçen arkadaşı alır */
 function bombayiBirak() { if (!tasiyor()) return; if (host) match && match.at && match.at(ID); else if (net) net.send(net.hostId, { k: 'birak' }); }
@@ -538,7 +545,7 @@ function options(box) {
   h('Rahatlık ve erişilebilirlik'); s('Gösterge boyu', 'gost', .8, touch ? 1.3 : 1.5, fit, oran); s('Kamera sarsıntısı', 'sars', 0, 1, null, oran); c('Sesleri göster', 'sesgor'); no('Yakındaki rakip adımı ve atışı nişangâhın çevresinde yönüyle belirir. Sesi kapalı oynayanlar ve duymayanlar için.'); if (touch && navigator.vibrate) c('Titreşim', 'titre'); c('Flaşı yumuşat (beyaz yerine karartır)', 'yumusak'); c('Kan efekti', 'kan', v => { view.gore = v; });
   h('Nasıl oynanır');
   make('p', touch ? 'Sol tarafta parmağını sürükleyip yürü, sonuna kadar itince koşarsın. Sağ tarafta sürükleyip bak. Koşarken çömelirsen kayarsın. Bomba düğmesini basılı tutup yönünü ayarla, bırakınca atılır. Küçük haritaya dokununca baktığın yeri takımına işaretlersin, skora basılı tutunca tablo açılır. Can kendiliğinden dolmaz, yeniden doğana kadar neyse odur.' : `${['ileri', 'sol', 'geri', 'sag'].map(K.show).join(' ')} yürü, ${K.show('kos')} koş, ${K.show('cok')} ya da ${K.show('cokTut')} çömel, koşarken basarsan kay. ${K.show('zipla')} zıpla, ${K.show('nisan')} nişan al, ${K.show('doldur')} doldur. ${K.show('s0')} ve ${K.show('s1')} silahların, ${K.show('s2')} bıçak, tekerlek sırayla değiştirir. ${K.show('bomba')} bombayı eline alır: sol tık basılıyken yolu görünür, bırakınca atılır; sağ tık yakına bırakır. Bıçakta sol tık hızlı keser, sağ tık ağır saplar. ${K.show('son')} son silaha döner, ${K.show('incele')} silahı inceler. ${K.show('isaret')} takımına yer işaretler, ${K.show('tablo')} skor tablosunu açar. Esc duraklatır. Can kendiliğinden dolmaz, yeniden doğana kadar neyse odur. Ctrl, tarayıcının kendi kısayollarına karıştığı için kullanılmaz; tam ekran açıkken Ctrl+W gibi kısayollar da oyuna gelir. Oyun kolu takılıysa kendiliğinden çalışır.`, box);
-  if (phase !== 'mac') { const q = make('div', undefined, box, 'sira'); btn('İlk maç ipuçlarını yeniden göster', () => { set.ders = 0; keep(); say('', 0); page(); }, q, 'alt').id = 'dersac'; btn('Gizlilik', () => { sub = 'gizli'; page(); $('panel').scrollTop = 0; }, q, 'alt').id = 'gizliac'; btn('Emeği geçenler', () => { sub = 'emek'; page(); $('panel').scrollTop = 0; }, q, 'alt').id = 'emekac'; }
+  if (phase !== 'mac') { const q = make('div', undefined, box, 'sira'); btn('İlk maç ipuçlarını yeniden göster', () => { set.ders = 0; keep(); say('', 0); page(); }, q, 'alt').id = 'dersac'; btn('Gizlilik', () => { sub = 'gizli'; page(); $('panel').scrollTop = 0; }, q, 'alt').id = 'gizliac'; btn('Emeği geçenler', () => { sub = 'emek'; page(); $('panel').scrollTop = 0; }, q, 'alt').id = 'emekac'; make('p', `Sürüm ${SURUM}`, box, 'ince').id = 'surum'; }
 }
 /** Lisansların istediği adlar; tamamı README ve lisans dosyalarındadır */
 function credits(box) {
