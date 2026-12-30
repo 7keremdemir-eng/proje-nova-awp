@@ -1,12 +1,12 @@
 // Saha: girdi, lobi, ekran göstergeleri ve maçın akışı.
 // Konumlar: herkes kendi bedenini kendi telefonunda yürütür. İsabet: ateş edenin gördüğü geçerlidir, maçı kuran telefon
 // kuralları (can, hız sınırı, skor) uygular ve botları oynatır.
-import * as G from './oyun.js?v=34';
-import { BombaMaci, Plan, KS, BIPLER, asama, basamak, HARF, BOYLAR, siteler, yapar, gizle } from './kurma.js?v=9';
+import * as G from './oyun.js?v=35';
+import { BombaMaci, Plan, KS, BIPLER, asama, basamak, HARF, BOYLAR, siteler, yapar, gizle } from './kurma.js?v=10';
 import { parkur, yildiz, sn, izle, nerede, sar, ac } from './kosu.js?v=3';
-import { View, load as models, LOOKS, tidy } from './gorunum.js?v=47';
+import { View, load as models, LOOKS, tidy } from './gorunum.js?v=48';
 import { Net, newCode, newId } from './ag.js?v=22';
-import * as KON from './hal.js?v=13';
+import * as KON from './hal.js?v=14';
 import * as S from './ses.js?v=20';
 import * as K from './tus.js?v=7';
 import * as N from './nisan.js?v=1';
@@ -154,7 +154,7 @@ function apply(e) {
     if (mine && by) { hurtT = now(); const hd = e.part === 'kafa'; S.hurt(hd); buzz(HIS.titreYara); view.jolt(hd); G.stagger(body, min(1, .45 + e.dmg / 90)); $('kan').style.opacity = min(1, .45 + e.dmg / 70); if (!self) from(by); } else if (m.bot && host && m.alive) G.stagger(m.s, min(1, .45 + e.dmg / 90));
     if (e.e === 'olum') {
       m.alive = false; m.d = (m.d || 0) + 1; if (by && !self) by.k = (by.k || 0) + 1; const as = men.get(e.ast); if (as) as.y = (as.y || 0) + 1; if (e.ast === ID) { $('odul').textContent = 'Yardım'; odulT = now(); } score = e.score; if (by) by.adim = e.adim[0]; m.adim = e.adim[1];
-      const v = m.id === ID ? body.p : m.s.p, c = e.c4 ? kurD && kurD.yer : e.w === G.PATLAMA && blasts.get(e.by), o = c || (by && (by.id === ID ? body : by.s).p), d = o && !(self && !c) ? G.vec.unit(G.vec.sub(v, o)) : [0, 0, 0], p = [3.4, 5, 3, 2.8, 2.8, 1.6, 6, 3.4, 3.2, 4.2][e.w]; const push = [d[0] * p, c ? 5 : 1.5, d[2] * p]; view.kill(e.id, mine ? body : m.s, push); S.fall(mine ? null : m.s.p, mine); feedLine(self ? null : by, m, e); final = { t: now(), by: e.by, id: e.id, w: e.w, push };
+      const v = m.id === ID ? body.p : m.s.p, c = e.c4 ? kurD && kurD.yer : e.w === G.PATLAMA && blasts.get(e.by), o = c || (by && (by.id === ID ? body : by.s).p), d = o && !(self && !c) ? G.vec.unit(G.vec.sub(v, o)) : [0, 0, 0], p = G.SAVUR[e.w] || 3; const push = [d[0] * p, c ? 5 : 1.5, d[2] * p]; view.kill(e.id, mine ? body : m.s, push); S.fall(mine ? null : m.s.p, mine); feedLine(self ? null : by, m, e); final = { t: now(), by: e.by, id: e.id, w: e.w, push };
       if (tally && !self) { if (e.by === ID) { tally.w[e.w] = (tally.w[e.w] || 0) + 1; if (e.part === 'kafa') tally.kafa++; if (G.SILAH.includes(e.w)) tally.uzak = max(tally.uzak, e.far); tally.seri = max(tally.seri, e.seri); if (!m.bot) tally.v[m.name] = (tally.v[m.name] || 0) + 1; } else if (mine && by && !by.bot) tally.o[by.name] = (tally.o[by.name] || 0) + 1; }
       if (mine && by && !self) { const q = yeri(by).p, u = G.vec.unit([q[0] - body.p[0], 0, q[2] - body.p[2]]), f = G.look(body.yaw, 0); AN.olum(koc, { arkadan: u[0] * f[0] + u[2] * f[2] < -.2, dolarken: gun.load > 0 }); }
       if (mine) { if (set.canNot < 2 && phase === 'mac' && deadAt) { set.canNot++; keep(); } S.hush(); measure('ol'); deadAt = now(); killer = by; bakilan = null; patlamada = !!e.c4; obit = self ? '' : `${G.adi(e.w)}${e.far > 2 ? `, ${e.far} metre` : ''}${e.part === 'kafa' ? ', kafadan' : e.part === 'sirt' ? ', arkadan' : ''}. ${e.ver ? `Sen ona ${e.ver} vurdun, ` : ''}${e.hp > 0 ? `${e.hp} canı kaldı` : 'o da vuruldu'}.`; calm(); birak(); }
@@ -357,7 +357,7 @@ let benOy = -1;
 let sayT = 0; function say(t, d = 3) { notice = t; sayT = now() + d; }
 function open(c, h) {
   odaSeri = {}; odaGuc.clear(); oylar.clear(); bekleyen = null; tut = 0; code = c; host = h; status = ''; men.clear(); match = null; phase = 'lobi'; if (h) man({ id: ID, name: name(), team: 0, bot: false, gor: set.gor });
-  net = new Net(c, ID, h, { surum: 23,
+  net = new Net(c, ID, h, { surum: 24,
     open(id, kind) { status = kind; if (!host) { for (const m of men.values()) { m.buf = []; m.off = null; } net.send(id, { k: 'ben', name: name(), gor: set.gor, hz: view.map, taze: phase !== 'mac' ? 1 : 0, tas: phase === 'mac' && kurmada() && kurD ? kurD.tas : null }); } if (phase !== 'mac' || paused) page(); }, close(id) { if (host) { const m = men.get(id), x = match && match.men.get(id); if (phase === 'mac' && m && x) { m.away = now() + 12; x.away = true; say(`${m.name} bağlantısı koptu, bekleniyor`); } else gone(id); } else { status = 'koptu'; if (phase === 'mac') say('Bağlantı koptu, yeniden bağlanıyorum…'); else page(); } }, state(t) { status = t; if (phase !== 'mac') page(); },
     way() { if (phase !== 'mac') page(); }, kind(id, k) { if (!host) status = k; if (phase !== 'mac' || paused) page(); }, old() { stale = true; if (phase !== 'mac') page(); else say('Biriniz eski sürümde: sayfayı yenileyin', 5); },
     hal(id, u) {
